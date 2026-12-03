@@ -14,6 +14,8 @@ import { win32 as pathWin32 } from 'path'
  *  - MSIX / Microsoft Store desktop app: it virtualizes its Roaming data, so a normal Win32 process (this app) only
  *    sees claude.exe at the de-virtualized %LOCALAPPDATA%\Packages\<Claude PFN>\LocalCache\Roaming\Claude\claude-code\
  *    <version>\claude.exe, NOT at %APPDATA%\Claude (which exists only inside the package sandbox).
+ *  - Newer MSIX desktop app: its data sits outside the package, with one more folder under the version:
+ *    %LOCALAPPDATA%\Claude-Data\<Claude PFN>\claude-code\<version>\<build>\claude.exe.
  *  - Any directory of PATH holding claude.exe (a `where claude` lookup), before giving up.
  */
 
@@ -77,15 +79,26 @@ export function findClaudeCodeBinDirWin(deps: ClaudeBinDirDeps): ClaudeBinDirRes
   if (env.USERPROFILE) local.push(join(env.USERPROFILE, 'AppData', 'Local'))
   for (const base of local) {
     addRoot(join(base, 'Claude', 'claude-code'))
-    const pkgRoot = join(base, 'Packages')
-    try {
-      for (const pkg of readdir(pkgRoot)) {
-        if (pkg.isDirectory() && /^claude/i.test(pkg.name)) {
-          addRoot(join(pkgRoot, pkg.name, 'LocalCache', 'Roaming', 'Claude', 'claude-code'))
+    for (const [store, ...tail] of [
+      ['Packages', 'LocalCache', 'Roaming', 'Claude', 'claude-code'],
+      ['Claude-Data', 'claude-code'],
+    ]) {
+      try {
+        for (const pkg of readdir(join(base, store))) {
+          if (pkg.isDirectory() && /^claude/i.test(pkg.name)) addRoot(join(base, store, pkg.name, ...tail))
         }
+      } catch {
+        /* no such folder on this base */
       }
+    }
+  }
+
+  /** The folders inside a version folder: the newer desktop app puts claude.exe one level further down. */
+  const builds = (version: string): string[] => {
+    try {
+      return readdir(version).filter((b) => b.isDirectory()).map((b) => join(version, b.name))
     } catch {
-      /* no Packages dir on this base */
+      return []
     }
   }
 
@@ -101,9 +114,10 @@ export function findClaudeCodeBinDirWin(deps: ClaudeBinDirDeps): ClaudeBinDirRes
     }
     for (const e of entries) {
       if (!e.isDirectory()) continue
-      const dir = join(root, e.name)
-      if (!exists(join(dir, 'claude.exe'))) continue
-      if (!best || compareVersionDesc(e.name, best.ver) < 0) best = { dir, ver: e.name }
+      if (best && compareVersionDesc(e.name, best.ver) >= 0) continue
+      const version = join(root, e.name)
+      const dir = [version, ...builds(version)].find((d) => exists(join(d, 'claude.exe')))
+      if (dir) best = { dir, ver: e.name }
     }
   }
   if (best) return { dir: best.dir, scanned: roots.length + 1 }

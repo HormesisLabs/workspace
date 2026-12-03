@@ -185,6 +185,12 @@ export function validGeometry(n: number | undefined): n is number {
   return typeof n === 'number' && Number.isFinite(n) && n >= 2
 }
 
+/** The program an SSH pane runs. node-pty on Windows only finds a file it is given with its extension: a bare `ssh`
+ *  throws "File not found: " before anything is spawned, so every SSH pane failed there. */
+export function sshProgram(platform: NodeJS.Platform = process.platform): string {
+  return platform === 'win32' ? 'ssh.exe' : 'ssh'
+}
+
 /**
  * On Windows, the Claude Code CLI installed by the desktop app lives at
  * `%APPDATA%\Claude\claude-code\<version>\claude.exe` — a versioned dir that is
@@ -2221,7 +2227,7 @@ export class PTYManager {
     const defaultShell = process.platform === 'win32'
       ? (process.env.COMSPEC ?? 'powershell.exe')
       : (process.env.SHELL ?? '/bin/zsh')
-    const cmd = isSSH ? 'ssh' : (opts.shell ?? defaultShell)
+    const cmd = isSSH ? sshProgram() : (opts.shell ?? defaultShell)
     // Login + interactive (`-l`) for zsh/bash/sh: sources /etc/zprofile +
     // ~/.zprofile, which on macOS Apple Silicon is where Homebrew's
     // `brew shellenv` lives. Without this, `/opt/homebrew/bin` never makes

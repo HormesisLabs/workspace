@@ -61,6 +61,18 @@ describe('549 #130: claude.exe from the native installer (%USERPROFILE%\\.local\
     expect(findClaudeCodeBinDirWin({ env, ...fs }).dir).toBe(`${USER}\\AppData\\Roaming\\Claude\\claude-code\\2.1.181`)
   })
 
+  it('finds the newer desktop app data outside the package, one build folder under the version', () => {
+    const dir = `${USER}\\AppData\\Local\\Claude-Data\\claude_abc\\claude-code\\2.1.334\\1e0f0968`
+    expect(findClaudeCodeBinDirWin({ env, ...disk([`${dir}\\claude.exe`]) }).dir?.toLowerCase()).toBe(dir.toLowerCase())
+  })
+
+  it('takes the newest version across layouts, and never a version folder with no claude.exe in it', () => {
+    const old = `${USER}\\AppData\\Roaming\\Claude\\claude-code\\2.1.99`
+    const newest = `${USER}\\AppData\\Local\\Claude-Data\\claude_abc\\claude-code\\2.1.181\\b1`
+    const half = `${USER}\\AppData\\Roaming\\Claude\\claude-code\\2.1.400\\claude.exe.partial`
+    expect(findClaudeCodeBinDirWin({ env, ...disk([`${old}\\claude.exe`, `${newest}\\claude.exe`, half]) }).dir?.toLowerCase()).toBe(newest.toLowerCase())
+  })
+
   it('reports null with the number of places scanned when there is none', () => {
     const found = findClaudeCodeBinDirWin({ env: { ...env, Path: 'C:\\Windows' }, ...disk([]) })
     expect(found.dir).toBeNull()
