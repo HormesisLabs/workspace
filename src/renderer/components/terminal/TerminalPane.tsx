@@ -22,6 +22,7 @@ import { markKeyInput, markOutput } from '../../lib/perf-probe'
 import { assembleWrappedCandidates, type LinkHit, type LinkCandidate } from '../../lib/link-wrap'
 import { acquireHiddenReplaySlot } from '../../lib/replay-gate'
 import { scrubTerminalQueries } from '../../lib/terminal-queries'
+import { hasVisibleText, journalBeforeSession } from '../../lib/journal-replay'
 import {
   unseenLineCount,
   hasUnseenOutput,
@@ -49,7 +50,7 @@ import { isAgentKind } from '../../utils/splitTree'
 import { hasAgentFramePaint, PAINT_CARRY_CHARS } from '../../../shared/agent-paint'
 import { VIEWER_OPEN_EXTS, SOURCE_EDIT_EXTS, isRecognizedExt } from '../../../shared/safe-paths'
 import { ejectPaneToNewTab } from '../../lib/eject-pane'
-import { isMac } from '../../lib/platform'
+import { isMac, kbd } from '../../lib/platform'
 import { moveAgentWhenIdle, moveAgentWithConfirm } from '../../lib/move-agent'
 import '@xterm/xterm/css/xterm.css'
 
@@ -2290,6 +2291,9 @@ export function TerminalPane({ sessionId, paneId, paneKind, cwd, tabId, userTitl
                   }
                   let replay = ''
                   let isLiveRemount = false
+                  /** False when nothing of the replay shows (a new Windows shell's journal opens with ConPTY's control
+                   *  bytes): a pane with no history must not claim it was restored. */
+                  let dividers = true
                   const tRead = performance.now()
                   try {
                     // The WHOLE journal. It used to be capped at 256 KB here to
@@ -2304,14 +2308,18 @@ export function TerminalPane({ sessionId, paneId, paneKind, cwd, tabId, userTitl
                     // the old session — replaying them makes xterm answer into
                     // the CURRENT pty, and on a woken bare shell the answer
                     // glues onto the deferred resume command and breaks it.
-                    const journal = scrubTerminalQueries(safeReplayStart(data ?? ''))
                     if (isAgentKind(paneKind)) {
+                      const journal = scrubTerminalQueries(safeReplayStart(data ?? ''))
                       if (!fired) {
                         isLiveRemount = true
                         replay = journal.slice(0, findAltScreenSafeCutoff(journal))
                       }
                     } else {
-                      replay = journal
+                      // The journal mirrors THIS session too; its live bytes are written by flushLive below (dropped
+                      // there when truncated, and then the journal is the only complete copy). See journal-replay.ts.
+                      const before = journalBeforeSession(data ?? '', preOpenTruncated ? '' : preOpenBuffer.map((c) => c.data).join(''))
+                      replay = scrubTerminalQueries(safeReplayStart(before))
+                      dividers = hasVisibleText(replay)
                     }
                   } catch {
                     /* fall through with empty replay */
@@ -2327,7 +2335,7 @@ export function TerminalPane({ sessionId, paneId, paneKind, cwd, tabId, userTitl
                       const header = isLiveRemount
                         ? '\x1b[2m── pane restored from on-disk journal ──\x1b[0m\r\n'
                         : '\x1b[2m── restored from previous session ──\x1b[0m\r\n'
-                      term.write(header)
+                      if (dividers) term.write(header)
                       // Chunked across frames: one 2 MB write blocked the whole
                       // renderer; 64 KB slices let the first screenful paint and
                       // keep the UI responsive while the rest streams in.
@@ -2337,7 +2345,7 @@ export function TerminalPane({ sessionId, paneId, paneKind, cwd, tabId, userTitl
                         () => cancelled,
                         () => {
                           releaseReplaySlot?.()
-                          if (!isLiveRemount) {
+                          if (!isLiveRemount && dividers) {
                             try {
                               term.write('\r\n\x1b[2m── live session ──\x1b[0m\r\n')
                             } catch { /* disposed */ }
@@ -3004,7 +3012,7 @@ export function TerminalPane({ sessionId, paneId, paneKind, cwd, tabId, userTitl
             setHistoryOpen(true)
           }}
           className="absolute bottom-1.5 right-1.5 z-20 flex items-center gap-1 px-2 py-0.5 rounded border border-[rgb(var(--accent))]/40 bg-[rgb(var(--bg-elev))]/95 text-[10px] text-[rgb(var(--fg-muted))] hover:text-[rgb(var(--fg))] hover:bg-[rgb(var(--bg-panel))] transition-colors"
-          title="This pane can't scroll back any further: the agent paints full-screen, and a full-screen view has no scrollback of its own. The complete history is kept on disk — open it here, or press ⌘⇧↑."
+          title={`This pane can't scroll back any further: the agent paints full-screen, and a full-screen view has no scrollback of its own. The complete history is kept on disk — open it here, or press ${kbd('⌘⇧↑')}.`}
           aria-label="Open this pane's full history from the on-disk journal"
         >
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -3012,7 +3020,7 @@ export function TerminalPane({ sessionId, paneId, paneKind, cwd, tabId, userTitl
             <circle cx="12" cy="12" r="9" />
           </svg>
           older history
-          <span className="text-[rgb(var(--fg-faint))]">⌘⇧↑</span>
+          <span className="text-[rgb(var(--fg-faint))]">{kbd('⌘⇧↑')}</span>
         </button>
       )}
 
