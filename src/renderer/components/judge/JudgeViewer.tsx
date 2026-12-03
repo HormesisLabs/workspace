@@ -15,6 +15,7 @@ import { cardHeadline, cardKey, deckCounter, type CardMode } from './judge-deck-
 import { compareScale, judgeDeliveryLabel, judgeFileUrl, judgeGitLabel, judgeOutcomeLabel, pairSideTitle, SLIDER_START, type JudgeIntent } from './judge-model'
 import { escStep, zoomKey, type Size } from './zoom-model'
 import { openInPreview, revealInFinder, useZoom, ZoomBar, ZoomPicture, ZoomView, type ZoomController } from './ZoomView'
+import { fileManager } from '../../lib/platform'
 import './judge.css'
 
 /**
@@ -571,7 +572,7 @@ function FileActions({ path, what }: { path: string; what?: string }) {
   return (
     <span className="jd-file-actions">
       <button type="button" className="jd-zbtn jd-zopen" onClick={() => openInPreview(path)} aria-label={`Open ${name}in Preview`} title={`Open ${name}in Workspace's Preview · the card stays open`}>Preview</button>
-      <button type="button" className="jd-zbtn" onClick={() => revealInFinder(path)} aria-label={`Reveal ${name}in Finder`} title={`Reveal ${name}in Finder`}><FolderIcon size="sm" /></button>
+      <button type="button" className="jd-zbtn" onClick={() => revealInFinder(path)} aria-label={`Reveal ${name}in ${fileManager}`} title={`Reveal ${name}in ${fileManager}`}><FolderIcon size="sm" /></button>
     </span>
   )
 }
@@ -663,7 +664,7 @@ function OtherArtifact({ artifact, active = false, onActivate = () => {}, zooms 
       <div className="judge-file">
         <span>{artifact.label ?? baseName(artifact.source)}</span>
         <button onClick={() => openInPreview(artifact.snapshot)}>Open in Preview</button>
-        <button onClick={() => revealInFinder(artifact.snapshot)} aria-label="Reveal in Finder" title="Reveal in Finder"><FolderIcon size="sm" /></button>
+        <button onClick={() => revealInFinder(artifact.snapshot)} aria-label={`Reveal in ${fileManager}`} title={`Reveal in ${fileManager}`}><FolderIcon size="sm" /></button>
       </div>
     )
     case 'url': return (

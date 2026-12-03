@@ -138,6 +138,7 @@ import { runTween, type Tween } from './home/camera-tween'
 import { MAP_STEP_MS, MAP_VIEW_SETTLE_MS, currentMapView, mapBack, mapForward, pushMapView, registerMapStepper, startMapHistory, type MapHistory } from './home/map-history'
 import { resolveFrameTarget, type TargetContainer } from './home/map-frame-target'
 import { MapSpotlight } from './home/MapSpotlight'
+import { kbd } from '../lib/platform'
 import { frameZoomValue, type FrameRequest, type FrameResult } from '../../shared/map-frame'
 import { CHROME_GAP_PX, insetRect, chromeInsets as computeChromeInsets, membersUnder, minimapRect, paletteRect, safeRect } from './home/chrome-insets'
 import { HomeLayoutMenu, LayoutItems } from './HomeLayoutMenu'
@@ -2185,7 +2186,7 @@ function HomeActivityMapView({ runs: inputRuns, agents, visibilityAgents, receip
         // 432: in the "⋯" menu an icon-only control also shows its name ([data-menu-label], home-map-toolbar.css); the
         // founder's words, card e528bae1: "Show inspector", "Cross-project messages · N".
         { id: 'arrange', label: 'Layout', end: true, group: 'layout', node: <HomeLayoutMenu layout={layout} area={size} containers={containers} openRequest={layoutMenuRequest} /> },
-        { id: 'inspector', label: 'Inspector', end: true, group: 'inspect', node: <button className="home-toolbar-icon" aria-label="Inspector" aria-pressed={inspectorOpen && !drawer} onClick={() => { if (drawer) { setDrawerId(undefined); if (!inspectorOpen) toggleInspector() } else toggleInspector() }} title="Inspector · ⌥⌘I" data-menu-label="Show inspector"><HomeIcon id="inspector" size={16} /></button> },
+        { id: 'inspector', label: 'Inspector', end: true, group: 'inspect', node: <button className="home-toolbar-icon" aria-label="Inspector" aria-pressed={inspectorOpen && !drawer} onClick={() => { if (drawer) { setDrawerId(undefined); if (!inspectorOpen) toggleInspector() } else toggleInspector() }} title={`Inspector · ${kbd('⌥⌘I')}`} data-menu-label="Show inspector"><HomeIcon id="inspector" size={16} /></button> },
       ]} />
     {/* founder.137 §4: the hover card. Screen overlay layer, `pointer-events: none`, never a `foreignObject` and never
         part of any `frame()` rect — hovering a row must leave every rect identical. */}

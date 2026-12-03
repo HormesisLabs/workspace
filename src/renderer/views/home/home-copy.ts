@@ -4,6 +4,7 @@
  */
 import type { IconCountItem } from '../../components/icons/home-icons'
 import type { ActivityCounts } from '../home-overview-model'
+import { kbd } from '../../lib/platform'
 
 /** Group/project activity as an icon row: working · idle · no updates yet. */
 export function activityIconItems(c: ActivityCounts): IconCountItem[] {
@@ -73,7 +74,7 @@ export const ASLEEP_COPY = {
   /** A3: a live agent folded for being idle is not asleep: opening it wakes nothing. */
   idleRowTitle: (name: string) => `${name} is idle: running, quiet, and nobody touched it recently. Click to preview it; double-click to open it.`,
   archivedHeading: (n: number) => `Archived · ${n}`,
-  archivedTitle: 'Asleep past the archive setting (Settings › Workspace) with nothing open. Each one resumes when you open it (double-click), pick it in ⌘K, or message it.',
+  archivedTitle: `Asleep past the archive setting (Settings › Workspace) with nothing open. Each one resumes when you open it (double-click), pick it in ${kbd('⌘K')}, or message it.`,
   archivedRowTitle: (name: string) => `${name} is archived: asleep past the archive setting, nothing open. Click to preview it; double-click to resume it.`,
   noMatch: (q: string) => `No asleep agent matches "${q}"`,
   none: 'Nobody here is asleep',

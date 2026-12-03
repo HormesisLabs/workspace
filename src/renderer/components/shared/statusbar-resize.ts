@@ -1,6 +1,8 @@
 /** Installs chrome controls once. The fitter owns all measurements and readable limits.
  * Self-contained so browser regressions exercise these exact pointer/keyboard handlers. */
 export function installStatusBarResize(footer: HTMLElement, fit: (footer: HTMLElement) => number): () => void {
+  // Spelled here, not through kbd(): this function runs on its own in a page (see above).
+  const undoKey = /Mac|iPhone|iPad/i.test(navigator.platform) ? '⌘Z' : 'Ctrl+Z'
   const names = ['notice', 'monitors', 'accounts', 'health', 'counters']
   const selectors = ['.statusbar-lead', '.statusbar-monitors', '.statusbar-accounts', '.statusbar-health', '.statusbar-counters']
   const storageKey = 'workspace.statusbar.reservations.v1'
@@ -35,7 +37,7 @@ export function installStatusBarResize(footer: HTMLElement, fit: (footer: HTMLEl
     handle.dataset.statusResize = name
     handle.setAttribute('role', 'separator'); handle.tabIndex = 0
     handle.setAttribute('aria-label', `Resize ${name} segment`); handle.setAttribute('aria-orientation', 'vertical')
-    handle.title = `Resize ${name} · drag or arrow keys · double-click for automatic · Escape cancels · Ctrl/⌘Z undoes resize`
+    handle.title = `Resize ${name} · drag or arrow keys · double-click for automatic · Escape cancels · ${undoKey} undoes resize`
     const limits = () => ({ min: Number(segment.dataset.segmentMin) || 0, max: Number(segment.dataset.segmentMax) || segment.getBoundingClientRect().width })
     const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
     const down = (e: PointerEvent) => {

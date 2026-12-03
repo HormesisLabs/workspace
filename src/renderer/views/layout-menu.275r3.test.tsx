@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { HomeLayoutMenu, type HomeLayoutTarget } from './HomeLayoutMenu'
 import { appCss, chromiumBinary, inChromium } from './home/chromium-page.testutil'
+import { kbd } from '../lib/platform'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 const containers: HomeLayoutTarget[] = [
@@ -70,7 +71,7 @@ describe('275 r3 Layout menu: one action, one row', () => {
     render(<HomeLayoutMenu layout={a.layout as never} area={area} containers={containers} />)
     fireEvent.click(screen.getByRole('button', { name: /Layout/ }))
     const disabled = rows(screen.getByRole('menu')).filter(r => r.disabled)
-    expect(disabled.map(r => r.textContent?.replace(/⌘Z$/, ''))).toEqual(['Undo arranged map'])
+    expect(disabled.map(r => r.textContent?.replace(kbd('⌘Z'), ''))).toEqual(['Undo arranged map'])
   })
   it('one container selected: its fit is two radio rows, enabled, one line each (the detail is the tooltip)', () => {
     const { menu } = open(['group:marketing'])
@@ -81,8 +82,8 @@ describe('275 r3 Layout menu: one action, one row', () => {
   it('two selected: Arrange and Tidy up each appear once, each with its shortcut', () => {
     const { menu } = open(['project:birdbite', 'group:marketing'])
     const labels = rows(menu).map(r => r.textContent)
-    expect(labels.filter(l => /^Arrange 2 selected/.test(l ?? ''))).toEqual(['Arrange 2 selected⌃⌥A'])
-    expect(labels.filter(l => /^Tidy up 2 selected/.test(l ?? ''))).toEqual(['Tidy up 2 selected⌃⌥T'])
+    expect(labels.filter(l => /^Arrange 2 selected/.test(l ?? ''))).toEqual([`Arrange 2 selected${kbd('⌃⌥A')}`])
+    expect(labels.filter(l => /^Tidy up 2 selected/.test(l ?? ''))).toEqual([`Tidy up 2 selected${kbd('⌃⌥T')}`])
   })
 })
 

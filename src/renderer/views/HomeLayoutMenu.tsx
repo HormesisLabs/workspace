@@ -6,6 +6,7 @@ import type { LayoutViewport } from './home-layout-engine'
 import type { useHomeLayout } from './useHomeLayout'
 import { layoutScope } from './home/layout-scope'
 import { constraintKeyOfLayoutKey, toggleHomePin, useHomeConstraints } from './home/constraints-store'
+import { isMac, kbd } from '../lib/platform'
 
 type HomeLayoutApi = Pick<ReturnType<typeof useHomeLayout>, 'autoArrange' | 'arrangement' | 'undoArrange' | 'selectedKeys' | 'fitMode' | 'setFitMode'> & Partial<Pick<ReturnType<typeof useHomeLayout>, 'arrangeSelection' | 'arrangeScope' | 'resetScope' | 'canUndo' | 'undoMessage' | 'rearrangeAll'>>
 export interface HomeLayoutTarget { key: string; title: string; kind: string }
@@ -16,7 +17,7 @@ export const FIT_LABEL: Record<FitMode, { name: string; detail: string }> = {
 }
 
 /** 447 (founder: "We should be able to easily access this"): ⇧⌘L (Ctrl+Shift+L elsewhere) opens the Layout menu from the map. */
-export const LAYOUT_MENU_KEYS = { label: '⇧⌘L', aria: 'Meta+Shift+L' }
+export const LAYOUT_MENU_KEYS = { label: kbd('⇧⌘L'), aria: isMac ? 'Meta+Shift+L' : 'Control+Shift+L' }
 
 /** The Layout items (223, 275 r3), shared by the toolbar's Layout menu and the map's right-click menu (447): Arrange (the
  * selection's arrange or tidy, else the map), Undo, Reset, the selection's tidy and the selected container's fit mode.
@@ -40,13 +41,13 @@ export function LayoutItems({ layout, area, containers, onDone }: { layout: Home
   return <>
     {/* 275 r3 (VERDICT F2): one row per action. With a selection, Arrange IS the selection's arrange (several) or tidy
         (one), so it carries that shortcut and the old "Arrange N selected · moves N" / "Tidy up 1 selected" rows are gone. */}
-    <button type="button" role="menuitem" data-layout-action="arrange" data-scope={scope.kind} onClick={() => { arrange(); onDone() }} title={scope.kind === 'map' ? 'Arrange every project and group to fit the visible map. Undo restores the previous layout.' : scope.kind === 'one' ? `Tidy ${scope.label} in place. Nothing else moves.` : `Pack the ${scope.label} together where they are. Nothing else moves.`}>Arrange {where}{scope.kind !== 'map' && layout.arrangeSelection && <kbd aria-hidden>{scope.kind === 'many' ? '⌃⌥A' : '⌃⌥T'}</kbd>}</button>
+    <button type="button" role="menuitem" data-layout-action="arrange" data-scope={scope.kind} onClick={() => { arrange(); onDone() }} title={scope.kind === 'map' ? 'Arrange every project and group to fit the visible map. Undo restores the previous layout.' : scope.kind === 'one' ? `Tidy ${scope.label} in place. Nothing else moves.` : `Pack the ${scope.label} together where they are. Nothing else moves.`}>Arrange {where}{scope.kind !== 'map' && layout.arrangeSelection && <kbd aria-hidden>{kbd(scope.kind === 'many' ? '⌃⌥A' : '⌃⌥T')}</kbd>}</button>
     {/* Several selected: tidying each in place is a different action from packing them together. */}
-    {scope.kind === 'many' && layout.arrangeSelection && <button type="button" role="menuitem" data-layout-action="tidy" title="Tidy the selected items in place and re-pack the interior of selected containers. Nothing else moves." onClick={() => { layout.arrangeSelection!('tidy', area); onDone() }}>Tidy up {count} selected<kbd aria-hidden>⌃⌥T</kbd></button>}
+    {scope.kind === 'many' && layout.arrangeSelection && <button type="button" role="menuitem" data-layout-action="tidy" title="Tidy the selected items in place and re-pack the interior of selected containers. Nothing else moves." onClick={() => { layout.arrangeSelection!('tidy', area); onDone() }}>Tidy up {count} selected<kbd aria-hidden>{kbd('⌃⌥T')}</kbd></button>}
     {scope.kind !== 'map' && <button type="button" role="menuitem" data-layout-action="arrange-map" title="Arrange every project and group to fit the visible map. Undo restores the previous layout." onClick={() => { layout.autoArrange(area); onDone() }}>Arrange whole map</button>}
     {/* 266 B1 (HEIGHT.md): Arrange keeps what was placed by hand; this re-flows it too (pins and locks still hold). */}
     {layout.rearrangeAll && <button type="button" role="menuitem" data-layout-action="rearrange-all" title="Arrange the whole map, including cards and containers you placed by hand. Pinned and locked items stay. Undo restores your placement." onClick={() => { layout.rearrangeAll!(area); onDone() }}>Re-arrange all</button>}
-    <button type="button" role="menuitem" data-layout-action="undo" disabled={!canUndo} onClick={() => { layout.undoArrange(); onDone() }}>{undoLabel}<kbd aria-hidden>⌘Z</kbd></button>
+    <button type="button" role="menuitem" data-layout-action="undo" disabled={!canUndo} onClick={() => { layout.undoArrange(); onDone() }}>{undoLabel}<kbd aria-hidden>{kbd('⌘Z')}</kbd></button>
     {layout.resetScope && <button type="button" role="menuitem" data-layout-action="reset" onClick={() => { layout.resetScope!(area); onDone() }} title={scope.kind === 'map' ? 'Reset the whole map to its default layout' : `Reset ${scope.label} to its default layout. Nothing else moves.`}>{resetName}</button>}
     {/* 275 r3: a container's fit shows only when one container is selected — never a hint row above greyed radios.
         One line per row; the detail is the tooltip. */}

@@ -6,6 +6,7 @@ import { HomeActivityMap } from '../HomeActivityMap'
 import { birdBite, NOW, saveLooseMap } from '../home-layout-invariants.fixtures'
 import { constraintKeyOfLayoutKey, isLockedByConstraint, isPinnedByConstraint, lockedReason, publishHomeConstraints, unlockFromAction, useHomeConstraints } from './constraints-store'
 import { HOME_LAYOUT_KEY } from '../home-layout'
+import { kbd } from '../../lib/platform'
 // 223: Arrange and Reset are items of the Layout ▾ menu (data-layout-action), not toolbar buttons.
 
 let surfaceWidth = 1440
@@ -126,7 +127,7 @@ describe('constraints reach the layout engine', () => {
     expect(svg().getAttribute('data-home-gesture')).toBeNull()
     expect(geometry().get(PROJECT)).toEqual(before.get(PROJECT))
     expect(toasts.map(t => t.title)).toContain("Can't move: Birdbite is locked.") // the fixture's project title
-    expect(toasts[0].detail).toContain('⇧⌘L')
+    expect(toasts[0].detail).toContain(kbd('⇧⌘L'))
     expect(svg().querySelector(`.home-container-control[data-container-key='${PROJECT}']`)).toHaveAttribute('data-locked', 'true')
   })
 })

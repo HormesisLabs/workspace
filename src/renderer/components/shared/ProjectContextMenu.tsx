@@ -7,6 +7,7 @@ import { useTerminalStore } from '../../stores/terminalStore'
 import { toast, toastError } from '../../lib/toast'
 import { setAllFoldersExpanded } from '../../lib/sidebar-folders'
 import { requestAgentSpawn } from '../../lib/spawn-request'
+import { fileManager } from '../../lib/platform'
 
 /**
  * Right-click menu for a sidebar project row. Positioned at the mouse
@@ -223,7 +224,7 @@ export function ProjectContextMenu({
     try {
       await window.workspace.revealInFinder(domain.projectPath)
     } catch (err) {
-      toastError('Open in Finder failed', err)
+      toastError(`Open in ${fileManager} failed`, err)
     }
     onClose()
   }
@@ -366,7 +367,7 @@ export function ProjectContextMenu({
           <Item label="Auto-detect icon" onClick={reDetectIcon} disabled={!domain.projectPath} />
           <Divider />
           <Item
-            label="Open in Finder"
+            label={`Open in ${fileManager}`}
             onClick={openInFinder}
             disabled={!domain.projectPath}
           />

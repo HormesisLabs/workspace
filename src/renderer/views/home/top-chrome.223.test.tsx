@@ -10,6 +10,7 @@ import { HomeMapToolbar, TOOLBAR_GRAB_MIN, type HomeToolbarItem } from '../HomeM
 import { HomeActivityMap } from '../HomeActivityMap'
 import { birdBite, NOW } from '../home-layout-invariants.fixtures'
 import type { HomeDrawerSpec } from './HomeDrawer'
+import { kbd } from '../../lib/platform'
 
 const RENDERER = join(__dirname, '../..')
 
@@ -96,7 +97,7 @@ describe('HomeActivityMap: one row', () => {
     expect(menu).toHaveAttribute('data-no-drag')
     expect(within(menu).getAllByRole('menuitem')[0]).toHaveTextContent(/^Arrange map$/)
     const inspector = within(bar()).getByRole('button', { name: 'Inspector' })
-    expect(inspector.textContent).toBe(''); expect(inspector).toHaveAttribute('title', 'Inspector · ⌥⌘I')
+    expect(inspector.textContent).toBe(''); expect(inspector).toHaveAttribute('title', `Inspector · ${kbd('⌥⌘I')}`)
   })
   it('the scope chip keeps a truncated name in its tooltip', () => {
     mount()

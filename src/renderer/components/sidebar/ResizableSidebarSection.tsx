@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import './resizable-sidebar.css'
 import { resizeSidebarSections } from './sidebar-section-sizes'
+import { kbd } from '../../lib/platform'
 
 const MIN = 36 // header + painted handle
 const keyFor = (label: string, width: number) => `workspace.sidebar.height.${width}.${label}`
@@ -130,7 +131,7 @@ export function ResizableSidebarSection({ label, collapsed, onCollapsedChange, c
     <div className="resizable-sidebar-content">{children}</div>
     <div role="separator" tabIndex={0} aria-label={`Resize ${label} section`} aria-orientation="horizontal"
       aria-valuemin={MIN} aria-valuemax={aria.max} aria-valuenow={current !== undefined ? Math.round(current) : aria.now} onFocus={measureAria}
-      title={`Resize ${label} · drag or use arrow keys · double-click to auto-fit · Escape cancels · Ctrl/⌘Z undoes resize`}
+      title={`Resize ${label} · drag or use arrow keys · double-click to auto-fit · Escape cancels · ${kbd('⌘Z')} undoes resize`}
       className="sidebar-section-resize"
       onPointerDown={e => {
         if (e.button !== 0) return

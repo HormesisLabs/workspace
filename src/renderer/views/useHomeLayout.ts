@@ -21,6 +21,7 @@ import { marqueeSelect, normalizeSelection, toggleSelection } from './home-selec
 import type { MapTool } from './home/map-tools'
 import { describeModelChange, drawnProjects, drawnProjectsOf, growPushed, isProjectKey, journal, journalLine, observeDrawnMoves, placedInSession, placedThisSession, projectsOfKeys, releasedPlacements, type LayoutWrite, type LayoutWriteCause } from './home/project-position'
 import { pairUp, pairUpLine } from './home/pair-up'
+import { kbd } from '../lib/platform'
 
 /** A click that arrives this soon after a moved gesture's release is that release's click. */
 const CLICK_AFTER_GESTURE_MS = 400
@@ -423,7 +424,7 @@ export function useHomeLayout(raw: ReturnType<typeof homeMapModel>, ready = true
     // Never a silent stop: each held axis says why — the project's edge, the packed floor (push), or the cards (stop).
     const why = (axis: 'width' | 'height') => plan.edge[axis] ? `Edge of ${project ?? 'the project'}: move the group or resize ${project ?? 'the project'} to make room.`
       : plan.mode === 'push' ? (plan.held[axis] ? (axis === 'width' ? 'Minimum width: the header, and every card at its smallest.' : 'Minimum height: the header, and every card at its smallest. Collapse the group to go smaller.') : undefined)
-      : stop.held[axis] ? `Stopped at the cards of ${name}. Keep dragging or hold ⌥ to push them in.` : undefined
+      : stop.held[axis] ? `Stopped at the cards of ${name}. Keep dragging or hold ${kbd('⌥')} to push them in.` : undefined
     const limit: ResizeLimit = { ...(why('width') ? { width: why('width') } : {}), ...(why('height') ? { height: why('height') } : {}) }
     setResizeLimit(limit.width || limit.height ? { key, ...limit, ...(plan.mode === 'push' && (plan.held.width || plan.held.height) ? {} : { edge: true }) } : undefined)
     setGroupResize(stop.held.width || stop.held.height || plan.mode === 'push' ? { key, mode: plan.mode, blocking: plan.mode === 'stop' ? stop.blocking : [], ghosts: plan.ghosts, box: plan.box } : undefined)

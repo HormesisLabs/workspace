@@ -7,6 +7,7 @@ import { HomeActivityMap } from './HomeActivityMap'
 import { HOME_LAYOUT_KEY } from './home-layout'
 import { agent, birdBite, NOW, saveLooseMap, type Scene } from './home-layout-invariants.fixtures'
 import { withoutReactOwnerStacksInThisFile } from '../lib/react-owner-stacks.testutil'
+import { kbd } from '../lib/platform'
 // The map's DEV-only owner stacks were most of these tests' time (src/renderer/lib/react-owner-stacks.testutil.ts).
 withoutReactOwnerStacksInThisFile()
 
@@ -265,7 +266,7 @@ describe('§16 scope and selection state', () => {
     expect(selectedBefore.length).toBeGreaterThan(0)
     const arrangeItem = menuItem('arrange')
     // 275 r3: one selected, Arrange IS the selection's tidy, so it carries the tidy shortcut (the duplicate "Tidy up 1 selected" row is gone).
-    expect(arrangeItem).toHaveAttribute('data-scope', 'one'); expect(arrangeItem.textContent).toMatch(/^Arrange Birdbite⌃⌥T$/i)
+    expect(arrangeItem).toHaveAttribute('data-scope', 'one'); expect(arrangeItem.textContent?.toLowerCase()).toBe(`Arrange Birdbite${kbd('⌃⌥T')}`.toLowerCase())
     expect(arrangeItem).toHaveAttribute('title', expect.stringMatching(/Birdbite/i))
     expect(document.querySelector('[data-layout-action="reset"]')).toHaveAttribute('title', expect.stringMatching(/Reset Birdbite/i))
     expect(document.querySelector('[data-layout-action="reset"]')!.textContent).toMatch(/^Reset Birdbite layout$/i)

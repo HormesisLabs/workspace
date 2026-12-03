@@ -1,4 +1,5 @@
 import { MAP_TOOLS, type MapTool } from './map-tools'
+import { kbd } from '../../lib/platform'
 import './map-tools.css'
 
 /** 200: the tools, drawn after Figma / tldraw's (judge f03b5720). */
@@ -29,9 +30,9 @@ export function MapToolPalette({ tool, spaceHeld, zoom, onTool, onZoomOut, onZoo
       <Glyph id={t.id} /><kbd aria-hidden>{t.key}</kbd>
     </button>)}
     <span className="map-tool-sep" aria-hidden />
-    <button type="button" className="map-tool" aria-label="Zoom out" title="Zoom out · ⌘−" onClick={onZoomOut}><Glyph id="minus" /></button>
-    <button type="button" className="map-tool map-tool-zoom" aria-label={`Zoom ${percent}%, set to 100%`} title="Zoom to 100% · ⌘0" onClick={onZoom100}>{percent}%</button>
-    <button type="button" className="map-tool" aria-label="Zoom in" title="Zoom in · ⌘+" onClick={onZoomIn}><Glyph id="plus" /></button>
-    <button type="button" className="map-tool" aria-label="Fit" title="Fit the whole map on screen · ⇧1" onClick={onFit}><Glyph id="fit" /></button>
+    <button type="button" className="map-tool" aria-label="Zoom out" title={`Zoom out · ${kbd('⌘−')}`} onClick={onZoomOut}><Glyph id="minus" /></button>
+    <button type="button" className="map-tool map-tool-zoom" aria-label={`Zoom ${percent}%, set to 100%`} title={`Zoom to 100% · ${kbd('⌘0')}`} onClick={onZoom100}>{percent}%</button>
+    <button type="button" className="map-tool" aria-label="Zoom in" title={`Zoom in · ${kbd('⌘+')}`} onClick={onZoomIn}><Glyph id="plus" /></button>
+    <button type="button" className="map-tool" aria-label="Fit" title={`Fit the whole map on screen · ${kbd('⇧1')}`} onClick={onFit}><Glyph id="fit" /></button>
   </div>
 }

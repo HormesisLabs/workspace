@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createRef } from 'react'
 import { FindBar, FIND_RESULTS_ROWS, type FindBarHandle } from './FindBar'
+import { kbd } from '../../lib/platform'
 
 afterEach(cleanup)
 
@@ -9,7 +10,7 @@ describe('FindBar', () => {
   it('shows the count, ↵ / ⇧↵ / ↑ / ↓ step, Esc clears through the host, and the handle focuses the field', () => {
     const onQuery = vi.fn(), onStep = vi.fn(), onClear = vi.fn(), ref = createRef<FindBarHandle>()
     const r = render(<FindBar ref={ref} query="" onQuery={onQuery} matches={0} current={-1} onStep={onStep} onClear={onClear} />)
-    expect(screen.getByText('⌘F')).toBeInTheDocument()
+    expect(screen.getByText(kbd('⌘F'))).toBeInTheDocument()
     const input = screen.getByLabelText('Search Home')
     fireEvent.change(input, { target: { value: 'nora' } })
     expect(onQuery).toHaveBeenCalledWith('nora')

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { FolderIcon } from '../shared/Icons'
 import { HomeIcon } from '../icons/HomeIcon'
 import { AUTO, anchoredScroll, effectiveScale, fillScale, fillsAtFit, isZoomed, stepScale, toggleActual, wheelFactor, wheelZooms, zoomLabel, zoomTo, type Scroll, type Size, type ZoomState } from './zoom-model'
+import { fileManager, isMac, kbd } from '../../lib/platform'
 
 /**
  * 343: the zoomable picture view of a judge card. A scroll box (`.jd-zv`) holds the picture drawn at its scale
@@ -249,6 +250,8 @@ export function ZoomPicture({ zoom, src, alt, onDoubleClick }: { zoom: ZoomContr
 export function openInPreview(path: string): void {
   window.dispatchEvent(new CustomEvent('workspace-open-preview', { detail: { path } }))
 }
+/** The keys that zoom with the wheel, as this platform names them. */
+const WHEEL_KEYS = isMac ? '⌥/⌘' : 'Alt/Ctrl'
 export function revealInFinder(path: string): void {
   void window.workspace.revealInFinder?.(path)?.catch?.(() => undefined)
 }
@@ -261,12 +264,12 @@ export function ZoomBar({ zoom, file, fileLabel, onEnlarge, docs = false }: { zo
   const what = fileLabel ? `${fileLabel} ` : ''
   return (
     <span className="jd-zbar" role="toolbar" aria-label="Picture">
-      <button type="button" className="jd-zbtn" onClick={() => zoom.zoomOut()} aria-label="Zoom out" title="Zoom out (⌘−, or ⌥/⌘ + wheel, or pinch)">−</button>
-      <button type="button" className="jd-zbtn jd-zlevel" onClick={() => zoom.reset()} aria-label={`Zoom ${zoomLabel(zoom.scale)}${zoom.zoomed ? ', reset to fit' : ''}`} title={zoom.zoomed ? 'Back to fit (⌘0 or Esc)' : docs ? 'Text size' : 'Fitted · double-click the picture for 100 %'} data-zoomed={zoom.zoomed || undefined}>{zoomLabel(zoom.scale)}</button>
-      <button type="button" className="jd-zbtn" onClick={() => zoom.zoomIn()} aria-label="Zoom in" title="Zoom in (⌘+, or ⌥/⌘ + wheel, or pinch)">+</button>
-      {zoom.zoomed && <button type="button" className="jd-zbtn jd-zfit" onClick={() => zoom.reset()} aria-label="Reset zoom" title="Back to fit (⌘0 or Esc)">Fit</button>}
+      <button type="button" className="jd-zbtn" onClick={() => zoom.zoomOut()} aria-label="Zoom out" title={`Zoom out (${kbd('⌘−')}, or ${WHEEL_KEYS} + wheel, or pinch)`}>−</button>
+      <button type="button" className="jd-zbtn jd-zlevel" onClick={() => zoom.reset()} aria-label={`Zoom ${zoomLabel(zoom.scale)}${zoom.zoomed ? ', reset to fit' : ''}`} title={zoom.zoomed ? `Back to fit (${kbd('⌘0')} or Esc)` : docs ? 'Text size' : 'Fitted · double-click the picture for 100 %'} data-zoomed={zoom.zoomed || undefined}>{zoomLabel(zoom.scale)}</button>
+      <button type="button" className="jd-zbtn" onClick={() => zoom.zoomIn()} aria-label="Zoom in" title={`Zoom in (${kbd('⌘+')}, or ${WHEEL_KEYS} + wheel, or pinch)`}>+</button>
+      {zoom.zoomed && <button type="button" className="jd-zbtn jd-zfit" onClick={() => zoom.reset()} aria-label="Reset zoom" title={`Back to fit (${kbd('⌘0')} or Esc)`}>Fit</button>}
       {file && <button type="button" className="jd-zbtn jd-zopen" onClick={() => openInPreview(file)} aria-label={`Open ${what}in Preview`} title={`Open ${what}in Workspace's Preview (P) · the card stays open`}>Preview</button>}
-      {file && <button type="button" className="jd-zbtn" onClick={() => revealInFinder(file)} aria-label={`Reveal ${what}in Finder`} title={`Reveal ${what}in Finder`}><FolderIcon size="sm" /></button>}
+      {file && <button type="button" className="jd-zbtn" onClick={() => revealInFinder(file)} aria-label={`Reveal ${what}in ${fileManager}`} title={`Reveal ${what}in ${fileManager}`}><FolderIcon size="sm" /></button>}
       {onEnlarge && <button type="button" className="jd-zbtn" onClick={onEnlarge} aria-label="Zoom" title="Enlarge (Z)"><HomeIcon id="fit" size={12} /></button>}
     </span>
   )
