@@ -10,6 +10,12 @@ function normPath(p: string): string {
   return p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
 }
 
+/** Comparable form of a path: `/` separators, no trailing one, lower case for a Windows path only. */
+export function pathKey(path: string): string {
+  const p = path.replace(/\\/g, '/').replace(/\/+$/, '')
+  return /^(?:[a-z]:(?:\/|$)|\/\/)/i.test(p) ? p.toLowerCase() : p
+}
+
 /**
  * The project whose `projectPath` is the longest prefix of `cwd` — i.e. the
  * project a terminal/agent running at `cwd` belongs to. Matches across `/` and

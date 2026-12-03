@@ -1,5 +1,6 @@
 import type { AgentPaneState } from '../../../shared/agent-busy'
 import { addCounts, zeroCounts, type TimeWindow, type TokenCounts } from './token-usage'
+import { pathKey } from '../../../shared/cwd-domain'
 
 /**
  * The per-project resource ledger (R1a): project → group → agent, over a
@@ -187,11 +188,11 @@ const bump = (counts: StateCounts, state: AgentPaneState): void => {
 /** Longest project path that is the cwd itself or a parent of it. */
 export function projectForCwd(cwd: string | null, projects: LedgerProjectInput[]): string | null {
   if (!cwd) return null
-  const c = cwd.replace(/\/+$/, '')
+  const c = pathKey(cwd)
   let best: { len: number; id: string } | null = null
   for (const p of projects) {
     if (!p.path) continue
-    const root = p.path.replace(/\/+$/, '')
+    const root = pathKey(p.path)
     if (!root) continue
     if (c === root || c.startsWith(root + '/')) {
       if (!best || root.length > best.len) best = { len: root.length, id: p.id }
