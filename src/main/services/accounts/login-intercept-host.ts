@@ -1,3 +1,4 @@
+import { homedir } from 'os'
 import { DEFAULT_CLAUDE_ACCOUNT_ID } from '../../../shared/accounts'
 import { FEATURES } from '../../../shared/feature-flags'
 import { getLogger } from '../logger'
@@ -80,7 +81,7 @@ export async function installLoginIntercept(): Promise<void> {
   registerToastActionPrefix(LOGIN_ADD_ACTION, async (action) => {
     const paneId = action.slice(LOGIN_ADD_ACTION.length)
     const pane = tabStore.listActiveAgentPanes().find((p) => p.paneId === paneId)
-    const r = await accountsHost.addAccount({ cwd: pane?.cwd ?? process.env.HOME ?? '/', domainId: pane?.domainId ?? null })
+    const r = await accountsHost.addAccount({ cwd: pane?.cwd ?? homedir(), domainId: pane?.domainId ?? null })
     if (!r.ok) { const { pushToast: toast } = await import('../toast'); toast({ severity: 'warn', title: 'Could not add an account', detail: r.error, ttlMs: 12_000 }) }
   })
   logger.info('login intercept installed (in-pane notice; keystroke evidence required)')
