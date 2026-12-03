@@ -6,6 +6,7 @@
   "type": "module",
   "main": "dist/main/index.js",
   "scripts": {
+    "predev": "install-electron",
     "dev": "electron-vite dev",
     "dev:safe": "npm run typecheck && npm test && npm run dev",
     "build": "electron-vite build && npm run test:mcp",
