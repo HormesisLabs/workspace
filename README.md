@@ -149,4 +149,4 @@ We also recommend your own app ID and update feed, so your build doesn't install
 
 Hormesis Workspace is made by Andrei-Robert Biro at Hormesis Labs.
 
-Thanks to Jan for the Windows support work, and to Ovidiu and Raluca for their early contributions to Workspace.
+Thanks to Jan and Cristi for the Windows support work, and to Ovidiu and Raluca for their early contributions to Workspace.
