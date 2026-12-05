@@ -1,0 +1,20 @@
+/* Sidebar row status slot (§3.7): counts then badges, right-aligned, before ⋯.
+   The slot never changes the row's 28 px height. */
+.sidebar-row-status { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex: none; min-width: 0; height: 18px; }
+.sidebar-row-status .hi-row { gap: 6px; }
+.sidebar-row-status .hi-num { font-size: 11px; }
+.sidebar-row-status .sidebar-dep-badges { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Project identity tile: 16 px rounded letter in the project colour. */
+/* The tree's tile: ProjectGlyph at a fixed 16 px box (font 20 px → .8em = 16, letter .5em = 10). */
+.sidebar-project-tile.project-glyph { font-size: 20px; border-radius: 4px; }
+/* Idle fold: `○ +N` in the count column; a control inside the row button. */
+.sidebar-idle-more { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; font-size: 11px; font-variant-numeric: tabular-nums; color: rgb(var(--fg-faint)); flex: none; }
+.sidebar-idle-more:hover, .sidebar-idle-more:focus-visible { color: rgb(var(--fg)); outline: none; }
+.sidebar-state-glyph { display: inline-grid; place-items: center; }
+.sidebar-lock { color: rgb(var(--fg-faint)); }
+/* Retired row (docs/PLAN-AUTO-RETIRE.md): one collapsed row per group; Resume is a control at the row's tail, same weight as the idle fold. */
+.sidebar-retired-resume { display: inline-flex; align-items: center; margin-left: auto; font-size: 11px; color: rgb(var(--fg-faint)); flex: none; }
+.sidebar-retired-resume:hover, .sidebar-retired-resume:focus-visible { color: rgb(var(--accent)); outline: none; }
+.sidebar-retired-resume[data-busy] { opacity: 0.6; pointer-events: none; }
+.sidebar-retired-error { margin: 2px 0 0 var(--sb-indent, 16px); font-size: 11px; color: rgb(var(--err, 220 38 38)); }

@@ -1,0 +1,31 @@
+/* Home map header: Auto-arrange, Layout menu and "+N more" overflow summaries (A5). */
+.home-layout-menu { position: relative; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.home-layout-caret { margin-left: 4px; font-size: 10px; }
+.home-layout-popover { position: fixed; top: 0; left: 0; z-index: 60; overflow-y: auto; box-sizing: border-box; color: rgb(var(--fg)); font-size: 11px; display: flex; flex-direction: column; min-width: 200px; max-width: min(320px, calc(100vw - 32px)); padding: 4px; border: 1px solid rgb(var(--border)); border-radius: 8px; background: rgb(var(--bg-panel)); box-shadow: var(--elev-overlay); }
+/* 275 r3: the app's menu scale (map-tools.css .map-canvas-menu): 11 px text, 24 px one-line rows. */
+.home-layout-popover button { display: flex; align-items: center; gap: 8px; width: 100%; height: 24px; flex-shrink: 0; padding: 0 8px; border-radius: 5px; text-align: left; color: rgb(var(--fg)); white-space: nowrap; }
+.home-layout-popover button:hover:not(:disabled), .home-layout-popover button:focus-visible { background: rgb(var(--fg) / .06); }
+.home-layout-popover button:disabled { color: rgb(var(--fg-muted) / .6); cursor: default; }
+.home-layout-popover button[aria-checked='true'] span::before { content: '✓ '; color: rgb(var(--accent)); }
+.home-layout-fit { display: flex; flex-direction: column; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgb(var(--border)); }
+.home-layout-hint { margin: 0; padding: 4px 8px; font-size: 10px; color: rgb(var(--fg-muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-layout-status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: rgb(var(--fg-muted)); }
+.home-layout-status button { color: rgb(var(--accent)); font-weight: 600; }
+.home-overflow-chip { cursor: pointer; outline: none; }
+.home-overflow-chip rect { fill: rgb(var(--bg-panel)); stroke: rgb(var(--fg-muted) / .5); stroke-width: 1; }
+.home-overflow-chip text { fill: rgb(var(--fg)); font-size: 12px; font-weight: 600; pointer-events: none; }
+.home-overflow-chip:hover rect, .home-overflow-chip:focus-visible rect { stroke: rgb(var(--accent)); stroke-width: 1.5; }
+@media (pointer: coarse) { .home-layout-menu > button, .home-layout-status button { min-height: 32px; } }
+/* Selection commands (hr-multiselect §2): each item names its target; the shortcut sits at the trailing edge. */
+.home-layout-popover button kbd { margin-left: auto; align-self: center; font: inherit; font-size: 10px; color: rgb(var(--fg-muted)); }
+.home-layout-popover [role='menuitem'] { flex-direction: row; align-items: center; gap: 8px; }
+/* 266 A5: portalled to the body, placed by HomeLayoutMenu; hidden for the one frame before it is measured. */
+.home-layout-popover:not([data-placed]) { visibility: hidden; }
+/* 447 (founder: "We should be able to easily access this"): with a selection the button names what Layout acts on
+   ("Layout · BirdBite"), plain muted text, a long name cut with an ellipsis. */
+.home-layout-menu > button .home-layout-target { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: rgb(var(--fg-muted)); }
+/* 447: the same items in the map's right-click menu, under its own commands. */
+.map-canvas-menu .map-menu-sep { height: 1px; margin: 4px 2px; background: rgb(var(--border)); }
+.map-canvas-menu button[aria-checked='true'] span::before { content: '✓ '; color: rgb(var(--accent)); }
+.map-canvas-menu .home-layout-fit button { justify-content: flex-start; }
+.map-canvas-menu .map-menu-layout { display: flex; flex-direction: column; }

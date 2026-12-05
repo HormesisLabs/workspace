@@ -1,0 +1,131 @@
+/* 201: the notice's command — mono, cut from the end, whole on hover. It gives way before the agent's name does.
+   206: ALL the way before: the who-line never shrinks while the command has any to give (flex-shrink 1 vs 100 still cut
+   it by a sliver whenever the command was long — always), and only past 60 % of the notice is it cut itself. */
+.statusbar-notice-who { flex: 0 0 auto; max-width: 60%; min-width: 6ch; }
+.statusbar-notice-command {
+  flex: 0 100 auto;
+  min-width: 4ch;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: rgb(var(--fg-muted));
+}
+/* 201: the notice keeps a readable width; the chips beside it shrink first (measured: at 1512 px it went to 0). */
+.statusbar-notice { min-width: min(20%, 400px); }
+/* 436: the notice and the report strip (lane 338) sit in `.statusbar-lead`. Loose in the bar, the strip's whole-content
+   basis took the room, the notice went to 0 px and its dot and age (which never shrink) drew over the strip's dot and
+   project name; the notice clips its own box.
+   453 (founder, 22 Oct: "I want the accounts to still expand to showing individually in status bar when we have
+   space"; "We should have segments reserved"): the box is the bar's LEFT segment (statusbar-fit.ts). Its width is set
+   (`--lead-w`) from its readable minimum, measured in `data-lead-measure`: the notice's title to a name + ~24
+   characters (24ch: a "0" is wider than most letters), the strip's first item to its project + ~24 characters of
+   headline (20ch), each whole when shorter. In it each keeps that minimum, the room past it is shared, each stops at its
+   whole text, and what is left sits between the two. Without room for the strip's minimum the strip is out of sight
+   (`data-lead-strip-out`). Cut text ends in "…"; the whole of it is the notice's hover, the strip item's hover and its
+   digest. Until the first fit the box is `display: contents` (the two loose in the bar). */
+.throughput-statusbar .statusbar-lead { display: contents; }
+.throughput-statusbar .statusbar-lead > .statusbar-notice { overflow: hidden; }
+.throughput-statusbar .statusbar-lead[data-lead-w] { display: flex; align-items: center; gap: var(--hw-status-gap); flex: 0 0 var(--lead-w); min-width: 0; }
+/* r3: no notice, no filler. A notice keeps one slot (`--hw-status-lead-slot`); with no notice and no strip the segment
+   goes (`data-lead-empty`, ruling 1) and the accounts take its room. N4 (359): unless the human saved its width, then it is
+   held blank (statusbar-fit.ts `holdLead`). */
+.throughput-statusbar .statusbar-lead[data-lead-w] > .statusbar-notice-empty { display: none; }
+.throughput-statusbar .statusbar-lead[data-lead-empty] { display: none; }
+.throughput-statusbar .statusbar-lead[data-lead-w] > * { flex: 0 1 0%; }
+.throughput-statusbar .statusbar-lead[data-lead-w] > .statusbar-notice { flex: 1 1 var(--lead-notice-min, 0px); }
+.throughput-statusbar .statusbar-lead[data-lead-w][data-has-strip]:not([data-lead-strip-out]) > .statusbar-notice { max-width: max-content; }
+.throughput-statusbar .statusbar-lead[data-lead-w] > .rp-strip { flex: 1 1 var(--lead-strip-min, 0px); max-width: max-content; }
+.throughput-statusbar .statusbar-lead[data-lead-w][data-lead-strip-out] > .rp-strip { flex: 0 0 0%; padding: 0; visibility: hidden; }
+.throughput-statusbar .statusbar-lead[data-lead-w][data-lead-measure] { flex: none; width: max-content; }
+.throughput-statusbar .statusbar-lead[data-lead-w][data-lead-measure][data-has-notice] { min-width: var(--hw-status-lead-slot); }
+.throughput-statusbar .statusbar-lead[data-lead-w][data-lead-measure] > * { flex: none; min-width: 0; max-width: none; }
+.throughput-statusbar .statusbar-lead[data-lead-w][data-lead-measure="min"] > .statusbar-notice > .truncate { max-width: 24ch; }
+.throughput-statusbar .statusbar-lead[data-lead-w][data-lead-measure="min"] > .rp-strip > .rp-strip-item ~ .rp-strip-item { display: none; }
+.throughput-statusbar .statusbar-lead[data-lead-w][data-lead-measure="min"] > .rp-strip .rp-strip-t { max-width: 20ch; }
+/* The strip's name for its project ("Roboshop") is cut only past its 40 % cap, never with its headline ("Robos…" beside
+   a long headline in his screenshot): the headline gives way. */
+.throughput-statusbar .statusbar-lead .rp-strip-item .rp-p { flex-shrink: 0; }
+/* 453: while the fit measures each segment's forms (`data-seg-measure`), the notice segment is out of the row and
+   nothing shrinks, so the monitors, the accounts and the counters lay out at their own widths. */
+.throughput-statusbar[data-seg-measure] > .statusbar-lead { display: none; }
+.throughput-statusbar[data-seg-measure] > * { flex-shrink: 0; }
+/* r3: the monitors' segment (MonitorsChip), exactly its form's width; `display: contents` until the first fit. */
+.throughput-statusbar .statusbar-monitors { display: contents; }
+.throughput-statusbar .statusbar-monitors[data-mon-w] { display: flex; align-items: center; gap: var(--hw-status-gap); flex: 0 0 var(--mon-w); min-width: 0; }
+.throughput-statusbar[data-seg-measure] .statusbar-monitors { display: flex; align-items: center; gap: var(--hw-status-gap); flex: none; width: max-content; }
+/* 275: the needs-you count chip — the bar's only trace of the human's queue (no item text). Same 18 px chip shape as the
+   decisions pill (judge.css), quiet: the amber "on you" dot the blocked/asked tallies use, the number in the bar's ink. */
+.statusbar-needs-you { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; height: 18px; padding: 0 7px; border-radius: 9px; border: 1px solid rgb(var(--border-strong)); font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; color: rgb(var(--fg)); }
+.statusbar-needs-you:hover { background: rgb(var(--bg-elev)); }
+.statusbar-needs-you:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+/* 357: the chip leads with THE hand (was an amber dot), in the tallies' 12 px glyph box. */
+.statusbar-needs-you-hand { display: inline-grid; place-items: center; width: 12px; height: 12px; color: rgb(var(--warn)); }
+.statusbar-needs-you-hand .hi { scale: var(--hi-optical, 1); }
+/* 275 r3 (PM) — the backlog opener: sticky notices that are not Needs-you items. Quiet: a bell and a count, no border. */
+.statusbar-backlog { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 0 6px; border-radius: 6px; color: rgb(var(--fg-muted)); font-weight: 600; white-space: nowrap; }
+.statusbar-backlog:hover, .statusbar-backlog[aria-expanded="true"] { background: rgb(var(--bg-elev)); color: rgb(var(--fg)); }
+.statusbar-backlog:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+
+/* 453 r3 (founder: "this alignment sucks"; Lena T.'s Ruling 8): a fixed GRID. The notice segment starts at the left
+   gutter, the counters end at the right one, the accounts sit centred in their own segment; ONE gap between every two
+   items (`--hw-status-gap`: the segments, the chips in a segment, the tallies — no narrower gap below 800 px either), one item
+   height and one text size (below), one icon size (12 px; the dots stay dots, the sparkline a sparkline). The notice
+   slot is one notice's readable minimum (a dot, ~24 characters, its age). */
+:root { --hw-status-gap: 8px; --hw-status-icon: 12px; --hw-status-lead-slot: calc(24ch + 52px); }
+.throughput-statusbar.throughput-statusbar { column-gap: var(--hw-status-gap); }
+.throughput-statusbar.throughput-statusbar :is(.throughput-status-tallies, .account-chips) { gap: var(--hw-status-gap); }
+.throughput-statusbar.throughput-statusbar :is(.statusbar-notice-command, .rp-strip, .monitors-chip) { font-size: 11px; }
+.throughput-statusbar.throughput-statusbar .rp-strip, .throughput-statusbar.throughput-statusbar .rp-strip-item { height: var(--hw-status-item-h); }
+.throughput-statusbar.throughput-statusbar svg:not(.fleet-chip-spark) { width: var(--hw-status-icon); height: var(--hw-status-icon); flex: none; }
+
+/* 275 r3 (audit 286 #27, #28): ONE row, ONE item height, ONE type size. The bar was 44 px (an inline style) for 11–13 px
+   content, its tallies wrapped into two rows and its items came in seven heights (15–24). Now every item on the bar —
+   the notice, the chips (account, Codex, fleet, host, health, interrupted, archive, needs-you), the tallies and the
+   backlog opener — is a 22 px box, centred in a 32 px bar (5/5), all at 11 px. `--hw-status-bar-h` is
+   STATUS_BAR_HEIGHT_PX (ToastContainer keeps its cards 12 px above it). Doubled class: beats the components' own
+   heights whatever the bundle order. */
+:root { --hw-status-bar-h: 32px; --hw-status-item-h: 22px; }
+.throughput-statusbar.throughput-statusbar { box-sizing: border-box; height: var(--hw-status-bar-h); font-size: 11px; }
+.throughput-statusbar.throughput-statusbar :is(.statusbar-notice, .monitors-chip, .statusbar-needs-you, .statusbar-backlog, .account-chips, .account-chip, .fleet-chip, .host-chip, .health-pill, .codex-chip, .interrupted-chip, .throughput-status-tallies, .throughput-status-tallies button, .judge-decisions-pill, [data-pty-level]),
+.throughput-statusbar.throughput-statusbar > button {
+  box-sizing: border-box; height: var(--hw-status-item-h); padding-top: 0; padding-bottom: 0; font-size: 11px; line-height: 1;
+}
+.throughput-statusbar.throughput-statusbar .statusbar-needs-you { border-radius: 11px; }
+/* 275 r3: in ONE row the seven tallies' words need ~450 px, which the founder's bar does not have (measured: at 760 px
+   the account chips were squeezed to 0 px). So the words give way at the fit's second step (485: the zero tallies go first),
+   together with the Host chip (`data-squeeze` 2): each tally keeps its state glyph and number, the word stays in its hover and label. */
+.throughput-statusbar[data-squeeze]:not([data-squeeze="1"]) .throughput-status-tallies button > span:not([aria-hidden]) { display: none; }
+.throughput-statusbar[data-squeeze]:not([data-squeeze="1"]) .throughput-tally-idle button > span:first-child:not(.statusbar-tally-glyph) { display: inline-block; }
+/* 357 (founder, 4 Dec: "just different colored circles impossible to read"): a tally's state glyph (AgentStateIcon.tsx)
+   in the bar's one icon box, at the counter rows' optical sizes (home-icons.css `--hi-optical`), centred on the count. */
+.statusbar-tally-glyph { display: inline-grid; place-items: center; flex: none; width: var(--hw-status-icon); height: var(--hw-status-icon); }
+.statusbar-tally-glyph .hi { scale: var(--hi-optical, 1); }
+/* 485 A7 (AUDIT.md): the first thing the counters give up is a tally at zero (`data-squeeze` 1, statusbar-fit.ts), before any
+   word: at 1512 the bar read "● 1 ● 31 ● 4 ● 10", dots and numbers with no words, while "0 blocked" still took room. */
+.throughput-statusbar[data-squeeze] .throughput-status-tallies > [data-zero] { display: none; }
+/* 453 r3: the counters' narrowest form (`data-squeeze` 10, statusbar-fit.ts; their words come back last, after the
+   accounts and the notice): the fleet chip's "working" / "waiting" and "archived" go too; numbers, glyphs and hovers
+   stay. */
+.throughput-statusbar[data-squeeze="10"] :is(.fleet-chip-label, .statusbar-archived-word) { display: none; }
+
+/* 462: five reservations. Handles occupy the existing gap, never measured as content. */
+.throughput-statusbar :is(.statusbar-lead, .statusbar-monitors, .statusbar-accounts, .statusbar-health, .statusbar-counters) { position: relative; }
+.throughput-statusbar :is(.statusbar-health, .statusbar-counters) { display: flex; align-items: center; gap: var(--hw-status-gap); flex: none; min-width: 0; }
+.throughput-statusbar [data-segment-empty] { display: none; }
+.throughput-statusbar [data-segment-w] { flex: 0 0 var(--segment-w); }
+.throughput-statusbar[data-seg-measure] :is(.statusbar-health, .statusbar-counters) { flex: none; width: max-content; }
+.throughput-statusbar .statusbar-segment-resize { position: absolute; right: -8px; top: -4px; bottom: -4px; width: 8px; cursor: col-resize; touch-action: none; z-index: 2; }
+.throughput-statusbar .statusbar-counters > .statusbar-segment-resize { right: -8px; }
+/* N4 (359, founder: "gap between … need you and lateral end of status bar in the right … looks outta place"; "alignment of
+   status bar changes when I open the lateral agent view"): the counters END at the right gutter, as the notice starts at the
+   left one. With a saved accounts width the counters are the segment that takes the room nobody uses (statusbar-fit.ts
+   `flexible`); that room now sits before the fleet chip, not after the last item, and a segment before them that comes or
+   goes (a notice the docked agent's own tab hides, StatusBar `suppress`) no longer moves them. `safe`: never past the left.
+   Their handle on the bar's outer edge separates nothing, so its line shows only while in use. */
+.throughput-statusbar .statusbar-counters { justify-content: safe flex-end; }
+.throughput-statusbar .statusbar-counters > .statusbar-segment-resize:not(:hover, :focus-visible, [data-dragging])::after { background: transparent; }
+.statusbar-segment-resize::after { content: ''; position: absolute; width: 2px; height: 14px; left: 3px; top: 50%; transform: translateY(-50%); border-radius: 1px; background: rgb(var(--border-strong)); }
+.statusbar-segment-resize:is(:hover, :focus-visible, [data-dragging])::after { background: rgb(var(--accent)); }
+.statusbar-segment-resize:focus-visible { outline: 1px solid rgb(var(--accent)); }
+.throughput-statusbar[data-seg-measure] .statusbar-segment-resize, .throughput-statusbar [data-lead-measure] .statusbar-segment-resize { display: none; }
+
+.statusbar-resize-feedback { position: fixed; z-index: 10000; pointer-events: none; padding: 4px 7px; border: 1px solid rgb(var(--border-strong)); border-radius: 4px; background: rgb(var(--bg-panel)); color: rgb(var(--fg)); font: 11px system-ui, sans-serif; }

@@ -1,0 +1,20 @@
+/* The minimap (cockpit addendum 2 §4): bottom-right over the map, a board outline with the fleet as dots. */
+/* 182: the 12px gap is `--home-chrome-gap`, written once by the map from CHROME_GAP_PX (chrome-insets.ts). The
+   safe rect reserves `gap + width` on the RIGHT edge for this box; a literal here would drift from that silently. */
+.home-map-surface > svg.home-minimap, .home-minimap { position: absolute; inset: auto var(--home-chrome-gap, 12px) var(--home-chrome-gap, 12px) auto; width: 168px; height: 112px; z-index: 5; border-radius: 7px; border: 1px solid rgb(var(--border-strong)); background: rgb(var(--bg-panel) / .94); cursor: crosshair; contain: layout paint; touch-action: none; }
+/* ...and the other half of the founder's defect: this box EATS THE POINTER over its whole rect, so a card beneath
+   it is neither visible nor clickable. Framing no longer rests content here; a hand-pan still can, and when it
+   does the box says how many it is sitting on instead of hiding them in silence. */
+.home-minimap[data-covering] { border-color: rgb(var(--alert)); }
+.home-minimap-covering { fill: rgb(var(--alert)); font-size: 9px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.home-minimap-bg { fill: transparent; }
+.home-minimap-box { fill: rgb(var(--fg) / .04); stroke: rgb(var(--border-strong)); stroke-width: .8; }
+.home-minimap-dot { fill: rgb(var(--fg-faint)); }
+.home-minimap-dot[data-tone='live'] { fill: rgb(var(--home-working, var(--accent))); }
+.home-minimap-dot[data-tone='amber'] { fill: rgb(var(--alert)); }
+.home-minimap-dot[data-tone='red'] { fill: rgb(var(--err)); }
+.home-minimap-view { fill: rgb(var(--fg) / .06); stroke: rgb(var(--fg)); stroke-width: 1; }
+.home-minimap-pulse { fill: none; stroke: rgb(var(--fg)); stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: home-minimap-pulse 1.2s ease-out 1 forwards; }
+.home-minimap-pulse[data-tone='bad'] { stroke: rgb(var(--err)); } .home-minimap-pulse[data-tone='alert'] { stroke: rgb(var(--alert)); } .home-minimap-pulse[data-tone='done'] { stroke: rgb(var(--ok)); }
+@keyframes home-minimap-pulse { from { transform: scale(.3); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .home-minimap-pulse { animation: none; opacity: .6; } }

@@ -1,0 +1,5 @@
+/* The missing-CLI bar at the top of an agent pane (first run D1/N1). */
+.pane-cli-missing { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 5; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 12px; border-radius: 6px; border: 1px solid rgb(var(--warn) / 0.45); background: rgb(var(--bg-panel)); color: rgb(var(--fg)); font-size: 12px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.25); }
+.pane-cli-missing-text { flex: 1; min-width: 12em; }
+.pane-cli-missing-action { flex-shrink: 0; padding: 4px 10px; border-radius: 5px; border: 1px solid rgb(var(--accent) / 0.45); color: rgb(var(--accent)); background: transparent; }
+.pane-cli-missing-action:hover { background: rgb(var(--accent) / 0.1); }

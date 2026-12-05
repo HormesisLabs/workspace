@@ -1,0 +1,8 @@
+/* Context caps (165), Settings → Capacity: caps per role, live-rotation toggle, top contexts. */
+.context-caps-panel { margin-top: 18px; }
+.context-caps-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; margin: 0 0 10px; font-size: 12px; }
+.context-caps-field { display: flex; flex-direction: column; gap: 2px; color: rgb(var(--fg-muted)); }
+.context-caps-field input { width: 96px; font-variant-numeric: tabular-nums; }
+.context-caps-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.context-caps-panel .capacity-table tr[data-level='soft'] td:nth-child(2) { color: rgb(var(--warn)); }
+.context-caps-panel .capacity-table tr[data-level='hard'] td:nth-child(2) { color: rgb(var(--alert)); }

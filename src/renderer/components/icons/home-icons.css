@@ -1,0 +1,47 @@
+/* Home visual language (GUIDELINES §18.1). Colour tokens only; shape carries the meaning. */
+.hi { flex: none; display: inline-block; vertical-align: middle; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.hi[data-tone='accent'] { color: rgb(var(--accent)); }
+.hi[data-tone='alert'] { color: rgb(var(--alert)); }
+.hi[data-tone='incoming'] { color: rgb(var(--home-incoming)); }
+.hi[data-tone='ok'] { color: rgb(var(--ok)); }
+.hi[data-tone='err'] { color: rgb(var(--err)); }
+.hi[data-tone='warn'] { color: rgb(var(--warn)); }
+.hi[data-tone='faint'] { color: rgb(var(--fg-faint)); }
+.hi[data-tone='muted'] { color: rgb(var(--fg-muted)); }
+.hi[data-tone='fg'] { color: rgb(var(--fg)); }
+
+/* 485 A v2 (founder on card 3483d661: "consistent sizing and alignment of icons"): in one 12 px box the registry's
+   glyphs drew 7 to 11 px of ink — the working dot 14 grid units, the idle ring 16, the hourglass and the hand 22 — so a
+   counter row read as icons of four sizes. Three ink sizes instead, in grid units with the stroke: a filled dot or a bare
+   arrow 16, a ring, clock, crescent or square 18, an hourglass or a hand 20 (10 px of ink in a 12 px box). `--hi-optical` scales a glyph about
+   its centre to its size; nothing reads it here: a counter row opts in with `scale: var(--hi-optical, 1)` (header-row.css,
+   rts.css, StatusBar.css), so cards, the sidebar and the legend draw as before. */
+.hi[data-icon='working'] { --hi-optical: 1.143; }
+.hi:is([data-icon='idle'], [data-icon='queued'], [data-icon='no-updates']) { --hi-optical: 1.125; }
+.hi[data-icon='asleep'] { --hi-optical: 1.059; }
+.hi:is([data-icon='waiting'], [data-icon='waits-agent'], [data-icon='blocked-by'], [data-icon='waits-human'], [data-icon='needs-you']) { --hi-optical: .909; }
+.hi[data-icon='archived'] { --hi-optical: .9; }
+.hi:is([data-icon='link-pending'], [data-icon='schedule']) { --hi-optical: .818; }
+.hi:is([data-icon='sends-to'], [data-icon='receives-from']) { --hi-optical: 1.333; }
+
+/* Counts: tabular numerals, 11 px, 2 px after the icon, 10 px between pairs. */
+.hi-row { display: inline-flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; }
+.hi-count { display: inline-flex; align-items: center; gap: 2px; line-height: 1; }
+.hi-num { font-size: 11px; font-variant-numeric: tabular-nums; color: rgb(var(--fg-muted)); }
+
+/* 280: the official mark in the tile's place, at the tile's size. */
+.hi-provider-official { font-size: 12px; }
+.hi-provider { display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 3px; font-size: 7.5px; font-weight: 700; letter-spacing: -.02em; color: rgb(var(--fg-muted)); background: rgb(var(--fg) / .08); flex: none; }
+
+.hi-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.hi-legend-family h4 { margin: 0 0 6px; font-size: 11px; font-weight: 600; color: rgb(var(--fg-muted)); }
+.hi-legend-family ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.hi-legend-family li { display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgb(var(--fg)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 553 cut 2: only when the count turns to working after ≥ 60 s without (`data-start`, lib/work-start.ts). */
+  .hi-count[data-icon='working'][data-start] .hi circle { animation: hi-breathe 2.4s ease-in-out 2; transform-origin: center; transform-box: fill-box; }
+  /* 385 r2: two breaths when the count turns to working, then it rests; on the map, Map motion: Full keeps it breathing. */
+  [data-map-motion='full'] .hi-count[data-icon='working'] .hi circle { animation: hi-breathe 2.4s ease-in-out 2; animation-iteration-count: infinite; transform-origin: center; transform-box: fill-box; }
+}
+@keyframes hi-breathe { 50% { opacity: .65; } }

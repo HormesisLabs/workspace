@@ -1,0 +1,12 @@
+/* 487: the founder's performance snapshot row at the foot of the Workspace Health panel. No transition or
+   animation: the row is on screen while the snapshot measures the renderer, so it must not add frames. */
+.health-perf { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid rgb(var(--border)); font-size: 11px; color: rgb(var(--fg-muted)); }
+.health-perf-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.health-perf-head strong { color: rgb(var(--fg)); font-weight: 600; }
+.health-perf-hint { margin: 3px 0 0; color: rgb(var(--fg-faint)); }
+.health-perf-progress, .health-perf-result { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+.health-perf-bar { flex: 1 1 120px; height: 4px; appearance: none; border: 0; border-radius: 2px; background: rgb(var(--bg-elev)); overflow: hidden; }
+.health-perf-bar::-webkit-progress-bar { background: rgb(var(--bg-elev)); }
+.health-perf-bar::-webkit-progress-value { background: rgb(var(--accent)); }
+.health-perf-path { min-width: 0; color: rgb(var(--fg)); font-size: 10.5px; user-select: text; overflow-wrap: anywhere; }
+.health-perf-error { margin: 6px 0 0; color: rgb(var(--err)); }

@@ -1,0 +1,30 @@
+/* Home detail chrome. Scoped to its own classes; no map geometry lives here. */
+.home-detail-control {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 74px; min-height: 28px; padding: 4px 8px; flex: none;
+  border: 1px solid rgb(var(--border)); border-radius: 5px;
+  background: rgb(var(--fg) / .025); color: rgb(var(--fg-muted));
+  font-size: 11px; line-height: 16px; font-weight: 500; white-space: nowrap;
+  cursor: pointer; vertical-align: middle;
+}
+.home-detail-control:hover { background: rgb(var(--fg) / .065); color: rgb(var(--fg)); }
+.home-detail-control[aria-expanded='true'] { background: rgb(var(--fg) / .055); color: rgb(var(--fg)); }
+.home-detail-control:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.home-detail-control svg { flex: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform 140ms ease; }
+.home-detail-control[aria-expanded='true'] svg { transform: rotate(180deg); }
+.home-detail-header-actions { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
+
+.home-detail-card {
+  min-width: 0; padding: 10px 12px; border: 1px solid rgb(var(--border)); border-radius: 8px;
+  background: rgb(var(--bg-panel)); color: rgb(var(--fg));
+}
+/* Wraps instead of clipping: a long title drops the controls to the next line. */
+.home-detail-card-header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.home-detail-card-title { flex: 1 1 8rem; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.home-detail-card-state { margin: 4px 0 0; font-size: 12px; color: rgb(var(--fg-muted)); overflow-wrap: anywhere; }
+.home-detail-card-reason { color: rgb(var(--fg)); }
+.home-detail-card-meta { margin-top: 4px; font-size: 11px; color: rgb(var(--fg-faint)); overflow-wrap: anywhere; }
+.home-detail-card-body { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgb(var(--border)); font-size: 12px; overflow-wrap: anywhere; }
+.home-detail-card-body pre { white-space: pre-wrap; word-break: break-word; margin: 0; font: inherit; }
+
+@media (prefers-reduced-motion: reduce) { .home-detail-control svg { transition: none; } }

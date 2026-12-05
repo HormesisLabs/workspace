@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <!-- Hardened runtime requires explicit allowance for the things
+         Electron + node-pty + better-sqlite3 need at runtime. -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+    <key>com.apple.security.cs.allow-dyld-environment-variables</key>
+    <true/>
+    <!-- node-pty spawns child processes (the shell). Required. -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+    <!-- Outbound network: MCP install hits localhost, Railway integration
+         hits backboard.railway.com, GitHub releases for auto-update. -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+    <!-- API server binds to 127.0.0.1:7020 for the MCP HTTP bridge. -->
+    <key>com.apple.security.network.server</key>
+    <true/>
+    <!-- Project scanner reads under ~/Work (or wherever the user
+         configures); the file picker handles dialog-driven access. -->
+    <key>com.apple.security.files.user-selected.read-write</key>
+    <true/>
+  </dict>
+</plist>

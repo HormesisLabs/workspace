@@ -1,0 +1,59 @@
+/* Git chip (lane 261): quiet by default — muted text, no fill; only the dirty dot carries colour.
+   Truncation order as the row narrows: the branch ellipsizes (max 14ch), then drops, then ahead/behind drop;
+   the dirty dot + count is the last thing standing. Row widths come from container queries on the host. */
+
+.git-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 400;
+  color: rgb(var(--fg-muted));
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.git-chip-icon { width: 11px; height: 11px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; opacity: .75; }
+.git-chip-branch { min-width: 0; max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
+.git-chip-ref { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+/* 383: an agent in a linked worktree: the worktree's name leads (it is what tells the agent apart inside the project),
+   the branch follows after a middle dot and is the first to go as the row narrows. */
+.git-chip-worktree { min-width: 0; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; color: rgb(var(--fg)); }
+.git-chip-branch[data-after-worktree]::before { content: '·'; margin-right: 4px; opacity: .6; }
+.git-chip-dirty { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.git-chip-dot { width: 6px; height: 6px; border-radius: 9999px; background: rgb(var(--warn)); flex: none; }
+.git-chip-ab { display: inline-flex; gap: 3px; flex: none; }
+
+/* Map project header: sized from the header's own ramp (header-row.css `--header-font`). */
+.git-chip[data-variant='map'] { font-size: calc(var(--header-font, 12px) * .78); line-height: 1; gap: .35em; }
+.git-chip[data-variant='map'] .git-chip-icon { width: 1em; height: 1em; }
+/* The header strip is narrow and its metadata clips: a part that doesn't fit wraps onto a hidden second line, so the
+   chip drops WHOLE parts (never a half-cut glyph). Dirty count and arrows lead there, so the branch (with its icon) is
+   what drops first. The chip is the metadata's LAST item, so the room a dropped part leaves trails off the row's end. */
+.git-chip[data-variant='map'] { flex-wrap: wrap; height: 1em; overflow: hidden; row-gap: 1em; flex: 0 1 auto; order: 99; }
+.git-chip[data-variant='map'] .git-chip-ref { gap: .35em; flex: none; }
+.git-chip[data-variant='map'] .git-chip-dirty { order: -2; }
+.git-chip[data-variant='map'] .git-chip-ab { order: -1; }
+.git-chip[data-variant='map'] .git-chip-branch { max-width: 18ch; }
+
+/* Sidebar: hosts opt in with `git-chip-host` (inline-size container; its width is set by the row, never by content). */
+.git-chip-host { container: gitrow / inline-size; }
+/* Default sidebar is 240px: the project NAME keeps priority there, so the branch only appears on wider sidebars. */
+@container gitrow (max-width: 360px) {
+  .git-chip-branch { max-width: 8ch; }
+  .git-chip-worktree { max-width: 12ch; }
+  .git-chip-branch[data-after-worktree] { display: none; }
+}
+@container gitrow (max-width: 280px) {
+  .git-chip-branch { display: none; }
+  /* An agent's chip exists only to name its worktree branch: it keeps the branch (shorter) until the narrowest rows. */
+  .git-chip[data-variant='agent'] .git-chip-branch { display: inline; max-width: 10ch; }
+  .git-chip[data-variant='agent'] .git-chip-branch[data-after-worktree] { display: none; }
+  .git-chip-worktree { max-width: 10ch; }
+  .git-chip[data-variant='agent'] .git-chip-ab { display: none; }
+}
+@container gitrow (max-width: 200px) {
+  .git-chip-icon, .git-chip-ab, .git-chip[data-variant='agent'] .git-chip-branch, .git-chip-worktree { display: none; }
+}

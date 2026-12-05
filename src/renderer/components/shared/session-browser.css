@@ -1,0 +1,5 @@
+/* 665: the session list's empty state: one line and, when nothing was searched for, the way on (a new agent). */
+.session-browser-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 12px; text-align: center; font-size: 12px; line-height: 16px; color: rgb(var(--fg-muted)); }
+.session-browser-start { font-size: 12px; line-height: 16px; padding: 5px 12px; border-radius: 5px; border: 1px solid rgb(var(--accent) / 0.45); color: rgb(var(--accent)); background: transparent; cursor: pointer; transition: background-color 120ms; }
+.session-browser-start:hover { background: rgb(var(--accent) / 0.1); }
+.session-browser-start:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }

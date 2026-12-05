@@ -1,0 +1,5 @@
+/* 359 N1: the dock header's "Open in full view" button: the same 22 px square as the asleep moon, before the ×. */
+.home-dock-header .home-dock-full-view { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; background: none; border: 0; padding: 0; color: rgb(var(--fg-muted)); cursor: pointer; }
+.home-dock-header .home-dock-full-view:hover { background: rgb(var(--bg-elev)); color: rgb(var(--fg)); }
+.home-dock-header .home-dock-full-view:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+.home-dock-header .home-dock-full-view:disabled { opacity: .4; cursor: default; }

@@ -1,0 +1,340 @@
+/*
+ * HeaderRow (HW#109, 152 §10): one layout for project, group and run headers. Every element is sized
+ * from ONE header scale `--hs` (a project's title LOD scale; 1 for groups and runs) and centred on the
+ * title's line box. Header badges follow the header (the §1 screen-constant rule is for card badges).
+ * Base sizes are the hs = 1 sizes: title 15 / 11 px (MAP-GRAMMAR §4; the group's 11 is a SCREEN floor, the
+ * project's 15 is not — see CARD-map-polish-p2), icon 1.1 × cap height, pill 14 px, count 11 px.
+ */
+/*
+ * 228 map-perf: the camera zoom is set on the map <svg> as `--map-zoom` and `--home-pill-scale` (the harness reads it there),
+ * but only the header strips and the group chevrons read it. As ordinary custom properties they INHERITED into every
+ * element of the map, so each zoom frame changed the computed style of every card too: 17 ms of style recalc a frame on
+ * the founder layout (228 exp: 680 ms over 40 frames; the same frames with only the viewBox changing, 22 ms). Registered
+ * as non-inherited, a zoom frame restyles only the chain below, which takes the value on explicitly. Universal syntax with
+ * no initial value: the svg keeps the exact string it was given (the harness parses it), and where nothing sets it the
+ * value is invalid, so `var(--map-zoom, 1)` / `var(--home-pill-scale, 1)` fall back to 1 exactly as before.
+ */
+@property --map-zoom { syntax: '*'; inherits: false; }
+@property --home-pill-scale { syntax: '*'; inherits: false; }
+.home-arrange svg > foreignObject[data-layout-group], .home-arrange [data-container-header], .home-arrange [data-container-header] *,
+.home-arrange .home-group-chevrons, .home-arrange .home-group-chevrons * { --map-zoom: inherit; --home-pill-scale: inherit; }
+.home-arrange [data-container-header] { --hs: 1; align-items: center; gap: calc(8px * var(--hs)); }
+.home-arrange [data-container-header] > *, .home-arrange [data-container-header] .home-container-grab { align-self: center; }
+.home-arrange [data-container-header] .home-container-grab { display: inline-flex; align-items: center; gap: calc(8px * var(--hs)); line-height: 1; min-width: 0; }
+
+/* Project: title 15 × hs; its line box is the row's centre. */
+.home-arrange .home-map-project-header[data-container-header] { font-size: calc(15px * var(--hs)); line-height: 1; }
+.home-arrange .home-map-project-header[data-container-header] .project-identity { gap: calc(6px * var(--hs)); line-height: 1; align-items: center; }
+.home-arrange .home-map-project-header[data-container-header] .project-identity-name { line-height: 1.15; }
+/* Icon = 1.1 × cap height (cap ≈ .72 em) → .8 em, whatever it is: image, emoji or folder glyph. */
+/* …but never under the §11a 10 px SCREEN floor every other glyph on the map respects. At the founder's
+   zoom .8em of the title drew 9.4 px, which is why his project icon read as a smudge rather than as the
+   project's identity tile. Same idiom as the tally's floor below. */
+.home-arrange .home-map-project-header[data-container-header] .project-identity-icon,
+.home-arrange .home-map-project-header[data-container-header] .project-identity-icon :is(img, svg) { width: max(.8em, calc(10px / var(--map-zoom, 1))); height: max(.8em, calc(10px / var(--map-zoom, 1))); }
+.home-arrange .home-map-project-header[data-container-header] .project-identity-icon > span { font-size: .8em; }
+/* Tally (working dot + count): .8 em text, dot .86 em, gaps in em — all follow the title. */
+.home-arrange .home-map-project-header[data-container-header] .home-map-tally { font-size: .8em; line-height: 1; gap: .7em; }
+.home-arrange .home-map-project-header[data-container-header] .home-map-tally > :is(span, button) { gap: .25em; line-height: 1; align-items: center; }
+.home-arrange .home-map-project-header[data-container-header] .home-map-tally .home-glyph-inline { width: 1.07em; height: 1.07em; }
+
+/* Group: title 11 × hs, glyph 12 × hs, icon counts 12 / 11 × hs. */
+.home-arrange .home-map-group-header[data-container-header] .home-map-group-name { font-size: calc(11px * var(--hs)); line-height: 1.15; }
+.home-arrange .home-map-group-header[data-container-header] .home-map-group-glyph { width: calc(12px * var(--hs)); height: calc(12px * var(--hs)); margin-right: 0; }
+.home-arrange .home-map-group-header[data-container-header] .home-map-group-counts { display: inline-flex; align-items: center; gap: calc(8px * var(--hs)); line-height: 1; }
+.home-arrange [data-container-header] .hi-row { gap: calc(10px * var(--hs)); line-height: 1; }
+.home-arrange [data-container-header] .hi-count { gap: calc(2px * var(--hs)); }
+/* 273 r3b (VERDICT-r3 R3-1): a group's counts are sized from --header-meta like the project tallies — 259's 11-px number
+   and 10-px icon at 100 % — so they freeze with the header below the switch and never outgrow its title. */
+.home-arrange [data-container-header] .hi-count > .hi { width: calc(var(--header-meta, 11px) * 10 / 11); height: calc(var(--header-meta, 11px) * 10 / 11); }
+.home-arrange [data-container-header] .hi-num { font-size: var(--header-meta, 11px); line-height: 1; }
+
+/* Header pills: 14 px × hs, never counter-zoomed; glyph and number 10 px × hs; hairline stays 1 px. */
+.home-arrange [data-container-header] .home-dep-badges-inline { zoom: 1; gap: calc(4px * var(--hs)); }
+.home-arrange [data-container-header] .home-dep-pill { height: calc(14px * var(--hs)); min-width: calc(14px * var(--hs)); padding: 0 calc(5px * var(--hs)); border-radius: calc(7px * var(--hs)); gap: calc(3px * var(--hs)); font-size: calc(10px * var(--hs)); line-height: 1; }
+.home-arrange [data-container-header] .home-dep-pill .hi { width: calc(10px * var(--hs)); height: calc(10px * var(--hs)); }
+
+/* §10 addendum (founder on 158, `158-header-far.png`): ONE rule for every header element, in cap heights of the
+   title (cap ≈ .72 em): icon 1.1 (.8em), glyphs .8 (.58em), gaps .4 (.29em); a glyph never under the §11a 10 px floor.
+   The working tally is the state glyph as a 2 px RING at .6 cap (.43em), not a filled disc. The related count
+   (link + n) follows the same rule instead of its fixed 11 / 12 px. Pills keep the card-badge geometry (14 : 7 : 10). */
+.home-arrange .home-map-project-header[data-container-header] .home-map-tally { gap: .58em; }
+.home-arrange .home-map-project-header[data-container-header] .home-map-tally > :is(span, button) { gap: .29em; }
+/* Floors are SCREEN px: the map sets --map-zoom (§11a's 10 px, on the drawn shape: the inline glyph draws 14/18 of its box). */
+.home-arrange .home-map-project-header[data-container-header] .home-map-tally .home-glyph-inline { width: max(.58em, calc(12.9px / var(--map-zoom, 1))); height: max(.58em, calc(12.9px / var(--map-zoom, 1))); }
+/* 485 A v2: the working tally is the Home icon set's dot, as in every group header below it (HomeActivityMap); the 2 px ring
+   it was here read as a group's idle ○ and drew 11.3 px of ink beside the 7.7 px dot that means the same thing. */
+.home-arrange [data-container-header] .home-related-count { font-size: .8em; gap: .29em; line-height: 1; }
+.home-arrange [data-container-header] .home-related-count svg { width: max(.72em, calc(12px / var(--map-zoom, 1))); height: max(.72em, calc(12px / var(--map-zoom, 1))); }
+.home-arrange [data-container-header] .hi-count { gap: .29em; }
+.home-arrange [data-container-header] .hi-count { gap: calc(4px * var(--hs)); }
+
+/* §17 (founder on 169, `169-polish-42.png`): ONE gap everywhere in the header row — 0.4 × the title's cap height = .29 em of
+   the title (the row's font-size): icon→title, title→tally, tally→pill, pill→related; nothing wider, nothing tighter. The
+   pill is never taller than the title's line: 1 em × hs at most. The grip has a fixed right slot: the row spans the DRAWN
+   container (HomeActivityMap `headerWidthOf`), so the grip sits at the container's right edge minus the row's padding. */
+.home-arrange .home-map-project-header[data-container-header] { gap: .29em; }
+.home-arrange .home-map-project-header[data-container-header] .home-container-grab { gap: .29em; }
+.home-arrange .home-map-project-header[data-container-header] .project-identity { gap: .29em; }
+.home-arrange .home-map-project-header[data-container-header] .home-map-tally { margin-left: 0; }
+.home-arrange .home-map-project-header[data-container-header] .home-dep-badges-inline { gap: .29em; margin-left: 0; }
+.home-arrange .home-map-project-header[data-container-header] .home-dep-pill { max-height: 1em; }
+/* Group header: the same padding unit as the project header (6 px × hs), the chevron in slot 1 where the project's icon sits,
+   then the glyph and the name at the row gap; child boxes sit one padding unit inside the parent's content edge. */
+.home-arrange .home-map-group-header[data-container-header] { gap: calc(4.6px * var(--hs)); padding-left: calc(6px * var(--hs)); }
+.home-arrange .home-map-group-header[data-container-header] > button.home-map-chevron { margin-left: 0; }
+.home-arrange .home-map-group-header[data-container-header] .home-container-grab { gap: calc(4.6px * var(--hs)); }
+.home-arrange .home-map-group-header[data-container-header] .home-map-group-counts { gap: calc(4.6px * var(--hs)); }
+
+/* Polish v2: one bounded title row, optional complete metadata row. All dimensions
+   come from the actual allocated band. No independent icon floor may escape it. */
+.home-arrange [data-container-header][data-polish] { padding: 0; margin: 0; gap: var(--header-gap, 4px); font-size: var(--header-font); line-height: 1.25; min-width: 0; }
+.home-arrange .home-map-project-header[data-polish] { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
+.home-arrange [data-container-header][data-polish] .home-header-title-line { display: flex; align-items: center; height: var(--header-line); flex: none; min-width: 0; gap: 6px; width: 100%; }
+/* 201: identity, metadata and grip share the one row. The metadata gives way first when the row is short of room
+   (shrink weight 1000 vs the identity's 1), so the name keeps its width; the grip keeps the row's right slot.
+   261: weights are shared in proportion, so 1 vs 1000 still took a sub-pixel from a name that fit exactly (102/102 px)
+   whenever the metadata overflowed, and the ellipsis fired ("Unassign…" beside a Git chip). The identity's weight is
+   now ~0: it gives way only once the metadata has fully collapsed (a frozen item leaves all the shortfall to it). */
+.home-arrange [data-container-header][data-polish] .home-header-title-line > .home-container-grab { flex: 0 0.000001 auto; min-width: 0; }
+.home-arrange [data-container-header][data-polish] .home-header-meta { display: flex; align-items: center; gap: 6px; flex: 0 1000 auto; min-width: 0; overflow: hidden; font-size: var(--header-meta, calc(10px / var(--map-zoom))); line-height: 1; }
+.home-arrange [data-container-header][data-polish] .home-header-grip { width: var(--header-control); height: var(--header-control); flex: none; margin-left: auto; }
+.home-arrange [data-container-header][data-polish] .home-header-grip svg { width: 100%; height: 100%; }
+.home-arrange [data-container-header][data-polish] .project-identity-name,
+.home-arrange [data-container-header][data-polish] .home-map-group-name { font-size: var(--header-font); line-height: 1.25; }
+.home-arrange [data-container-header][data-polish] .project-identity-icon,
+.home-arrange [data-container-header][data-polish] .project-identity-icon :is(img,svg),
+.home-arrange [data-container-header][data-polish] .home-map-group-glyph { width: var(--header-icon); height: var(--header-icon); flex: none; }
+/* 201: an emoji icon fills the same 1 em slot; an image icon carries a hairline edge so a dark tile (HormesisWorkspace's
+   near-black PNG) reads as a tile on the dark map instead of leaving only its thin glyph. */
+.home-arrange [data-container-header][data-polish] .project-identity-icon > span { font-size: calc(var(--header-icon) * .9); line-height: 1; }
+.home-arrange [data-container-header][data-polish] .project-identity-icon > img { border-radius: 22%; outline: calc(1px / var(--map-zoom, 1)) solid rgb(var(--fg) / .28); outline-offset: calc(-1px / var(--map-zoom, 1)); }
+.home-arrange [data-container-header][data-polish] .home-map-chevron { width: var(--header-control); height: var(--header-control); line-height: 1; font-size: var(--header-font); flex: none; margin: 0; }
+.home-arrange .home-map-group-header[data-polish] > .home-container-grab { flex: 1; min-width: 8ch; gap: 6px; }
+.home-arrange .home-map-group-header[data-polish] .home-map-group-name { flex: 0 1 auto; max-width: none; min-width: min(8ch, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-arrange [data-container-header][data-polish][data-header-metadata='false'] .home-map-group-counts { display: none; }
+/* 392 r2: a group's text buttons have their own, wider rule (header-content.ts GROUP_REVEAL_MIN_W): on a one-column header
+   they would take the counts' room. */
+.home-arrange [data-container-header][data-polish][data-header-reveal='false'] .home-group-reveal { display: none; }
+.home-arrange [data-container-header][data-polish] .home-map-group-counts { flex: none; overflow: visible; }
+.home-arrange [data-container-header][data-polish] :is(.home-map-tally,.home-related-count) { font-size: var(--header-meta, calc(10px / var(--map-zoom))); }
+/* 273 r3 (V3): the header dep pill is sized from --header-meta (12 : 9 : 4 : 2 of a 10-px meta), so it is 259's pill at and
+   above the switch and freezes with the header below it; it was 9 SCREEN px at every zoom. */
+.home-arrange [data-container-header][data-polish] .home-dep-pill { height: calc(var(--header-meta) * 1.2); max-height: none; font-size: calc(var(--header-meta) * .9); padding: 0 calc(var(--header-meta) * .4); gap: calc(var(--header-meta) * .2); }
+.home-arrange [data-container-header][data-polish] .home-dep-pill .hi,
+.home-arrange [data-container-header][data-polish] .home-related-count svg,
+.home-arrange [data-container-header][data-polish] .home-map-tally .home-glyph-inline { width: var(--header-meta, calc(10px / var(--map-zoom))); height: var(--header-meta, calc(10px / var(--map-zoom))); }
+
+/* 201: slot 1 of every group header is the same reserved square (Leads included), so titles line up whether or not the
+   group can collapse. The control itself draws in HomeActivityMap's top layer (`.home-group-chevrons`), centred on this
+   slot: a 24 px screen square (the foreignObject), the glyph at the header's title size in the title's colour, on a
+   backing disc of the canvas colour so a link or packet crossing behind it never cuts the glyph. */
+.home-arrange .home-map-group-header[data-container-header][data-polish] > .home-header-slot { width: var(--header-control); height: var(--header-control); flex: none; margin: 0; }
+.home-arrange .home-group-chevrons foreignObject.home-group-chevron-hit { overflow: visible; }
+.home-arrange .home-group-chevrons button.home-map-chevron.home-group-chevron { display: grid; place-items: center; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 50%; font-size: var(--header-font); line-height: 1; color: rgb(var(--fg)); cursor: pointer;
+  /* 357 (founder, 4 Dec: "a dark round background that spills past the group's left edge"): the backing disc is the glyph's
+     own box (.6 of the title size; it was .8, a 24 px disc under a 15 px chevron, wider than the group's 8 px inset). */
+  background: radial-gradient(circle, rgb(var(--bg) / .92) 0 calc(var(--header-font) * .6), transparent calc(var(--header-font) * .6 + .5px)); }
+.home-arrange .home-group-chevrons button.home-map-chevron.home-group-chevron:hover { background: rgb(var(--fg) / .14); }
+.home-arrange .home-group-chevrons button.home-map-chevron.home-group-chevron:focus-visible { outline: calc(2px / var(--map-zoom, 1)) solid rgb(var(--accent)); outline-offset: 0; }
+/* The glyph is drawn (not a ▾ text character, whose font metrics sit it below centre): one title-sized chevron, 2 px stroke. */
+.home-arrange .home-group-chevrons button.home-group-chevron svg { width: var(--header-font); height: var(--header-font); fill: none; stroke: currentColor; stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+
+/* I7 (card rules, fix-D): a header row's glyphs — tally, counts, pill and related icons, the project icon — are never taller or
+   wider than the row's line, so none leaves the band, and the band is inside its container. Only max-* sizes: wherever a glyph
+   is already within the title's line (every zoom a title's own size allows) this is inert and the glyph keeps its size.
+   Measured, 209 at z .12: the working tally drew 10 screen px on a 3.6 px line and crossed the project's top edge by 2.7 px. */
+.home-arrange [data-container-header][data-polish] :is(svg, img, .project-identity-icon) { max-width: var(--header-line); max-height: var(--header-line); }
+.home-arrange [data-container-header][data-polish] .home-dep-pill { max-height: var(--header-line); }
+/* T4: the title keeps its width while the row has room; a group's counts give way first, as a project's metadata does
+   (shrink weight 1000 vs the title's 1), and the title's full text stays in its tooltip when it is cut. */
+.home-arrange .home-map-group-header[data-polish] .home-map-group-counts { flex: 0 1000 auto; min-width: 0; overflow: hidden; }
+/* 266: folded asleep agents, plain text beside the group's counts (never cards). */
+.home-arrange [data-container-header] .home-group-asleep { font: inherit; flex: none; white-space: nowrap; color: rgb(var(--fg-faint)); font-size: .92em; background: none; border: 0; padding: 0 2px; border-radius: 4px; cursor: pointer; }
+.home-arrange [data-container-header] .home-group-asleep:hover:not(:disabled) { color: rgb(var(--fg-muted)); text-decoration: underline; }
+.home-arrange [data-container-header] .home-group-asleep:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+.home-arrange [data-container-header] .home-group-asleep[aria-expanded="true"] { color: rgb(var(--fg-muted)); }
+.home-arrange [data-container-header] .home-group-asleep:disabled { cursor: default; }
+
+/* 332 (founder, 5 Oct, founder-header-0510.png: "the project header chips have mixed sizes, baselines and paddings"). Measured on
+   release269 at 100 %: chips 10 / 12 / 14.9 px high, counts 9 (pills) and 10 (the rest), icons 10 and 12.9 (the working ring),
+   the Git chip's branch at .78 × the TITLE (14 px); a group's counts 11 beside its pill's 9.9. ONE header chip, sized from the
+   header's own meta size (`--header-meta`, header-content.ts) so it rides the header ramp and freezes with it:
+   height 1.6 × meta, ONE icon box 1.2 × meta, the count at meta / 600 tabular, gap .3 × meta, radius .5 × meta.
+   Skins as on a card (281 mock .chip): bare by default; ⧗ outlined; ✋ filled. Every chip is centred on the title line.
+   r3 (Jules B., VERDICT-r2: the Git branch cut 20.4 px at 70 % on the founder's header): the header did not grow, so the chips
+   take no more room than they did on 272. Only a SKINNED chip (⧗ outlined, ✋ filled) has padding (.4 × meta); a bare chip has
+   none (its hover tint is a ring painted outside, which takes no room), the chips sit .6 × meta apart (272's 6 px at meta 10),
+   and the Git chip keeps 272's fit: it shrinks with the metadata, its branch ellipsises, and its parts wrap out of its one
+   visible line whole (header-chip-fit.332.guard.test.ts). */
+/* 485 A v2: the icon box is whole px: Chromium paints an inline <svg> snapped to a whole px, so a 13.2-px box (a group's 11-px
+   meta) drew its ink 0.44 px above the box's centre. */
+/* 357 (founder, 4 Dec: the hand chips in the project header, the group header and the card were 16, 17.6 and 18 px): 1.8, the
+   card chip's 18 px at 100 % (index.css --chip-h), as the header's text buttons already are (485 A2). It was 1.6. */
+.home-arrange [data-container-header][data-polish] { --header-chip-h: calc(var(--header-meta, 10px) * 1.8); --header-chip-icon: round(calc(var(--header-meta, 10px) * 1.2), 1px); }
+.home-arrange [data-container-header][data-polish] :is(.home-asleep-chip, .home-map-tally > :is(span, button), .home-dep-pill, .home-related-count, .git-chip[data-variant='map'], .home-map-group-counts .hi-count, .home-group-asleep) {
+  display: inline-flex; align-items: center; align-self: center; flex: none; box-sizing: border-box; height: var(--header-chip-h); max-height: var(--header-chip-h); min-width: 0;
+  margin: 0; padding: 0; gap: calc(var(--header-meta, 10px) * .3); border-radius: calc(var(--header-meta, 10px) * .5);
+  font-size: var(--header-meta, 10px); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: visible;
+  --meta-cap: 1cap; /* 485 A v2: the count's cap height, as px, for the icons inside (see 420 below) */
+}
+.home-arrange [data-container-header][data-polish] :is(.home-asleep-chip, .home-map-tally > :is(span, button), .home-related-count, .git-chip[data-variant='map'], .home-map-group-counts .hi-count, .home-group-asleep) { border: 0; background: none; }
+.home-arrange [data-container-header][data-polish] :is(.home-asleep-chip, .home-related-count, .git-chip[data-variant='map'], .home-group-asleep):hover { background: rgb(var(--fg) / .08); box-shadow: 0 0 0 calc(var(--header-meta, 10px) * .3) rgb(var(--fg) / .08); }
+.home-arrange [data-container-header][data-polish] .home-dep-pill { padding: 0 calc(var(--header-meta, 10px) * .4); border: 1px solid rgb(var(--fg-faint) / .45); background: none; }
+.home-arrange [data-container-header][data-polish] .home-dep-pill[data-which='human'] { border-color: transparent; background: rgb(var(--warn) / .18); color: rgb(var(--fg)); }
+/* The chip's parts share its line: the Git chip's ref, dirty dot and ahead/behind sit on one centre line at the one size. */
+.home-arrange [data-container-header][data-polish] .git-chip[data-variant='map'] :is(.git-chip-ref, .git-chip-dirty, .git-chip-ab) { display: inline-flex; align-items: center; gap: calc(var(--header-meta, 10px) * .3); font: inherit; line-height: 1; }
+/* 272's fit (git-chip.css): the chip shrinks with the metadata (min-width 0), its branch ellipsises, and a part that can't fit
+   wraps to a second line that the chip's own clip hides, so a part is shown whole or not at all, never cut by the header. */
+.home-arrange [data-container-header][data-polish] .git-chip[data-variant='map'] { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; row-gap: var(--header-chip-h); overflow: hidden;
+  align-content: flex-start; padding-block: calc((var(--header-chip-h) - var(--header-chip-icon)) / 2); } /* the visible line is the icon box, centred */
+.home-arrange [data-container-header][data-polish] .git-chip[data-variant='map'] .git-chip-ref { min-width: 0; }
+.home-arrange [data-container-header][data-polish] .git-chip[data-variant='map'] .git-chip-dot { width: calc(var(--header-meta, 10px) * .5); height: calc(var(--header-meta, 10px) * .5); }
+.home-arrange [data-container-header][data-polish] .home-map-group-counts .hi-num { font-size: var(--header-meta, 10px); font-weight: 600; line-height: 1; }
+/* ONE icon box in a header's metadata: every glyph, whatever drew it (state glyph, home icon, link, Git branch, moon). */
+.home-arrange [data-container-header][data-polish] :is(.home-asleep-chip, .home-map-tally > :is(span, button), .home-dep-pill, .home-related-count, .git-chip[data-variant='map'], .home-map-group-counts .hi-count, .home-group-asleep) :is(svg, .hi, .home-glyph-inline, .git-chip-icon),
+.home-arrange .home-map-project-header[data-container-header][data-polish] .home-map-tally [data-work] .home-glyph-inline {
+  width: var(--header-chip-icon); height: var(--header-chip-icon); min-width: 0; min-height: 0; max-width: none; max-height: none; flex: none;
+}
+.home-arrange [data-container-header][data-polish] .home-map-group-counts { gap: calc(var(--header-meta, 10px) * .3); }
+.home-arrange .home-map-project-header[data-polish] .home-header-meta { gap: calc(var(--header-meta, 10px) * .6); align-items: center; }
+
+/* 420 (founder, 11 Oct: "icons still don't seem perfectly aligned with text (icons and numbers with title)"). The chips were
+   BOX-centred on the title's line, so they sat optically high: at 100 % a group's counts 1.1 px above the title's baseline and
+   their icons 2.1 px above the middle of its x-height, a project's 1.75 and 1.3 (header-optical.420.test.tsx).
+   ONE typographic rule instead: every number and word in a header's metadata stands on the TITLE'S BASELINE, and every icon is
+   centred on the middle of the title's x-height. The baseline is the browser's own (flex baseline alignment), not a computed
+   offset: Chromium snaps each font size's baseline to a whole pixel, so no formula holds it within half a pixel at every zoom.
+   - The title and its metadata share one baseline group in their row; the title has the deepest baseline in it, so it stays
+     flush at the top of its line, where it was (the line is exactly the title's 1.25 em). Nothing moves but the chips.
+   - Inside a chip its parts are baseline-aligned too. An icon has no baseline, so it stands ON the baseline (its box bottom);
+     a translate then lifts its centre to half the title's x-height above it (50 % of its own box down, half an ex up). The
+     x-height is the title's: `--title-ex` is registered as a length, so `1ex` resolves where the header sets it, in the
+     title's font size, and reaches every chip as px.
+   - A chip box is not painted (no fill or outline) except the dep pills, which move as framed marks (see the last rule):
+     their number stays centred in the frame.
+   Nothing here changes a header's height, its slots, or any box the map measures; the chips' own boxes shift inside the row
+   (they are clipped by the metadata exactly as before).
+   485 A v2 (founder on card 3483d661: "consistent sizing and alignment of icons... some look still misaligned somehow"). The
+   numbers kept the title's baseline, but an icon on the title's x-height middle sat 1.25 px above the middle of the count
+   beside it on a project header and 0.8 px on a group's, and a pill's number stood 0.7 px off the counts' baseline (high on
+   a project, low on a group): ink at 4x, ink-audit in the lane folder. An icon labels its count, so it is centred on the
+   COUNT: the middle of the count's cap height (`--meta-cap`, the chip's `1cap` as px). The numbers stay on the title's
+   baseline; a pill's frame, icon and number are centred on the same middle. */
+@property --title-ex { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --meta-cap { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.home-arrange [data-container-header][data-polish] { --title-ex: 1ex; }
+/* The title and the metadata (project: the title line's grab and meta; group: the grab, which holds the name, the counts,
+   the pills and the folded and reveal text). */
+.home-arrange .home-map-project-header[data-polish] .project-identity-name,
+.home-arrange .home-map-project-header[data-polish] .home-header-title-line > :is(.home-container-grab, .home-header-meta),
+.home-arrange .home-map-group-header[data-polish] > .home-container-grab { align-self: baseline; }
+/* A group header has no title line of its own: its row is the whole band (`--header-height`, ContainerHeader), taller than the
+   title's line, and a baseline group starts at the row's top. The grab keeps the place centring gave it: half the band's spare
+   height above it. */
+.home-arrange .home-map-group-header[data-polish] > .home-container-grab { margin-top: calc((var(--header-height) - var(--header-line)) / 2); }
+.home-arrange .home-map-group-header[data-polish] > .home-container-grab,
+.home-arrange [data-container-header][data-polish] :is(.home-header-meta, .home-map-group-counts, .hi-row, .home-map-tally, .home-dep-badges-inline) { align-items: baseline; }
+/* Every chip: its parts on one baseline, and the chip itself in its row's baseline group. */
+.home-arrange [data-container-header][data-polish] :is(.home-asleep-chip, .home-map-tally > :is(span, button), .home-related-count, .git-chip[data-variant='map'], .home-map-group-counts .hi-count, .home-group-asleep),
+.home-arrange [data-container-header][data-polish] .git-chip[data-variant='map'] :is(.git-chip-ref, .git-chip-dirty, .git-chip-ab) { align-items: baseline; align-self: baseline; }
+/* Every icon in a chip: centred on its count's cap middle (it stands on the baseline; see above), at its ink size (485 A v2,
+   home-icons.css `--hi-optical`). */
+.home-arrange [data-container-header][data-polish] :is(.home-asleep-chip, .home-map-tally > :is(span, button), .home-related-count, .git-chip[data-variant='map'], .home-map-group-counts .hi-count) :is(svg, .hi, .home-glyph-inline, .git-chip-icon) {
+  translate: 0 calc(50% - var(--meta-cap) / 2);
+}
+.home-arrange [data-container-header][data-polish] .hi { scale: var(--hi-optical, 1); }
+/* The Git chip's dirty dot is a mark on the count's middle, like an icon. */
+.home-arrange [data-container-header][data-polish] .git-chip[data-variant='map'] .git-chip-dot { align-self: baseline; translate: 0 calc(50% - var(--meta-cap) / 2); }
+/* The dep pills (⧗ outlined, ✋ filled) are FRAMED. 485 A v2: a pill's number stands on the title's baseline like every other
+   count (it was centred in the frame by its line box, and the frame moved as one mark: 0.5 to 0.84 px off the counts beside
+   it, the text's own pixel snap included), its icon is centred on the count like every other icon, and the frame is centred
+   on that same middle. The pill's parts are baseline-aligned; the icon stands on the baseline and is the tallest part, so a
+   negative top margin sets the baseline's depth in the frame: half the frame and half a cap, less the top border. */
+.home-arrange [data-container-header][data-polish] .home-dep-badges-inline > .home-dep-pill > :is(svg, .hi) { margin-top: calc(var(--header-chip-h) / 2 + var(--meta-cap) / 2 - 1px - var(--header-chip-icon)); translate: 0 calc(50% - var(--meta-cap) / 2); }
+.home-arrange [data-container-header][data-polish] .home-dep-badges-inline > .home-dep-pill { align-self: baseline; align-items: baseline;
+  /* That baseline (the icon's bottom) is deeper in the pill than the title's is in its line, and the deepest item of a baseline
+     group sets where the group starts: a negative top margin keeps the pill out of that contest (it moves nothing). */
+  margin-top: calc(var(--header-meta, 10px) * -1); }
+
+/* 485 A2 (Yara B. (2), AUDIT.md): ONE header-button skin. "Show 1 idle" (11 px regular on --border, 28 px tall) sat beside
+   "+1 more" (12 px bold on --border-strong, 20 px): two buttons of two kinds in one row. A header's text button is the card
+   chip's box at 100 % (--chip-h 18, --chip-radius 5, --chip-pad-x 5, --card-type-meta 10.5: 1.8 / .5 / .5 / 1.05 × the
+   header's meta size, so it rides the header ramp with the chips beside it), one --border-strong hairline on --bg-elev in
+   --fg; its words regular and a count bold (`.home-slot-more-n`). A chip holding someone who needs you keeps that tint.
+   A3: the project's Pulse chip is a button, so it takes this skin too. */
+.home-arrange [data-container-header] :is(.home-group-reveal, .home-slot-more.home-slot-more-inline, .pulse-map-chip, .home-project-add-agent) { box-sizing: border-box; display: inline-block; flex: none; height: calc(var(--header-meta, 10px) * 1.8); min-height: 0; padding: 0 calc(var(--header-meta, 10px) * .5); border-radius: calc(var(--header-meta, 10px) * .5); border: 1px solid rgb(var(--border-strong)); background: rgb(var(--bg-elev)); color: rgb(var(--fg)); font-size: calc(var(--header-meta, 10px) * 1.05); font-weight: 500; line-height: calc(var(--header-meta, 10px) * 1.8 - 2px); white-space: nowrap; }
+/* inline-block, centred by its line: as a flex box the words after a bold count lost their space ("+1more"). The Pulse
+   chip keeps its own row of dot and words. */
+.home-arrange [data-container-header] .pulse-map-chip { display: inline-flex; align-items: center; gap: calc(var(--header-meta, 10px) * .4); }
+.home-arrange [data-container-header] :is(.home-group-reveal, .home-slot-more.home-slot-more-inline, .pulse-map-chip, .home-project-add-agent):is(:hover, [aria-expanded='true']) { background: rgb(var(--bg-selected)); }
+/* 665: a project's "+ Agent" is a header button in the row's always-shown slot (before the grip): never hidden with the
+   optional metadata, the title truncates instead. It follows a new-groups chip when the header has one. */
+/* It is the first thing in the row to give way: before a chip of the metadata is cut it folds to its "+" (the word wraps
+   to a second line the button's height hides, so it is never cut mid-word). Folded it is 1.15 × the meta size wide: the
+   founder's header (title, tallies, ☾, Git branch) has 25 world px to spare before its grip and keeps every chip whole
+   down to 50 % with it (header-chip-fit.332.guard; at 1.4 the branch lost 3 px and wrapped away). Its shrink factor is a million times the metadata's (1000): at 100× the metadata still gave up a
+   fraction of a pixel with it, and a chip that fits exactly wraps away on that. The doubled class outranks the shared
+   skin's `flex: none` and padding. */
+.home-arrange [data-container-header] .home-project-add-agent.home-project-add-agent { display: inline-flex; flex-wrap: wrap; overflow: hidden; flex: 0 1000000000 auto; min-width: calc(var(--header-meta, 10px) * 1.15); padding: 0; margin-left: auto; font-family: inherit; cursor: pointer; pointer-events: auto; }
+.home-arrange [data-container-header] .home-project-add-agent > :first-child { flex: none; width: calc(var(--header-meta, 10px) * 1.15 - 2px); text-align: center; }
+.home-arrange [data-container-header] .home-project-add-agent > :last-child { padding: 0 calc(var(--header-meta, 10px) * .5) 0 calc(var(--header-meta, 10px) * .15); }
+.home-arrange [data-container-header] .home-slot-always + .home-project-add-agent.home-project-add-agent { margin-left: 0; }
+.home-arrange [data-container-header] .home-project-add-agent:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.home-arrange [data-container-header] .home-slot-more.home-slot-more-inline[data-needs] { border-color: rgb(var(--warn) / .7); background: color-mix(in srgb, rgb(var(--bg-elev)), rgb(var(--warn)) 14%); }
+.home-arrange [data-container-header] .home-slot-more-n { font-weight: 650; }
+
+/* 485 A3 (AUDIT.md, still 02): a project header ran on — Pulse, ☾ 408 · 4 groups, ⧗ 2 ○ 2 ✋ 2 ● 278, ↑1 docs/master-plan —
+   eight items at one gap. Three clusters in reading order (HomeActivityMap): the state counters, the capacity (☾ and its
+   groups, "no lead"; in --fg-faint), the Git chip; then Pulse. Twice 332's gap between two clusters (1.2 × meta: 12 px at
+   100 %), 332's gap inside one. Nothing grows: the metadata still gives way as one row. */
+.home-arrange .home-map-project-header[data-polish] .home-header-meta > :is(.home-asleep-chip, .home-project-no-lead, .git-chip[data-variant='map'], .pulse-map-chip):not(:first-child):not(.home-asleep-chip + .home-project-no-lead) { margin-left: calc(var(--header-meta, 10px) * .6); }
+.home-arrange .home-map-project-header[data-polish] .home-header-meta > :is(.home-asleep-chip, .home-project-no-lead) { color: rgb(var(--fg-faint)); }
+.home-arrange .home-map-project-header[data-polish] .home-header-meta > .home-asleep-chip:hover { color: rgb(var(--fg-muted)); }
+
+/* 485 A v3 (founder on card a0c9122d: "padding seems inconsistent a bit maybe"): the ⧗ / ✋ pills had no padding. 332 gives a
+   skinned chip .4 × meta, but the one-chip rule's `padding: 0` above outranks it, so the count stood 1.6 px from the frame's
+   right edge against 3.5 px from the left edge to the icon's ink (ink at 4x). The padding is back, .25 × meta before the icon
+   (its box has ~2.5 px of air beside its ink) and .4 × meta after the count, so the ink sits ~6 px from both edges. */
+.home-arrange [data-container-header][data-polish] .home-dep-badges-inline > .home-dep-pill { padding: 0 calc(var(--header-meta, 10px) * .4) 0 calc(var(--header-meta, 10px) * .25); }
+
+/* 707 C: the "more" list's one action. */
+.home-asleep-drawer .home-asleep-showall { margin-left: auto; flex: none; height: 18px; padding: 0 5px; border: 1px solid rgb(var(--border)); border-radius: 5px; background: transparent; color: rgb(var(--fg-muted)); font-size: 10.5px; cursor: pointer; }
+.home-asleep-drawer .home-asleep-showall:is(:hover, :focus-visible) { color: rgb(var(--fg)); background: rgb(var(--bg-selected, var(--fg)) / .12); }
+
+/* 357 (founder, 4 Dec, founder-project-header-0525Z.png: the badge, the title, "main" and "+ Agent" "don't share one centre
+   line"; then on card v1: "icons are higher"; PM ruling: the line is the title's INK midline, half its cap height above its
+   baseline). A header row keeps its one text baseline (332 / 485, above): that alone put every 10 px chip's middle 2.2 px
+   under an 18 px title's (title 77.3, hand chip 79.5, "main" 79.0 at 100 %), which is what he saw first. Centring the boxes
+   instead (this lane's r1) put them above the capitals' middle, by an amount that changes with the zoom: a line box's middle
+   follows the face's ascent and descent, which are rounded to whole pixels at each size (0.003 to 0.048 em measured).
+   So: the metadata stays on the baseline and is RAISED so the middle of its capitals (0.3523 em of the meta: the face's cap
+   height is 0.7046 em) lands on the title's x-height middle (0.2685 em of the title; Part 5, below). No box in the sum.
+   Measured from the painted ink in header-optical.420. */
+.home-arrange.home-arrange .home-map-project-header[data-polish] .home-header-title-line > .home-header-meta,
+.home-arrange.home-arrange .home-map-group-header[data-polish] > .home-container-grab > :not(.home-map-group-name) { position: relative; top: calc(var(--header-meta, 10px) * .3523 - var(--header-font) * .2685); }
+/* An action is pinned to the row's right edge (PM ruling). "+ Agent" sat near the middle of a wide project: it and the move
+   grip after it both had `margin-left: auto`, and two auto margins share the free space in halves. The grip's slot is
+   always reserved and shows on hover (Addendum 9), so the button is drawn AFTER it (`order`), at the edge: the grip
+   appears beside the button, nothing moves, and no empty slot stands between the button and the edge. */
+.home-arrange.home-arrange [data-container-header][data-polish] .home-header-title-line > .home-project-add-agent { order: 1; margin-left: 0; }
+/* Meta hugs its title with ONE gap, in both rows (PM ruling): an empty count (nobody working, only the hand chip) was a
+   zero-width flex item that still took a gap, so the chip stood two gaps from the title; and a group's title reserved
+   8 ch ("Agents" is 6 letters), which read as a hole before its chips. The 8 ch floor is for a LONG title that is being cut
+   (707 C); a title shorter than that is never cut, and takes its own width. */
+.home-arrange.home-arrange .home-map-group-header[data-polish] .home-map-group-name[data-short] { min-width: max-content; }
+.home-arrange.home-arrange [data-container-header][data-polish] :is(.home-map-tally, .home-map-group-counts):empty { display: none; }
+/* 357 Part 5 (the founder on card v2, 4 Dec: "Looks good"; the PM took the x-height midline): the row's line is the middle of
+   the title's LOWERCASE letters, x-height / 2 above its baseline (the face's x-height is 0.537 em). The rule above puts the
+   meta's capitals, and every icon and frame centred on them, on that middle; a lowercase word of the meta ("main", "no lead")
+   goes on it by its own x-height middle, 0.0838 of its size higher. "+ Agent" is text: it sits on the shared baseline and takes
+   the meta's raise, so its letters follow the rule like a chip's (a fixed drop left it 1.15 px high at 70 %). The marks that
+   are boxes centred on the band (the badge, the layers icon, and the chevron in the map's top layer, which carries its group's
+   --header-font) drop by a
+   fixed share of the title size. Exact at 100 %; a title's line box is pixel-rounded with the size, so at other zooms a box
+   can be up to 0.82 px off (header-optical.420 holds boxes to 1 px, the meta to 0.5). */
+.home-arrange.home-arrange [data-container-header][data-polish] :is(.git-chip-branch, .home-project-no-lead) { position: relative; top: calc(var(--header-meta, 10px) * -.0838); }
+.home-arrange.home-arrange [data-container-header][data-polish] .project-identity-icon { position: relative; top: calc(var(--header-font) * .0567); }
+.home-arrange.home-arrange [data-container-header][data-polish] .home-header-title-line > .home-project-add-agent { align-self: baseline; position: relative; top: calc(var(--header-meta, 10px) * .3523 - var(--header-font) * .2685); }
+.home-arrange.home-arrange [data-container-header][data-polish] .home-map-group-glyph,
+.home-arrange.home-arrange .home-group-chevron-hit > .home-group-chevron { position: relative; top: calc(var(--header-font) * .1107); }

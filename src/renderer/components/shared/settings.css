@@ -1,0 +1,29 @@
+/* 288 (286 #34–#36): Settings type, sliders and choices on the app's scale and tokens.
+   - Type: nothing below the scale's 10 px floor. Field labels 11/600 caps (the sidebar's section-caps rung), hints
+     11/400 on a 16 px line. Was 9 px labels and hints at .2em tracking. Tab labels stay 10 px caps (on the scale; at 11
+     the seven tabs overflow the panel and "Claude & Codex" wraps).
+   - Sliders: `accent-color` is the theme's --accent, so the track fill and thumb follow the theme instead of the
+     browser's default blue.
+   - Choices (Recent order): a two-column grid; the 8 px dot sits in row 1 beside its label and is centred on it,
+     the hint wraps under the label in row 2. Was `items-start` + `mt-[3px]`, which left the dot 6.5 px above the
+     label's centre. */
+.settings-field-label { display: block; font-size: 11px; font-weight: 600; line-height: 16px; letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--fg-muted)); }
+.settings-hint { font-size: 11px; font-weight: 400; line-height: 16px; color: rgb(var(--fg-faint)); }
+.settings-range { accent-color: rgb(var(--accent)); }
+.settings-choice { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 8px; align-items: center; }
+.settings-choice-dot { grid-column: 1; grid-row: 1; width: 8px; height: 8px; }
+.settings-choice-label { grid-column: 2; grid-row: 1; min-width: 0; font-size: 11px; line-height: 16px; }
+.settings-choice-hint { grid-column: 2; grid-row: 2; min-width: 0; font-size: 11px; line-height: 16px; color: rgb(var(--fg-faint)); }
+/* 489 s2: learned "Not a question" rules. One row per rule: name and kind on the first line, its state under them,
+   Undo at the right edge centred on both lines. Rules with no effect read fainter, in a fold. */
+.settings-learned-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.settings-learned-row { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline; padding: 6px 8px; border: 1px solid rgb(var(--border)); border-radius: 4px; }
+.settings-learned-row.is-inactive { opacity: .6; }
+.settings-learned-name { grid-column: 1; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 16px; font-weight: 600; color: rgb(var(--fg)); }
+.settings-learned-kind { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 16px; color: rgb(var(--fg-muted)); }
+.settings-learned-meta { grid-column: 1 / 3; grid-row: 2; font-size: 11px; line-height: 16px; color: rgb(var(--fg-faint)); }
+.settings-learned-undo { grid-column: 3; grid-row: 1 / 3; align-self: center; font-size: 11px; line-height: 16px; padding: 2px 8px; border: 1px solid rgb(var(--border)); border-radius: 4px; color: rgb(var(--fg-muted)); }
+.settings-learned-undo:hover:not(:disabled) { color: rgb(var(--fg)); background: rgb(var(--bg-elev)); }
+.settings-learned-undo:disabled { opacity: .5; }
+.settings-learned-idle { margin-top: 8px; }
+.settings-learned-idle > summary { cursor: pointer; }

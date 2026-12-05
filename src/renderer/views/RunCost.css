@@ -1,0 +1,100 @@
+/* F1: run cost chip and project measures strip (RunCost.tsx). */
+.run-cost-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: rgb(var(--fg-muted));
+}
+.run-cost-total {
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--accent));
+  font-weight: 600;
+}
+.run-cost-unpriced {
+  color: rgb(var(--fg-faint));
+  font-style: italic;
+}
+
+.measures-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid rgb(var(--border));
+  border-radius: 6px;
+  background: rgb(var(--bg-elev) / 0.4);
+}
+.measures-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.measures-label {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(var(--fg-faint));
+}
+.measures-value {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--fg));
+}
+.measures-baseline {
+  font-size: 10px;
+  color: rgb(var(--fg-muted));
+}
+.measures-notes {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 10px;
+  color: rgb(var(--fg-faint));
+}
+
+/* F1b: the Measures view (Measures.tsx): the org strip, then each project's. */
+.org-measures {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px;
+  background: rgb(var(--bg));
+}
+.org-measures-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--fg));
+}
+.org-measures-empty {
+  margin: 0;
+  font-size: 11px;
+  color: rgb(var(--fg-faint));
+}
+.org-measures-projects {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.org-measures-project {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 8px;
+}
+.org-measures-project[data-focused] .measures-strip {
+  border-color: rgb(var(--accent));
+}
+.org-measures-project-name {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgb(var(--fg-muted));
+}
