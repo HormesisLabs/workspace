@@ -1,0 +1,77 @@
+/* hr-live-2 §9 (revised) — one row grid for every sidebar row at every depth (founder: "alignment is actually more the
+   issue — it's not aligned properly"):
+
+     [indent 16/depth][chevron 10, always reserved][icon 20][gap 4][label 1fr][count column ≥32, right-aligned, tabular]
+
+   so every label at a depth starts at one x and every count sits in one right-aligned column. Rows carry the slot
+   classes (`sb-chev`, `sb-icon`, `sb-label`, `sb-trail`); the depth comes from the nearest `.sb-level` (`--sb-indent`).
+   Sizes and grid live here only. Scoped to `.sidebar-type` (the expanded sidebar) so they beat the row utilities.
+
+   288 (286 #20): the icon column IS sidebar-grid.css's first column (x 12, 20 wide, centred x 22) and the label sits on
+   its one text edge (x 36) — the same x as Search, Issues, the section labels and Work. The chevron hangs in the 10 px
+   to the left of that column (x 2–12), so a depth-0 project reads [tile][name] on the same grid as [icon][Search]; each
+   depth adds 16. Was: chevron 16 + icon 16 + gap 8 on padding 8 + 6 → labels at 54 / 70.
+   (376 moved the chevron INTO the icon column and the identity onto the text edge; see the tokens below.) */
+
+/* 376 (founder: the project chevron sat 2 px from the sidebar's edge; PM: "exactly two left edges … no third edge"): the
+   sidebar has an ICON edge at the panel inset (x 12) and a TEXT edge one icon column in (x 36). The tree's chevron IS the
+   icon column (20 wide, centred x 22, like the Search icon and the section chevrons), and a row's identity (tile or
+   glyph, then its name) starts on the text edge, under "Search". Was: a 10 px chevron hanging at x 2–12 and the tile in
+   the icon column. The identity slot is the gap plus a 16 px box, so a 16 px tile and a 14 px glyph share one centre. */
+.sidebar-type { --sb-pad: 6px; --sb-chev-w: var(--sb-col); --sb-icon-box: 16px; --sb-icon-w: calc(var(--sb-gap) + var(--sb-icon-box)); --sb-label-gap: var(--sb-gap); }
+
+.sidebar-type .sb-row {
+  display: grid;
+  grid-template-columns: var(--sb-chev-w) var(--sb-icon-w) minmax(0, 1fr) minmax(32px, auto);
+  column-gap: 0;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  min-height: 28px;
+  padding: 6px var(--sb-pad) 6px var(--sb-indent, 0px);
+  line-height: 16px;
+  text-align: left;
+}
+.sidebar-type .sb-row > .sb-chev { grid-column: 1; width: var(--sb-chev-w); height: 16px; margin: 0; display: flex; align-items: center; justify-content: center; }
+/* 288 r2 (verifier F1): a clickable chevron spans the row's full height (out through its 6 px vertical padding), so the
+   10 px column is a 10×28 target (280 px², was 16×16 = 256) and nothing moves. */
+.sidebar-type .sb-row > .sb-chev[role='button'] { height: auto; align-self: stretch; margin-block: -6px; }
+.sidebar-type .sb-row > .sb-icon { grid-column: 2; box-sizing: border-box; width: var(--sb-icon-w); height: 16px; margin: 0; padding-left: var(--sb-gap); display: flex; align-items: center; justify-content: center; }
+.sidebar-type .sb-row > .sb-label { grid-column: 3; margin-left: var(--sb-label-gap); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-type .sb-row > .sb-trail { grid-column: 4; line-height: 16px; max-height: 16px; justify-self: end; display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; margin-left: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sidebar-type .sb-row > .sb-trail:empty { display: none; }
+/* A split row (graph workflow / run): the chevron is its own button, the rest of the row is the main button — same columns. */
+.sidebar-type .sb-split { display: grid; grid-template-columns: var(--sb-chev-w) minmax(0, 1fr); align-items: center; min-height: 28px; padding-left: var(--sb-indent, 0px); }
+.sidebar-type .sb-split > .sb-chev { grid-column: 1; width: var(--sb-chev-w); height: 28px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; }
+.sidebar-type .sb-split > .sb-main { grid-column: 2; position: relative; display: grid; grid-template-columns: var(--sb-icon-w) minmax(0, 1fr) minmax(32px, auto); align-items: center; min-height: 28px; padding: 6px var(--sb-pad) 6px 0; line-height: 16px; text-align: left; border-radius: 4px; }
+.sidebar-type .sb-main > .sb-icon { grid-column: 1; box-sizing: border-box; width: var(--sb-icon-w); height: 16px; padding-left: var(--sb-gap); display: flex; align-items: center; justify-content: center; }
+.sidebar-type .sb-main > .sb-label { grid-column: 2; margin-left: var(--sb-label-gap); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-type .sb-main > .sb-trail { grid-column: 3; justify-self: end; display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; font-size: 12px; font-variant-numeric: tabular-nums; line-height: 16px; max-height: 16px; }
+.sidebar-type .sb-main > .sb-rail { position: absolute; left: 0; top: 0; bottom: 0; margin: 0; width: 3px; }
+
+/* The selection rail and folder stripe are decoration, not columns. */
+.sidebar-type .sb-row > .sb-rail { position: absolute; left: 0; top: 0; bottom: 0; margin: 0; width: 3px; }
+
+/* Depth: each level indents 16 px; its rail runs down the centre of the parent row's chevron slot. */
+.sidebar-type .sb-level { position: relative; margin: 0; padding: 0; border: 0; }
+.sidebar-type .sb-level::before {
+  content: ''; position: absolute; top: 2px; bottom: 2px; width: 1px; pointer-events: none;
+  left: calc(var(--sb-indent) - 16px + var(--sb-chev-w) / 2 - .5px);
+  background: var(--sb-rail, rgb(var(--border)));
+}
+.sidebar-type .sb-level[data-rail='none']::before { display: none; }
+
+/* Type scale (288, 286 #22): ONE reading size for the column, 13 px — the navigation (Search, Issues, Claude sessions,
+   Settings) and every tree row. Rank comes from weight and colour, never size, and a project name never outranks the
+   navigation: project = group = nav = 500, an agent 400 (600 when it is the selected one). Was project 15/600 over nav
+   14/400. Section caps 11/600 and counts 12 stay as declared in sidebar-grid.css. */
+.sidebar-type { --sb-type-row: 13px; }
+.sidebar-type .sb-type-project { font-size: var(--sb-type-row); font-weight: 500; }
+.sidebar-type .sb-type-group { font-size: var(--sb-type-row); font-weight: 500; }
+.sidebar-type .sb-type-agent { font-size: var(--sb-type-row); font-weight: 400; }
+.sidebar-type .sb-type-agent[data-active] { font-weight: 600; }
+.sidebar-type .sb-type-action { font-size: var(--sb-type-row); font-weight: 500; }
+.sidebar-type .sb-trail .hi-num, .sidebar-type .sb-type-count { font-size: 12px; font-variant-numeric: tabular-nums; }
+/* Glyph sizes inside the icon slot: group glyph 14, agent state dot 10, centred. */
+.sidebar-type .sb-icon .sidebar-group-glyph { width: 14px; height: 14px; }
+.sidebar-type .sb-icon.sidebar-state-glyph .hi, .sidebar-type .sb-icon .sidebar-state-glyph .hi { width: 10px; height: 10px; }

@@ -1,0 +1,30 @@
+/* 196: the provider mark is the size of the text it sits next to (R-TYPE-ONE), in that text's colour. */
+.provider-mark {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  overflow: visible;
+}
+/* 227: 1em, not 100 %: if a rule ever makes the span an inline box, a 100 % svg fills its container (223-r2, 234 px). */
+.provider-mark > svg { display: block; width: 1em; height: 1em; overflow: visible; }
+/* Before a name: one gap, in em so it scales with the text. */
+.provider-mark.pm-gap { margin-inline-end: 0.3em; }
+/* 357: the same 0.3em where the mark is a flex item in a row with Tailwind's gap-2 (0.5rem): the row's gap, less the difference. */
+.provider-mark.pm-in-gap-2 { margin-inline-end: calc(0.3em - 0.5rem); }
+span.provider-mark.pm-in-gap-2[data-official][data-provider-mark='codex'] { margin-inline-end: calc(0.05em - 0.5rem); }
+/* 280: the official marks (FEATURES.officialProviderMarks). Images of the untouched brand-kit files, never recoloured. */
+.provider-mark[data-official] > img { display: block; }
+/* The Blossom file carries its prescribed clear space (flower = 2/3 of the canvas): a 1.5em box puts the flower at the
+   text size. Negative margins on all sides give it the Spark's 1em footprint, so Claude and Codex names align (judge v1);
+   the space around the flower overlaps the gap beside it, which is ≥ 0.3em wherever the mark sits by text — wider than the
+   file's own 1/4-flower margin (measured per surface in the lane's geometry render). */
+span.provider-mark[data-official][data-provider-mark='codex'] { width: 1.5em; height: 1.5em; margin: -0.25em; }
+/* …and before a name it keeps the pm-gap: 0.3em from the flower to the text, the same as the Spark. */
+span.provider-mark.pm-gap[data-official][data-provider-mark='codex'] { margin-inline-end: 0.05em; }
+/* One file per theme where the owner gives no colour that suits both (OpenAI: black or white only). Dark is the default. */
+:root:not([data-theme='light']) .provider-mark [data-theme-only='light'],
+:root[data-theme='light'] .provider-mark [data-theme-only='dark'] { display: none; }
+/* 280: the provider's name beside a neutral glyph (ProviderMark `label`), quieter than the agent's name it precedes. */
+.provider-mark-label { margin-inline-start: 0.3em; color: rgb(var(--fg-muted)); font-size: 0.92em; white-space: nowrap; }

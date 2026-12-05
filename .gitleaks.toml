@@ -1,0 +1,299 @@
+# gitleaks configuration for this repository. The default rules apply; each allowlist below covers one known
+# non-secret, triaged for the 1.0.5 and 1.0.6 public releases. Every entry needs BOTH its file and its exact value
+# (the notification fixtures: each known hash, listed), and only for the generic-api-key rule, so anything
+# new in these files, or any other rule, is still reported.
+# Paths are matched from the repository root. For directory scans, use `gitleaks dir .` from the root; an absolute
+# directory target reports these pinned entries again. `gitleaks git` matches them from anywhere.
+
+[extend]
+useDefault = true
+
+# src/main/services/__fixtures__/needs-you-0510.json: SHA-256 hashes of notice text in the needs-you notices (actionKey) fixture; each value in the published file pinned (182).
+[[allowlists]]
+description = "Notification fixture hashes: needs-you-0510.json"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^src/main/services/__fixtures__/needs-you-0510\.json$''']
+regexes = [
+  '''^01524d518242df7547da051a8b7055d2e23b1c019b5ed250565187b547875333$''',
+  '''^030ae732b459d1f80f562d2fdbb19a8d8b4b1487ad99f3a7ccec59ced5e63e93$''',
+  '''^04577f1380f17579d51ae66f4d4764192a93c1b17a25bd7f7a5d5b3de57c5a33$''',
+  '''^052d307568f11572c0faf22ba02145d2682f3bf606133fb78a7ee28dd5ab077e$''',
+  '''^05cd570b7eb308a5d26159be7d5b544bb69c7dd60f06d5a4e37390e80ecab5a5$''',
+  '''^067fbfaf8242c4bd63834e11e90e66992d9678e7e0ed29e61706512d4f77bc5e$''',
+  '''^07e819e9aea5e6a018440334e1e9fae75e6efa916e5356966ae47b7cfe739504$''',
+  '''^07f79ce3a680e9a4daffdd429f1b67be2230b0482d58ffd45e3c696347f46334$''',
+  '''^0b2ec7cf52b4c1432f81d72205d70be646fc5c3aaf9be637c332ecb52cf44e30$''',
+  '''^0be83b8b7458ad26c74b0084530a26246fbc197dd3dbb05136131c2a633aa21e$''',
+  '''^0d50d48acdcede017348ed69ad43303e06020b548a8c6227fcde7c143d426a7e$''',
+  '''^101ffb35cc583dc9d53a3315bc6d834e4d9d7b6ee5eea22f425eb4330ab45af6$''',
+  '''^10e55dcb7675b23a14b951f6eac7b47cc43e7fdf30b5eeb104247fa7b54637d0$''',
+  '''^113fad40767379d50116a22835d88086ebc8e4947af4b79c8553652251606925$''',
+  '''^124ccba2e8823426a32799b5d6d6cef30db5aa3be799968689dbf408394c1e51$''',
+  '''^136b4445dd68055c0dba19f2f6a373d585102c80f096b55958ad1cc542313ba2$''',
+  '''^141589c8f1acc359389693ee5f8784388f2efd6a9d2f7105f824bdff4e820911$''',
+  '''^1585699533516b2c72468538b988f56ca22ec4c8d6ff8185fc3661ff7ff11d3f$''',
+  '''^178e7235cb44a3d64f86de6d27f7db94659326219cffd3dbd7825ec338e401c5$''',
+  '''^19d8c478322202f0136283a2202ea1b72cbb50551f9504ea64185b3281e92d6b$''',
+  '''^1abbd0e305b4de4ec742eea047ff89b70a99500409bea855457bd0f69aa93b68$''',
+  '''^1b032a033927a4a07ae02a1eda76fb43e235f3b719a6545052048e8189c872ad$''',
+  '''^1b19de98386c2a4edf33e6cf1d99bf2fcf880374521a31985cd769c824d6b151$''',
+  '''^1d3a3d619100dc6eab4d3783aac31f3bb8e7e9ce3938c85542e9adf0b653d1eb$''',
+  '''^1ecfa08b76055c3d3c0bdbb0a0cfcdd0afedd16e2f5a91baa9323685b9bc8ae5$''',
+  '''^1f47c1b96738539925d98d03c9772c6896db17746c9e2fb099bbcdc5eb3bc883$''',
+  '''^1fd5abf17d0cf8ee16eb8b0d0ed841a01f1a1ee12811f79ae467374eed01ae0e$''',
+  '''^243d8d69ac817258c6a6d7e81ee72f8efd9712c9117bed445d46160d247f82aa$''',
+  '''^252e0f9224ae785ebd35887f6a4a0ba3f50fb4652e281cb440b00367d28fee12$''',
+  '''^259be26005f099d35354b0d053656168698cafa3dd6979ede8cef91f5fb75728$''',
+  '''^25f2285c823d4ce807721a8bd17a180575d42fe459a0bc33e4b16baf7f1f15f6$''',
+  '''^261439f2749f2b2a1718410f5b4f8ca6c69024416da462ee6a853eba35d7b75d$''',
+  '''^270905d5a268f9af702b21b791af1654328fa840c0c4f24cdf8ef0e859a8dbed$''',
+  '''^274586ef6e9042346a81803c9b875862c554242470349c98d3d9afb9f1b67827$''',
+  '''^27cefdbac20c1f46f4e050e0b8e1f10a659dec221fd0850c3d7ce959beeedfd8$''',
+  '''^28320e19859dc8ca695d21047503c5f7c35d3eae58f8d53b2f637e1806440e36$''',
+  '''^2d8f7fef3b3a4420ee67cb5ebb98aae0ae0933a6886053d65a8b682851e5a369$''',
+  '''^2e0e1f426307d9c0c0d061359f53d7e32e77e022eac9dee24cd45eba28606415$''',
+  '''^2e1de4330bda078dfe05c24f22738149fa1e5c0d081714b270b3a0529157ff65$''',
+  '''^2e81f11d8f7e4b285b7555b2b8e4ef63ffb429443fb847193f46feefe37b7795$''',
+  '''^30ae84a3c0b5924a19921d64703886d0c3b08ddd269f58b3c37fbb2a4d1261f8$''',
+  '''^32df289a1227b6dd025ab975885db4a4bcdfa2fedfe874ea2df663aa83fa2985$''',
+  '''^334cbe904a60995bbc245801652029af6391d6415bcdf2d224104f9354edddb4$''',
+  '''^347e401590a5b79744e4152bb8c7e4c26df8ae4b1d40b6fd6bc1d854a9326ffd$''',
+  '''^35ae1fb6e0a1b95f2c80e51ffa9dd37495306a2e28b91b4ee6a1dca1b2088597$''',
+  '''^36ddbe62ca15e4b277265460602802a294c18dd5628a73b52031906c4dcf4149$''',
+  '''^3746314a23f35ca426a727e6a29898209af808cd2db21a4858dae8cfa8cf1181$''',
+  '''^377fffaa60ed3dec50a19ad0e4a798a5c37ea413ccd00143729417892aa101b8$''',
+  '''^38bc6109724a9286f86e9ccadf3d9c6471a6ee244db330b22c2441bfb4610c72$''',
+  '''^3b8bbf5f3e2881b8f1fe36ff9fe50e3edc09ec379e323c0f43e0b332a1cf14b3$''',
+  '''^3edc72ad351d46fb71b63d105b89c53fea8a166a4a7604e6bee155f9a8cc255c$''',
+  '''^4432da52f5d6e77b3bff5f20c856c956d2cf4ee8cfe1e931c8540e06a67eb283$''',
+  '''^45528e38b9371c3ef96a5f799c8229182842a4bfd012cbeb9bc650c61f412b2a$''',
+  '''^47396fbebe8896f601020827911d99b41b1863623a386d10728f5315a220fd50$''',
+  '''^480fc08f8f62784b2e9b53e7c207ed87b718e3a77ebd3b47d8d3eb32719218ef$''',
+  '''^4c248f957e0436098baa39040cbd85779d5c415e2fbef9ba5cbb9d9f055da84b$''',
+  '''^508adc6174c9fbfcbce35289cd744fe6d647bb9f5b1e79e9e1f8a8f68f407444$''',
+  '''^50e1304cc969458ab727ef2d37352c2030b121ea5dee713df0e0becce7eeb7f4$''',
+  '''^51a2be9d522598f4bc05e49c0ba48ff11d5d7b813d846801dd078aafe90bbcdd$''',
+  '''^51b22fadda9819d4d76640e301cd66aa71ab422dab7bc182290616c58bd3c9ac$''',
+  '''^5b1a92f654f90944a1cba2f35a7e4a941bdb3e0fabe63e574e2b0e4759f88006$''',
+  '''^5bb0a4cc7ad19d87a1bd2c47a3bf8406e59354c60513d9f155c3ce5887a6fa60$''',
+  '''^601c17153be44aefa0a1ed1f7ba1b0404951d2c00aa7751cbb886f84e95bdf1d$''',
+  '''^60afabaaae99968afae14131e15b70780b2cfe3a1cf9cd6fc0c3ecb724e13ea4$''',
+  '''^62ef09706e3d370862a61a5ae7484e9eca0c557bd9c084f517c5e3a17cf772e9$''',
+  '''^645125924dfbb6e38434f950d39bea644c6ec5aa790db788014be912f47057b1$''',
+  '''^6494295a6251aba64478f56c9135b58a79d390b55fa1cdadf5c388d29b74081d$''',
+  '''^65fd8488e68db48025aec72292d05dd4b5154b1bfca8e56d72c38fc4a3b700ee$''',
+  '''^669320966a84d16db62f7ae9a402ced7a8e41331ee41f9baae84db0f691447c2$''',
+  '''^685440d477236eaf75bbe415a73d979e3a8184a9ba4d8b27c22594153ae24044$''',
+  '''^6a100c834e495f074d043465c884c5241ef565c078ac1b83d165915dc4caf3c9$''',
+  '''^6b47f3bf8d58fc2e959fc04307db95547d8fe3a2a0e7706b3840d84b06edc1e6$''',
+  '''^6c2cdeac7bb85825d016e6343b41e96847f7980cced3afb4e7873c4337558cbf$''',
+  '''^6d884e6269ed1523fc62c3990a63695a9cb3fee7c823a29d800be249ae60a3dc$''',
+  '''^6db6c61c38db6db13ee4a3ef1fc94fa28bfdfa05343f6f9e50c1dff0cb3df3fb$''',
+  '''^6eea30ddd8e0b1b666cd0a3467d0d5c5b7d1d932a898ca60a1a906b43985dec3$''',
+  '''^705999ac807ad5510d22d07587b88b35c45e8889fbaa8ffcde7db401fac9d83d$''',
+  '''^718398962e0678ff9bd133c74bceb088548a07d8ca5a8a77c8e90cbc8f7246df$''',
+  '''^726c92c1595b86f24077c76f993bd18398ba9cbfc12ab00f67c991887a9988a5$''',
+  '''^7288fef9c0df894687e6eb86ee91a75495f5e3e085405528cd130e5f275819f5$''',
+  '''^75a89b1766e07a278b9395518550dc4442f66a3aad433251d0717d2492ca31b1$''',
+  '''^75ea0de5a6b9358f321b9d8062acaf1337809674b50ef41a800ab3a247107905$''',
+  '''^777367e60d1cf566bf6e123e82318eac6286adfa5a94f331357b9d0b8cf69b3e$''',
+  '''^7789921bc90fe8cc9972ededdace4f0cf52bd4f0a38f037fda2add8e8bb00955$''',
+  '''^788368405c3f8f52d782412d7741101ed0b021d42456a9a3a1d6ef629766a3eb$''',
+  '''^7adb71c1ad03a5b17943c01ebfd7ec75727c4657680dc3620e455af50d205cbf$''',
+  '''^7e56c75969f9312f6fcaeaacde56fe7831da9c64bcaa11e0a44a41a94db2573a$''',
+  '''^80d806074c24f1dd4aa32ad04de6993685a41d09c5eafbb5b19238404d228a9b$''',
+  '''^811e18204784a1bb90f8f3b73379ebc237a57f7d1b2a2694ae3ff6d58d6d2136$''',
+  '''^81f9304964df41f2513c6acc95f719c9b9c5cc2859dd5c17d65c01d40898744a$''',
+  '''^83e6950d80952011e020e42c3519dbaba6cbfb6137a5b8b012b974792b0ca3a5$''',
+  '''^844dab6e4c6bec294e9bea7e0cbed69e327c8df4a3f355af4b53af98aecb335c$''',
+  '''^84e772e940f871ba99963614c7cab0cfafa173df5a0f71a753de0517bb1b80e1$''',
+  '''^855599ccff843dfdee344ce06341b7597bfcd8e0f4887ca58a265f9812fce5cb$''',
+  '''^871695b5d3f7e8c9fce75bb406ce306937c95f8da86fb00f605bd0393232e2b7$''',
+  '''^88be251ee56b1f49fb4ba895689d293d5892476c3447fdcb35b02ac575fbc16e$''',
+  '''^8970feedde5219fc7a0146947fc27b23f1564634673b41a4c2d65978a4348a29$''',
+  '''^8a2a5c612674954f9c1813811a0b7a6f38e19cf3ea3d1530585673b942bd324b$''',
+  '''^8a3add8a564103e7da5b1c9d4aaf4cdae433b1dc501676620d021fe76902794a$''',
+  '''^8c09897859873a7565f845208eb0e6b96e99cf45ef86bb151ceab1a3115843ca$''',
+  '''^8c2febf88f431df629dcc8296a17983093d0bf102c5edbe2c2a74f53c83b4bbd$''',
+  '''^8cd61fc237b0289b10a39085380ad6ef4fe9ebc8618fee3b84716a891733e817$''',
+  '''^91d7ca4225b34a014c8d1bb97fadebafc6f88e07a4242bc011b2f2bd3791071e$''',
+  '''^93527451f9e2de0d281a037bc7116e8ca12de4625ae7b64ace4de054a136d9e7$''',
+  '''^93ab7b410b8e336a9115b2692a45c889c770d165403e8176c204389d35dee91c$''',
+  '''^94b8e7745e5f7e5077c44fc7abd6abaed6662583bf22dbf58a0c84bd8a4aa1af$''',
+  '''^985535b20b03a7dbf85afdd1f24d65b22d69b374ba49894cdac09fb395c5eff2$''',
+  '''^9905b54a263c69fc30d24d37de3c710c256e9716e7b0cec3f0bb123653b4471a$''',
+  '''^9933c900fc8864e0e292a18fe9d0233fba5c6601d790ede622559976e100da32$''',
+  '''^9972f9181d2203b938ef9c08afd87d4670eab8bfad24959d6b619437944b1ec5$''',
+  '''^9dd76efc67db944a9dd55921dce44d8c998f1fdd8c1861bb900e41f999fe4927$''',
+  '''^9e5fac1bfe0046d615b415c5ee2b782e6a6d14574feeb58ee022d521e78afee7$''',
+  '''^9f335fe0c1940b163c1d78b4310df8c0bf8d44ba0423c7f79c4b433a8fdb9344$''',
+  '''^9ff562f23bbd12252c650bd4995316866b186cd7d253e4d52806818ed57bc286$''',
+  '''^a2d5312fb8aac21f5f4076e99ecea843998cbc1d4b46191c7a17d7009952384a$''',
+  '''^a361f28f2a6932789b3c5ce63ea640d2ebb21236801f0df02b81c350fbb8d7e0$''',
+  '''^a3f4ce5559a6b76fd4baa21bca051844b03a701b47a6595a3a88341d4cfc250b$''',
+  '''^a5e7bc541429d971ac2654416e17af7153908da437d81d6796406264158da099$''',
+  '''^a83432f80aff457b25b01d8c1778f09153b03720925704f78b65ed2491952f99$''',
+  '''^a9b6e8d3e375690e6d947cd1163b5f3a007cacdace795868980a534773f085bf$''',
+  '''^abc7d6a56ad15eb4a52910ca70dab92739ffd72a698da66db2d24b4e3f465512$''',
+  '''^abfd2fb2f7cacb2010cb5210d59e0f23c795a901706a1b5d44dfe38b8623e957$''',
+  '''^aca6d79fe19345dc227560443ce0a08d9d16e949bae05ab88aadf71597e2fc06$''',
+  '''^acd222409d27ef9aedf3003c28efcaadca36ddf6d20adf6f3384871018cf24ef$''',
+  '''^af147ee52c8146d1c437cf2c777a5ce676daaefef4430a0604ec341053c2a9d3$''',
+  '''^af35c9e035d14ee8573d2918d909bda9e5535599b29910548763ce49f81f19df$''',
+  '''^b4fe5e92553c0c82577edb147ba0e59ea87455b882f42b2d6537564b48bea8d2$''',
+  '''^b536372ed6760fc12197368248f507d5b4a59cc757c132c6ed1b226d3d958af5$''',
+  '''^b56cc4f6c260a989251a0b1fd5617d891f5af8338f746e47becaa3e034615719$''',
+  '''^b5c4920883a7d95f5820fcf41a74eba6d91f33d7e608e57c0f2f6cf8843370fd$''',
+  '''^b5cbe5416336283d08007338c7958d89a391f267bb37b15211e11c1e42afe919$''',
+  '''^b6abcdd4caf06fec7848e17874773d3705b0cc6f068f2fdea300234cb47bcbeb$''',
+  '''^b84f51999dc5770f8439857148131e46553078e245d95fbc9e47af5d257fadda$''',
+  '''^b8e01caf77f4e6a052d348780baf5d40e27e6203fbba907ab06e19ea3436b574$''',
+  '''^b933dfc2f6859a82992ff89869de0fbc402addf33f52d7dbec87359361ff9c86$''',
+  '''^bab30a8abf6a6d8e4628151e3c7d0d94bd9f29a6c475f8032e88809b864e4365$''',
+  '''^bac5990d623d9cf8fd5213c7bfe4c1a6061bf0a3a960d134784022b8aed78ae6$''',
+  '''^bb2969604f3c60cdfcb29d590000f360820f7af3caf706c6cf1b1dc091f12ba1$''',
+  '''^bb631e7a832cd844e05905f5a7c39638110800e4d1a50936e7ec77aeb7cedc9a$''',
+  '''^bc0ed3e980e0c1d150dfb233b24505e8b290c5e070906c3472b89dc722075b36$''',
+  '''^bd01816507ec7e3473f05b378566cfa852dbb83d2ac276d02dcba787b4a1a54e$''',
+  '''^bf3f7fc7714ecd80308b6ac9aafe1bc8a5faac856db0aa98517223e96ca99f42$''',
+  '''^c036313ff376d0c4abb3e33c7de696949abb1704685bbb76a8129ca85c45cd4e$''',
+  '''^c0aed3c7de6518d0c08b509d9938133cddf43c65932c700b2fd1ceeb0b99aad0$''',
+  '''^c1f49e10a54ba06661d6379142d117aafdceec73edab3fb7cd04041b94965d95$''',
+  '''^c45ecc79664675b9add85dcc87e83cc3325be355c33ba0854e134971cd5824f8$''',
+  '''^c47658211e002be40949621f876bf7fb2a1894dedd61de4250dbd70827c08b3a$''',
+  '''^c59b473fa54f6ffee2baad9a8adc66b6c0350778d6ace8d54509b39676e76441$''',
+  '''^c768aee09977c50a3ea1611f01d0f9e69252a10106f7383bccbfa6315387a355$''',
+  '''^c9eb4031187e72008bcac91793ac528952869e1cbe9911ecd351cf5b537c97b0$''',
+  '''^cc18b1241481f1935b3d7673b19098aee14ddd5c10ef87ecdc97ec064e4b346d$''',
+  '''^cc2fe6bd684ba9340ce08ad2b33c40c40f218ededee7e254689f354632d76995$''',
+  '''^ce4e7264c269ba450627072b23a97133a9da74e16a79949fe37398127c345365$''',
+  '''^cf823e76bf0e0e25a3324bfdb59ce442a6540e07a431b0d66bc69562aea89e8d$''',
+  '''^d352fb9685666760883c317b5f0ad623c6d63364a87544c0485fd59908abd04f$''',
+  '''^d3d875bcb04abff4f9c49539d34d6bbc6a990d0c11945a38310a22920e4597fd$''',
+  '''^d5ae9432da4c500b0a34acf748ee1d74404907f21441b93dd0e4d0d37e7748b2$''',
+  '''^d68935a0859d7bd317f5ab17a9b13b4c90d9b446ef9ff2520cd4256502fb36e5$''',
+  '''^d88dca332f89470e1d7cc146b85fe91a4790394b136f813d618e5844dc056f59$''',
+  '''^d94f6e151260471d3ff29f73773e5330469eec5194a25f14a696004ba22f3261$''',
+  '''^e0751a8ee0665e651d9ded4c48272b98a394abead23633ec759f8ae61143c8c0$''',
+  '''^e3d3cce06272ee6caa613b93d4e133de9ae443af6ba731e905cb8cb523fcc64d$''',
+  '''^e3fd456ed39acb2b5cb161fc6798eea13fc4a4f5ed6e44cfaa7c2c763b45ba19$''',
+  '''^e4485aa2a9b41cc647c00b5b90706efa2cc389fea14f1f22d812b2a1f6accec8$''',
+  '''^e6a0d69c0879aca8288807015727d7c815a00af3684d7d4f65610a0b36deebda$''',
+  '''^e6f34d62e6fc4c4165eb10b1b482cc990f56810e0fb2572d56c5854a93aa48ec$''',
+  '''^e7e10155b6e9a3877db15dd4dbf4d779943aec377d97ef831307e652dab02fbb$''',
+  '''^e82b905b67a5808a9e72a7d14436d296966c1f8290f78e7608c8984f73c07f7d$''',
+  '''^e8b3ca5934631570483d5140ed1ab871648996ce1d4800140604ba4a0bcbd8dc$''',
+  '''^ead146e734e09a76ebb30a803c04a2a936e33e3452e5d7dd7e6972304a6b0c8d$''',
+  '''^ef16dfe43352769beb76a4b2060875dc81d9e3d5b1d89a0f0c27200080c3ffc0$''',
+  '''^f279c105e95ef6edf3eba1a00a68e627e6ad9edc2bf83d177398be514a84b1cd$''',
+  '''^f491cae80967dd1169b3135f127555ad6c226f2d28b37114092e3c57baf57f6b$''',
+  '''^f7fe8883bfffbfa2fd551d5e5b9eb0c3ea30e4dd505f195b72f9d69dab8ac637$''',
+  '''^f82c24f70f5cb90991f35055d5a079352acd9badbd816cc16fc45ab8b9c96a18$''',
+  '''^f91bcfbc6b7a040ae374f52bc1fb555e3c2e2eb7fd6ed5ed5b0ac25e408e0479$''',
+  '''^f94e4d0a4e0edaab2e7628196b362b294ce3476b7a8e5a86967cc9f2f64ebc4e$''',
+  '''^fac071aec3cf6b02b2fc4eaa88b47ee1ae6102ee2c8a01aa54c1cf4fc18469d5$''',
+  '''^fb627270b6102e77e74cdca115f3550e8c9b87b38479aff34aa9df9fcf734d76$''',
+  '''^fc52727847730e7c3b076a455892966c8c2bb5b04861f0f61a81573b4bf33c45$''',
+  '''^fce924be02c7e43e5aee90f6a705a0b7f72f308a621324dee13dc5c0967bb69c$''',
+  '''^fdae467cdbebab80dc1082dc17b0ed2a9a80b502ff6c59a3ed6944b3b616b4b3$''',
+]
+
+# src/renderer/stores/__fixtures__/routed-notices-0920.json: SHA-256 hashes of notice text in the routed notices (dedupeKey) fixture; each value in the published file pinned (42).
+[[allowlists]]
+description = "Notification fixture hashes: routed-notices-0920.json"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^src/renderer/stores/__fixtures__/routed-notices-0920\.json$''']
+regexes = [
+  '''^0186608d0df7a77aea44d99c68209c0041a24cc626d5a924553822b3bffd9afa$''',
+  '''^11714027998084454f0d4dc687b05966b99e07fa90b779c8350b6b7b96804ef3$''',
+  '''^1a80b93feacb34d8e470ac57e7f38ce44b4f87df941673b4aa1c9e932fac5c6c$''',
+  '''^1aa4a5a2eb818f55c267c4a3340ba65dc126e3279543d1afc3506ab9d16b662c$''',
+  '''^1d22c72fcc11e63fbdbea00d42cc4907525e4af5d9a3165d414372d0977f184c$''',
+  '''^235a706487e2b8805611573cdeece07bcb3961cc8e8cf5d0974a299471c0c1c3$''',
+  '''^303dff13d96d01176daa58cd6e832a28a45b8fd4d04cf54e746755f2268f03b5$''',
+  '''^3b31b19d7a53170ee56c7ca0ca09923833b08f0bf9458cc40a029fef8cd81d9b$''',
+  '''^41a381bfdf2734ad238ca7b3bd72c3cd968beecd5545e343cec3400084ed2580$''',
+  '''^45ee30025399f4ee9b64b6ae2b0ea681c07d8dd00f1f518ef5da0ecfa01b9a42$''',
+  '''^49608f78c4d1675827c85acbc55ce97191c43f2552fd9e7b5eb07b478f734443$''',
+  '''^4c9b9399b788d8ac485d63c7f186309249b8e3c9c40b0644cc398caea4344833$''',
+  '''^4e33edd16f0834fe6d7f841c4f26bb1670f192b1b26e6059952f18437b7a42f5$''',
+  '''^5552cd6a0866727b3b469d7cf90a66003a54418858b0112e1c372c288ae9a77b$''',
+  '''^620d70ec70dc38c6e7a0458a4234ce8dd45f6a33e2ea6cd4a5e5ebc3f46331ca$''',
+  '''^652aec6fa092ffb8a981f58673e46d178f24656bf7b4eae9fb488338a8361861$''',
+  '''^67cdac9f7dc171fbe071da768854970e8bc0822a3df15e67c3dab1075d652590$''',
+  '''^74d610cca3b6548117d446d5ebba3841987440cf0b9e5400026d949cd389e9dc$''',
+  '''^7618216984f52fa3b224833c3c0e0af8d61f3af7b8555303a4b7be7dabbbbd83$''',
+  '''^79e0bd826407d44d9a84f7c18c07c70a1adf0a4f57abca75e74a5c2b71620ecf$''',
+  '''^8aad509e7e2880d9f1fe0688d2157bd7d8ce20d65824671a2f0963742c239350$''',
+  '''^8e9af428339864af705f960b125984e4a2af10e3c366f93f26e5d27f35d18053$''',
+  '''^9438fe66563d2a8ce358a9b8f70dea58652bffe3bf311d7e2b2d4dda12f6da2d$''',
+  '''^9773bcb67cca7da61bb5c37d3a43fcadefa658eb63895b4512b39a505d92545e$''',
+  '''^ade46624a6393f76a898247d4ac9c17c26d9590fced47ee5b6640abaac5193ae$''',
+  '''^b076ee3450a08c36ed14c5ab1d39fa2913fd7ecf94b39deb4b8cf29000774f94$''',
+  '''^bb4c9475de1a6542d7b9c15b4b7095481457097507929c5aa365931466c6f78b$''',
+  '''^c18c1c31a1b9aa020c988811b9b5a6039324d246bd6a404aaa2ac35b4a363382$''',
+  '''^c260f036b085dc7cf8c7b29f494879fa7c077a7c27c06b6d46efedcd8a6ced07$''',
+  '''^c2dd697bb1d5ea911670d9dbff9278b85ee296648f29cf5deb1c8df55e76c2b2$''',
+  '''^c3afc81998f2acffc9a6745a362e35315e4f291d45dfd0477d06dd7db5e39dbc$''',
+  '''^c92cbff9d69f9d3dfb937fb6b5e8823030fc3402d3743af94ec5e89831254e60$''',
+  '''^cdd27b84bc9c1653261d6670797344d71b3a9c9c506a1863424515b773f591da$''',
+  '''^ce858014bf9f1346dd8657743a1dc7fad00bae51b7fda1eeed9381d582665ec0$''',
+  '''^d3f069e92eaae76ef9ed667da11d57c3c8eb2de63f6f98f8b1544a7a7aac4ba2$''',
+  '''^d786fa0a2a1c005b31868e756af6c5a6ce888515f9543c600d02cb3b5f9b5f49$''',
+  '''^e910681657c2161598afbd6ea89c620e5b2fba8cc7d7a6f7b227abffd548b5e3$''',
+  '''^e95f235abda98697c655f4c4ea6e579f24025ac977e2161574aa9ff3918d91ea$''',
+  '''^ef57c86af53d6328c898112bd6820650b7fe15cfa4507ec54882c2a5a8780dc1$''',
+  '''^f47ddfe0e8e2f409633362db0da967b8980d2a3e49234f16a888f46d731e0fec$''',
+  '''^f5b6636a977d0d14a07902804e20cb1c5555030ab57f11d931dbbf12e615a7e9$''',
+  '''^f83c3c3ee7895b6ec460aa236b40f7ac8e384c93065294d20c9595a12ad26636$''',
+]
+
+# A made-up permission-refusal key shared by the refusal tests.
+[[allowlists]]
+description = "Made-up refusal key in the refusal tests"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''^src/main/services/permission-refusal-route\.421\.test\.ts$''',
+  '''^src/main/services/permission-refusal-ask\.441r3\.test\.ts$''',
+  '''^src/renderer/views/home/refusal-title\.441r3\.test\.ts$''',
+  '''^src/shared/permission-refusal\.421\.test\.ts$''',
+]
+regexes = ['''^ab12cd34ef56ab12cd34ef56$''']
+
+# Base64 of the UI line "Login reached its time limit · Please run /login" in a recorded login report.
+[[allowlists]]
+description = "Base64 UI text in the login-stop tests"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''^src/main/services/login-stop-move\.648\.test\.ts$''',
+  '''^src/main/services/login-stop-move\.730\.test\.ts$''',
+]
+regexes = ['''^msg=TG9naW4gcmVhY2hlZCBpdHMgdGltZSBsaW1pdCDCtyBQbGVhc2UgcnVuIC9sb2dpbg==$''']
+
+# A made-up value in a recorded Codex start-up screen.
+[[allowlists]]
+description = "Made-up start-up screen value in the Codex start test"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^src/main/services/pty-manager-codex-start\.445\.test\.ts$''']
+regexes = ['''^sk-test-123456789012345678901234567890$''']
+
+# A question-routing label (lane 460, round 2), not a key.
+[[allowlists]]
+description = "Routing label in the question-coordinator test"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^src/main/services/question-coordinator\.test\.ts$''']
+regexes = ['''^460-r2-reassign$''']
+
+# A message marker the slot rig types into a pane as a brief and then counts (scripts/slot-rig.mjs, c1), not a key.
+[[allowlists]]
+description = "Brief marker in the slot rig"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^scripts/slot-rig\.mjs$''']
+regexes = ['''^SLOTRIG-C1-669$''']

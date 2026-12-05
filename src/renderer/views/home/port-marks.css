@@ -1,0 +1,17 @@
+/* Port marks: one per card edge, expanded on hover to the links it stands for (GUIDELINES §3.6, expand and lift). */
+.home-arrange .home-port-mark { cursor: default; }
+.home-arrange .home-port-mark .home-link-state { opacity: 1; }
+.home-arrange .home-port-mark-roll { transition: opacity 120ms ease-out; cursor: pointer; }
+/* 281 (ALIGN-BRIEF #1): a port is drawn only on hover or while connecting — its card or one of its links hovered or selected
+   (`data-hot`, `data-hover`), the mark itself hovered or focused, or its fan open. Hidden it still takes the pointer, so its spot on the border
+   reveals it. The card's own dependency badge carries the roll-up the rest of the time. */
+.home-arrange .home-port-mark:not([data-hot], [data-hover], [data-expanded], [data-pinned], :hover, :focus-within) .home-port-mark-roll { opacity: 0; }
+/* Hidden under the fan but still hit-testable, so a click on its own spot closes it; the fanned links paint above it. */
+.home-arrange .home-port-mark[data-expanded] .home-port-mark-roll { opacity: 0; }
+/* The fan-out lifts above the cards, the way a compressed member does when it reveals. */
+.home-arrange .home-port-mark-fan { filter: drop-shadow(0 4px 10px rgb(0 0 0 / .45)); }
+.home-arrange .home-port-mark-link { transition: transform 150ms ease-out; }
+.home-arrange .home-port-mark-link:focus-visible .home-link-state circle { stroke: rgb(var(--accent)); outline: none; }
+@media (prefers-reduced-motion: reduce) {
+  .home-arrange .home-port-mark-roll, .home-arrange .home-port-mark-link { transition: none; }
+}

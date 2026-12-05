@@ -1,0 +1,113 @@
+/* Work panel (mock board 1, GUIDELINES §3.7). Every rule is scoped under
+   .work-panel so it outranks the rail's older chrome in home-work-rail.css
+   (which is bundled after this file): rows are borderless, 2 lines, 28 px
+   group rows. */
+.work-panel { font-size: 12px; }
+.work-panel .work-panel-head { display: flex; align-items: center; gap: 6px; height: 30px; min-height: 30px; padding: 0 8px 0 6px; margin-top: 4px; border-top: 1px solid rgb(var(--border)); }
+.work-panel .work-panel-toggle { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 4px; border-radius: 6px; font-size: 11px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: rgb(var(--fg-faint)); }
+.work-panel .work-panel-toggle:hover { color: rgb(var(--fg)); }
+.work-panel .work-panel-toggle strong { font-weight: inherit; }
+.work-panel .work-panel-count { text-transform: none; letter-spacing: 0; font-weight: 500; color: rgb(var(--fg-muted)); }
+.work-panel .work-panel-sort { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; height: 22px; padding: 0 4px; border-radius: 6px; font-size: 11px; font-weight: 500; color: rgb(var(--fg-muted)); }
+.work-panel .work-panel-sort:hover, .work-panel .work-panel-sort[aria-expanded='true'] { background: rgb(var(--fg) / .06); color: rgb(var(--fg)); }
+.work-panel[data-open='false'] .work-panel-head { border-top: 0; }
+.work-panel .work-panel-scroll { padding: 0 6px 8px; }
+
+/* Group rows: chevron · name · count, 28 px, the tree's row grammar. */
+.work-panel .work-panel-group-row { display: flex; align-items: center; width: 100%; gap: 6px; height: 28px; padding: 0 6px; border-radius: 6px; font-size: 12px; color: rgb(var(--fg-muted)); }
+.work-panel .work-panel-group-row:hover { background: rgb(var(--fg) / .05); color: rgb(var(--fg)); }
+.work-panel .work-panel-group-row[aria-expanded='true'] strong { color: rgb(var(--fg)); }
+.work-panel .work-panel-group-row strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-panel .work-panel-chev { width: 16px; height: 16px; display: grid; place-items: center; color: rgb(var(--fg-faint)); flex: none; }
+.work-panel .work-panel-group-count { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 11px; color: rgb(var(--fg-faint)); }
+
+/* Task rows: glyph · title · age / meta. Borderless; hover and selection tint. */
+.work-panel .work-panel-row { position: relative; border: 0; border-radius: 6px; margin: 0; overflow: visible; }
+.work-panel .work-panel-row:hover, .work-panel .work-panel-row:focus-within { background: rgb(var(--fg) / .05); }
+.work-panel .work-panel-row[data-related='true'] { background: rgb(var(--accent) / .12); border: 0; }
+/* 424: the selected agent's rows also carry the selected mark, the sidebar row's 3 px rail in --selection. A needs-you row
+   keeps its own alert rail. */
+.work-panel .work-panel-row[data-related='true']:not([data-needs-you])::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: rgb(var(--selection)); }
+.work-panel .work-panel-row-body { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; grid-auto-rows: min-content; column-gap: 8px; row-gap: 2px; align-items: center; width: 100%; padding: 6px 8px; text-align: left; min-width: 0; }
+.work-panel .work-panel-glyph { display: grid; place-items: center; width: 16px; height: 16px; }
+.work-panel .work-panel-title { display: block; min-width: 0; font-size: 12px; color: rgb(var(--fg)); }
+.work-panel .work-panel-title strong { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.work-panel .work-panel-age { margin: 0; font-size: 11px; font-variant-numeric: tabular-nums; color: rgb(var(--fg-faint)); white-space: nowrap; }
+.work-panel .work-panel-meta { grid-column: 2 / 4; display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; color: rgb(var(--fg-muted)); white-space: nowrap; overflow: hidden; }
+.work-panel .work-panel-meta > span { overflow: hidden; text-overflow: ellipsis; }
+.work-panel .work-panel-meta .home-work-state { display: inline; width: auto; max-width: none; flex-shrink: 0; color: rgb(var(--fg-muted)); }
+.work-panel .work-panel-meta .home-work-state::before { content: '·'; margin: 0 4px; }
+.work-panel .work-panel-reason { grid-column: 2 / 4; font-size: 11px; color: rgb(var(--fg-faint)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.work-panel .work-panel-row[data-needs-you] .work-panel-title strong { color: rgb(var(--fg)); }
+
+/* Actions: hover, focus or selected only (§3.7). Buttons are the sheet's 24 px. */
+.work-panel .work-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 8px 6px 32px; }
+.work-panel .work-panel-row:not([data-related='true']):not(:hover):not(:focus-within) .work-panel-actions { display: none; }
+.work-panel .work-panel-btn { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 6px; border: 1px solid rgb(var(--border)); background: rgb(var(--bg-raise, var(--bg-elev))); font-size: 12px; color: rgb(var(--fg)); white-space: nowrap; }
+.work-panel .work-panel-btn:hover:not(:disabled) { border-color: rgb(var(--fg-faint)); }
+.work-panel .work-panel-btn:disabled { opacity: .45; cursor: default; }
+.work-panel .work-panel-btn.primary { background: rgb(var(--accent)); border-color: rgb(var(--accent)); color: rgb(var(--bg)); font-weight: 650; }
+/* N1 polish (founder, card 8a51a4ff: "size of buttons is different, is this purposeful?"): ONE secondary style. Every
+   secondary action on a row (Discard, Mark answered, Not a question, Dismiss, Open) is the plain `.work-panel-btn`
+   above; only the primary is filled. "Not a question" was a borderless text verb (341, 479): it is a button like the
+   others now. Expand details is the one quiet text link, last in the row (`[data-needs-you]` order below). */
+.work-panel .work-panel-actions .home-work-details { padding: 0; }
+.work-panel .work-panel-actions .home-work-details > button { height: 24px; font-size: 12px; color: rgb(var(--fg-muted)); }
+/* N1 polish: on a Needs-you row the details link comes after every button, never between two of them. */
+.work-panel .work-panel-row[data-needs-you] .work-panel-actions .home-work-details { order: 1; }
+/* 438 r2: a clearing action that did not happen says so on its row, one line, shown even when the row's actions hide. */
+.work-panel .work-panel-row-error { margin: 0; padding: 0 8px 6px 32px; font-size: 11px; color: rgb(var(--err)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-panel .work-panel-more { display: block; padding: 4px 8px 6px 32px; font-size: 11px; color: rgb(var(--fg-muted)); }
+.work-panel .work-panel-row-body:focus-visible, .work-panel .work-panel-group-row:focus-visible, .work-panel .work-panel-toggle:focus-visible, .work-panel .work-panel-sort:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: -2px; }
+
+/* Overrides of home-work-rail.css rules with equal or higher specificity. */
+.work-panel.home-work-rail header { padding: 0 8px 0 6px; min-height: 30px; }
+.work-panel .home-work-row > button:first-child { display: grid; flex-direction: unset; padding: 6px 8px; gap: 2px 8px; }
+.work-panel .home-work-task { width: auto; }
+.work-panel .home-work-task time { margin: 0; }
+.work-panel .home-work-owner { font-size: 11px; }
+.work-panel .home-work-owner .home-work-state { max-width: none; }
+.work-panel .home-work-owner .home-work-sender { flex-shrink: 1; min-width: 4ch; }
+.work-panel .home-work-owner > span:not(.home-work-state) { flex: 0 1 auto; min-width: 4ch; }
+.work-panel .home-work-group { padding: 0 6px; font-size: 12px; }
+.work-panel .home-work-group > span:last-child { color: rgb(var(--fg-faint)); }
+.work-panel .home-work-actions { padding: 0 8px 6px 32px; }
+.work-panel .home-work-show { padding: 0 9px; font-size: 12px; color: rgb(var(--fg)); }
+.work-panel .home-work-show.work-panel-more { padding: 4px 8px 6px 32px; font-size: 11px; color: rgb(var(--fg-muted)); border: 0; background: none; height: auto; }
+.work-panel[data-open='false'].home-work-rail .home-work-toggle { flex-direction: row; font-size: 11px; }
+.home-work-sidebar-slot .work-panel .home-work-sort { font-size: 11px; }
+
+/* Lead's status board button in the WORK header (docs/PLAN-LANES.md addendum). */
+.work-panel .work-panel-board { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 4px; margin-left: 6px; border-radius: 6px; color: rgb(var(--fg-muted)); }
+.work-panel .work-panel-board:hover { background: rgb(var(--fg) / .06); color: rgb(var(--fg)); }
+.work-panel .work-panel-board b { font-size: 10px; font-weight: 650; color: rgb(var(--bg)); background: rgb(var(--accent)); border-radius: 8px; padding: 0 5px; line-height: 14px; }
+
+/* §14 addendum: Needs-you rows are unmistakable — accent bar, tint, hand glyph; decisions add a thumbnail and an
+   inline Decide that is always there (no hover). Working rows stay neutral. */
+.work-panel .work-panel-group[data-group='Needs you'] > .work-panel-group-row strong { color: rgb(var(--fg)); }
+.work-panel .work-panel-group-row .work-panel-group-count[data-attention] { color: rgb(var(--alert)); font-weight: 700; font-size: 12px; }
+.work-panel .work-panel-row[data-needs-you] { background: rgb(var(--alert) / .09); margin: 2px 0; }
+.work-panel .work-panel-row[data-needs-you]::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: rgb(var(--alert)); }
+.work-panel .work-panel-row[data-needs-you]:hover, .work-panel .work-panel-row[data-needs-you]:focus-within { background: rgb(var(--alert) / .15); }
+.work-panel .work-panel-row[data-needs-you] .work-panel-glyph { color: rgb(var(--alert)); }
+.work-panel .work-panel-row[data-needs-you] .work-panel-title strong { font-weight: 600; }
+/* 479: a decision row keeps the sidebar grid's columns (--sb-col, text edge, --sb-trail): its own 16/44 px pair put the title
+   4 px left of the buttons under it and the thumbnail off the time column. */
+.work-panel .work-panel-row[data-decision] .work-panel-row-body { grid-template-columns: var(--sb-col, 16px) minmax(0, 1fr) var(--sb-trail, 44px); }
+.work-panel .work-panel-row[data-decision] .work-panel-meta { grid-column: 2 / 3; }
+.work-panel .work-panel-row[data-decision] .work-panel-meta .work-panel-age { flex: none; margin-left: auto; padding-left: 6px; }
+.work-panel .work-panel-row[data-decision] .work-panel-title { grid-column: 2 / 3; }
+.work-panel .work-panel-row[data-decision] .work-panel-title strong { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+.work-panel .work-panel-thumb { grid-column: 3; grid-row: 1 / span 2; align-self: start; width: var(--sb-trail, 44px); height: 30px; border-radius: 5px; overflow: hidden; border: 1px solid rgb(var(--border)); background: rgb(var(--bg-elev)); }
+.work-panel .work-panel-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.work-panel.work-panel .work-panel-row.work-panel-row[data-decision][data-needs-you] .work-panel-actions.work-panel-actions { display: flex; padding-top: 0; }
+.work-panel .work-panel-decide { gap: 5px; }
+
+/* 417 (founder, 11 Oct): a row says what the work was. Its title takes two lines (the whole of it is in the tooltip);
+   past them WorkPanel's TwoLineTitle cuts it at a word and marks the cut with "…", so no line clamp here (a clamp cuts
+   inside a word); only a single over-long word may break. How it ended ("Verdict: PASS", the DELIVERED line's words, or
+   that the pane closed with no result) is a line of its own under who did it: one line, --fg-muted on the panel like
+   the state word, whole in its tooltip. */
+.work-panel .work-panel-title[data-what] strong { white-space: normal; display: block; line-height: 1.3; max-height: 2.6em; overflow: hidden; text-overflow: clip; overflow-wrap: break-word; }
+.work-panel .work-panel-row-body:has(.work-panel-title[data-what]) > .work-panel-age { align-self: start; }
+.work-panel .work-panel-outcome { grid-column: 2 / 4; min-width: 0; font-size: 11px; color: rgb(var(--fg-muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

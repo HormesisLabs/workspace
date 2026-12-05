@@ -1,0 +1,22 @@
+.founder-messages { max-width: 880px; font-size: 13px; line-height: 1.5; }
+.founder-messages h2 { font-size: 15px; font-weight: 600; margin: var(--space-4) 0 var(--space-2); }
+.founder-messages p { margin: var(--space-2) 0; }
+.founder-message-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.founder-messages fieldset { border: 1px solid rgb(var(--border)); padding: var(--space-inset); margin: var(--space-4) 0; }
+.founder-messages legend { padding: 0 var(--space-2); font-weight: 600; }
+.founder-recipient-list, .founder-receipts, .founder-message-history { list-style: none; margin: 0; padding: 0; }
+.founder-recipient-list { display: grid; gap: var(--space-2); padding: var(--space-3) 0; }
+.founder-message-label { display: block; font-weight: 600; margin: var(--space-2) 0; }
+.founder-messages textarea { display: block; width: 100%; resize: vertical; padding: var(--space-2); border: 1px solid rgb(var(--border)); border-radius: 4px; color: rgb(var(--fg)); background: rgb(var(--bg)); font: inherit; }
+.founder-messages textarea:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+.founder-messages .org-btn { height: 28px; font-size: 12px; }
+.founder-message-actions { display: flex; justify-content: flex-end; }
+.founder-message-history > li { border-top: 1px solid rgb(var(--border)); padding: var(--space-4) 0; }
+.founder-message-history time { color: rgb(var(--fg-muted)); font-variant-numeric: tabular-nums; }
+.founder-message-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.founder-receipts > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-3) 0; align-items: start; }
+.founder-receipts > li > div { min-width: 0; overflow-wrap: anywhere; }
+.founder-receipt-reason { color: rgb(var(--fg-muted)); }
+.founder-receipt-status { font-weight: 600; }
+.founder-receipt-status[data-status="failed"], .founder-receipt-status[data-status="uncertain"] { color: rgb(var(--err)); }
+@container org-view (min-width: 640px) { .founder-receipts > li { grid-template-columns: minmax(0, 1fr) 120px 120px; } }

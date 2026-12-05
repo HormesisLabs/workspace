@@ -1,0 +1,156 @@
+/* statusbar-v2: one chip per account — name · week bar (colour = level) · left · agents. One line at 1280 px. */
+.account-chips { display: flex; gap: 4px; flex: 0 1 auto; min-width: 0; height: 36px; align-items: center; overflow: hidden; }
+.account-chip-slot { display: inline-flex; min-width: 0; flex: 0 0 auto; }
+.account-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; min-width: 0; max-width: 300px; padding: 0 6px; border: 1px solid rgb(var(--border)); border-radius: 6px; background: rgb(var(--bg)); color: rgb(var(--fg)); font: inherit; font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.account-chip:hover { border-color: rgb(var(--border-strong)); }
+.account-chip:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.account-chip-default { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--accent)); flex: 0 0 auto; }
+/* 264: the name is a short local part ("moss"), cut with an ellipsis, never dropped; the chip shrinks, never wraps. */
+.account-chip-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 128px; min-width: 2.5em; flex: 0 1 auto; }
+/* 444 r2: the whole name (the minimum shows `data-short` in its place); lays out as the bare text it was. */
+.account-chip-name-full { display: contents; }
+/* 469: fit the complete grouped name/error before the bar's existing fold ladder shortens it. */
+.account-chip:is([data-grouped], [data-usage-error]) { max-width: none; }
+.account-chip[data-grouped] .account-chip-name { max-width: 260px; }
+/* 201: the provider mark leads the email (the shared ProviderMark, one glyph at the text size). */
+.account-chip-mark { color: rgb(var(--fg-muted)); }
+.account-chip-bar { width: 24px; height: 5px; border-radius: 3px; background: rgb(var(--border-strong)); overflow: hidden; flex: 0 0 auto; }
+.account-chip-fill { display: block; height: 100%; background: rgb(var(--ok)); }
+.account-chip-left { color: rgb(var(--fg-muted)); display: inline-flex; white-space: nowrap; }
+.account-chip-pct { color: inherit; }
+.account-chip-time-short { display: none; }
+/* 453: the reset is a flex item of `.account-chip-left`, so its leading space was dropped ("2% left· ↻ 48 m"); kept. */
+.account-chip-time { white-space: pre; }
+/* 576: Fable's share of the week; the bar's narrower steps keep it only once it needs noticing. */
+.account-chip-fable { color: rgb(var(--fg-muted)); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.account-chip-fable[data-level="amber"] { color: rgb(var(--warn)); }
+.account-chip-fable[data-level="red"] { color: rgb(var(--alert)); }
+.account-chip-agents { display: inline-flex; align-items: center; gap: 3px; color: rgb(var(--fg-muted)); }
+/* 511 S4: the next spread worker starts on this account (its why is in the chip's hover). */
+.account-chip-next { display: inline-flex; align-items: center; color: rgb(var(--accent)); }
+.account-chip-glyph { flex: 0 0 auto; }
+.account-chip[data-capacity="watch"] { border-color: rgb(var(--warn) / .6); }
+.account-chip[data-capacity="watch"] .account-chip-fill { background: rgb(var(--warn)); }
+.account-chip[data-capacity="watch"] .account-chip-left { color: rgb(var(--warn)); }
+.account-chip[data-capacity="tight"], .account-chip[data-capacity="wall"] { border-color: rgb(var(--alert) / .7); }
+.account-chip[data-capacity="tight"] .account-chip-fill, .account-chip[data-capacity="wall"] .account-chip-fill { background: rgb(var(--alert)); }
+.account-chip[data-capacity="tight"] .account-chip-left, .account-chip[data-capacity="wall"] .account-chip-left { color: rgb(var(--alert)); font-weight: 600; }
+.account-chip[data-identity="signed-out"] .account-chip-name, .account-chip[data-identity="changed"] .account-chip-name { color: rgb(var(--fg-muted)); }
+/* 264 (founder: the chips stopped saying WHICH account): short of room (statusbar-fit.ts), the chips give way and the
+   name is never dropped; the whole email and "% left" lead the hover. 444: on their own ladder (`data-acct`): 1 the reset
+   shortens ("↻ 6d"), 2 the reset goes, 3 the name narrows to a few letters + ellipsis, 4 the bar goes, 5 the agent
+   count goes; f1–f3 the fold; min the minimum (mark, 6 characters + "…", %; the default dot goes, "default for new
+   agents" leads the hover). r2 (verifier: "%" clipped at 825–875 px): chips never shrink and nothing hides overflow — a
+   step sets the name's width outright, so what fitStatusBar measures is what shows. */
+.throughput-statusbar[data-acct="1"] .account-chip-time-long { display: none; }
+.throughput-statusbar[data-acct="1"] .account-chip-time-short { display: inline; }
+.throughput-statusbar[data-acct]:not([data-acct="1"]) .account-chip-time { display: none; }
+/* 510 r3 (founder, card a19d7128): no usage to show is an icon in the %'s place (AccountChips ChipLeft), muted for an
+   unreadable gauge, amber when the folder needs a sign-in; the sentence is its label and hover. */
+.account-chip-issue { display: inline-flex; align-items: center; color: rgb(var(--fg-muted)); }
+.account-chip-issue[data-issue="sign-in"] { color: rgb(var(--warn)); }
+/* 685: a folder of this account whose sign-in ran out. */
+.account-panel-sub.account-panel-login { color: rgb(var(--warn)); }
+.throughput-statusbar:is([data-acct="3"], [data-acct="4"], [data-acct="5"]) .account-chip-name { max-width: 4.5em; }
+.throughput-statusbar:is([data-acct="4"], [data-acct="5"], [data-acct="min"]) .account-chip-bar { display: none; }
+.throughput-statusbar:is([data-acct="5"], [data-acct="min"]) .account-chip-agents { display: none; }
+.throughput-statusbar:is([data-acct="f2"], [data-acct="f3"], [data-acct="min"]) .account-chip { padding: 0 4px; gap: 3px; }
+.throughput-statusbar:is([data-acct="f3"], [data-acct="min"]) .account-chip-pct-word { display: none; }
+.throughput-statusbar:is([data-acct="3"], [data-acct="4"], [data-acct="5"], [data-acct="f2"], [data-acct="f3"], [data-acct="min"]) .account-chip-fable[data-level="normal"] { display: none; }
+.throughput-statusbar[data-acct="min"] :is(.account-chip-default, .account-chip-next) { display: none; }
+/* 453: the accounts' box is the bar's CENTRE segment (statusbar-fit.ts): the step it shows plus the room no other
+   segment uses (r3), the chips centred in it. Until
+   the first fit it is `display: contents`; while the fit measures each segment's forms (`data-seg-measure`) it is as
+   wide as its content. */
+.throughput-statusbar .statusbar-accounts { display: contents; }
+.throughput-statusbar .statusbar-accounts[data-acct-w] { display: flex; align-items: center; justify-content: center; gap: var(--hw-status-gap); flex: 0 0 var(--acct-w); min-width: 0; }
+.throughput-statusbar[data-seg-measure] .statusbar-accounts { display: flex; align-items: center; gap: var(--hw-status-gap); flex: none; width: max-content; }
+/* 444 (founder: "ar… 100%", the Codex chip cut mid-number, a third account out of sight): f1, two or more accounts fold
+   into ONE chip (AccountsFold.tsx) naming the most urgent, before any name gets too short to read. No account chip is
+   ever half visible. */
+.accounts-fold-slot { display: none; }
+.throughput-statusbar[data-has-accounts-fold]:is([data-acct="f1"], [data-acct="f2"], [data-acct="f3"], [data-acct="min"]) .account-chips { display: none; }
+.throughput-statusbar:is([data-acct="f1"], [data-acct="f2"], [data-acct="f3"], [data-acct="min"]) .accounts-fold-slot { display: inline-flex; }
+.accounts-fold-word, .accounts-fold-more { color: rgb(var(--fg-muted)); }
+.accounts-fold-more { display: none; }
+.throughput-statusbar .account-chip.accounts-fold .accounts-fold-name { max-width: 7em; }
+/* f2: "[mark] alexis… 2% +3" — "Accounts · N" gives way first (the count after the urgent account; the words in the
+   hover and the popover), the name narrows. */
+.throughput-statusbar:is([data-acct="f2"], [data-acct="f3"], [data-acct="min"]) .accounts-fold-word { display: none; }
+.throughput-statusbar:is([data-acct="f2"], [data-acct="f3"]) .accounts-fold-more { display: inline; }
+.throughput-statusbar:is([data-acct="f2"], [data-acct="f3"]) .account-chip.accounts-fold .accounts-fold-name { max-width: 4.5em; }
+/* min (ruling 3): the name's first 6 characters + "…" (`data-short`), set, never cut further; the whole name stays the
+   element's text, its hover and the popover. */
+.throughput-statusbar[data-acct="min"] .account-chip .account-chip-name[data-short] { max-width: none; min-width: 0; }
+.throughput-statusbar[data-acct="min"] .account-chip .account-chip-name[data-short] > .account-chip-name-full { display: none; }
+.throughput-statusbar[data-acct="min"] .account-chip .account-chip-name[data-short]::before { content: attr(data-short); }
+
+/* 444: the fold chip's popover, one row per account: mark · name (whole identity under it) · % left · reset · agents. */
+.accounts-fold-panel { width: 420px; }
+.accounts-fold-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.accounts-fold-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto auto; grid-template-areas: "mark who pct reset" ". agents agents agents"; gap: 2px 8px; align-items: baseline; }
+.accounts-fold-row > .account-chip-mark { grid-area: mark; align-self: center; }
+.accounts-fold-who { grid-area: who; display: flex; flex-direction: column; min-width: 0; }
+.accounts-fold-who b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accounts-fold-full { color: rgb(var(--fg-muted)); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accounts-fold-row[data-fable] { grid-template-areas: "mark who pct reset" ". agents agents fable"; }
+.accounts-fold-fable { grid-area: fable; justify-self: end; }
+.accounts-fold-pct { grid-area: pct; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.accounts-fold-reset { grid-area: reset; color: rgb(var(--fg-muted)); white-space: nowrap; }
+.accounts-fold-agents { grid-area: agents; color: rgb(var(--fg-muted)); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accounts-fold-row[data-capacity="watch"] .accounts-fold-pct { color: rgb(var(--warn)); }
+.accounts-fold-row:is([data-capacity="tight"], [data-capacity="wall"]) .accounts-fold-pct { color: rgb(var(--alert)); font-weight: 600; }
+.accounts-fold-row[data-stale] .accounts-fold-pct { color: rgb(var(--fg-muted)); font-style: italic; }
+
+/* The account panel: the status-bar popover and the Settings row body. */
+.account-panel { position: fixed; z-index: 1000; width: 380px; padding: 12px 14px; border: 1px solid rgb(var(--border-strong)); border-radius: 10px; background: rgb(var(--bg-panel)); color: rgb(var(--fg)); box-shadow: 0 8px 30px #0005; font-size: 12px; line-height: 1.45; }
+.account-panel:focus { outline: none; }
+.account-panel-head { display: flex; align-items: center; gap: 8px; }
+.account-panel-email { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.account-panel-level { padding: 1px 6px; border-radius: 8px; border: 1px solid currentColor; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--ok)); }
+.account-panel-level[data-capacity="watch"] { color: rgb(var(--warn)); }
+.account-panel-level[data-capacity="tight"], .account-panel-level[data-capacity="wall"] { color: rgb(var(--alert)); }
+.account-panel-close { margin-left: auto; border: 0; background: transparent; color: rgb(var(--fg-muted)); cursor: pointer; font: inherit; }
+.account-panel-sub { margin: 0 0 8px; color: rgb(var(--fg-muted)); }
+.account-gauge { display: grid; grid-template-columns: 52px 1fr auto; gap: 8px; align-items: center; margin: 4px 0; }
+.account-gauge-bar { height: 6px; border-radius: 3px; background: rgb(var(--border-strong)); overflow: hidden; }
+.account-gauge-fill { display: block; height: 100%; background: rgb(var(--ok)); }
+.account-gauge[data-capacity="watch"] .account-gauge-fill { background: rgb(var(--warn)); }
+.account-gauge[data-capacity="tight"] .account-gauge-fill, .account-gauge[data-capacity="wall"] .account-gauge-fill { background: rgb(var(--alert)); }
+.account-gauge-text { color: rgb(var(--fg-muted)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.account-panel-kv { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 4px; color: rgb(var(--fg-muted)); }
+.account-panel-kv b { color: rgb(var(--fg)); font-weight: 600; }
+.account-panel-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.account-panel-actions button { padding: 4px 9px; border-radius: 5px; border: 1px solid rgb(var(--border-strong)); background: rgb(var(--bg-elev)); color: rgb(var(--fg)); font: inherit; font-size: 12px; cursor: pointer; }
+.account-panel-actions button:disabled { opacity: .5; cursor: default; }
+.account-panel-actions .account-panel-quiet { color: rgb(var(--fg-muted)); }
+.account-panel-actions .account-panel-target { border-color: rgb(var(--accent)); color: rgb(var(--accent)); }
+.account-panel-note { margin: 8px 0 0; color: rgb(var(--fg-muted)); }
+.account-panel-body[data-compact] .account-gauge { grid-template-columns: 52px 160px auto; }
+
+/* The fleet chip: agents working / waiting on you, tokens/min sparkline on hover. Replaces the provider token arrows. */
+.fleet-chip { display: inline-flex; align-items: center; gap: var(--hw-status-gap, 8px); height: 22px; padding: 0 8px; border: 1px solid rgb(var(--border)); border-radius: 6px; background: rgb(var(--bg)); color: rgb(var(--fg-muted)); font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fleet-chip b { color: rgb(var(--fg)); font-weight: 600; }
+/* 485 A v2: the chip's glyphs (FleetChip) at the counter rows' ink sizes (home-icons.css), in the chip's ink, each centred on
+   its count. N4 (359, founder: "this is misaligned"): each glyph and its count are one item laid out as a tally is
+   (StatusBar.tsx AgentTally): the 12 px box centred on the count, `--space-1` to it, the bar's one gap (`--hw-status-gap`)
+   to the next item. As inline text (a space after the glyph, 10 px between items) the chip's gaps were 5–6 and 12–12.5 px
+   of ink where the counters beside it had 6–7 and 10–12. */
+.fleet-chip-item { display: inline-flex; align-items: center; gap: var(--space-1); }
+.fleet-chip .hi { scale: var(--hi-optical, 1); }
+.fleet-chip .hi[data-tone] { color: inherit; }
+/* 485 A v3 (founder on card a0c9122d: "padding seems inconsistent"): the chip starts with a drawn ▶ whose box has ~3 px of
+   air beside its ink, so its ink stood 11.9 px from the left edge and 9.9 px from the right (ink at 4x). 2 px less on the
+   left. */
+.fleet-chip { padding-left: 6px; }
+/* 416: short of room, the monitoring word gives way with the tally words (step 1, statusbar-fit.ts); its glyph, number and hover stay. */
+.throughput-statusbar[data-squeeze]:not([data-squeeze="1"]) .fleet-chip-word { display: none; }
+.fleet-chip-spark { width: 40px; height: 10px; overflow: visible; }
+.fleet-chip-spark polyline { fill: none; stroke: rgb(var(--accent)); stroke-width: 1.2; }
+
+/* Codex usage (lane 191): the same chip; a stale or unknown reading is muted, never coloured as if current. */
+.account-chip[data-stale] .account-chip-fill, .account-gauge[data-stale] .account-gauge-fill { background: rgb(var(--fg-muted) / .55); }
+.account-chip[data-stale] .account-chip-left { color: rgb(var(--fg-muted)); font-weight: 400; font-style: italic; }
+.account-chip[data-stale] { border-style: dashed; }
+.account-panel-level[data-stale] { color: rgb(var(--fg-muted)); }
+.account-panel-note code { font-size: 11px; }

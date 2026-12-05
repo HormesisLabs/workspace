@@ -1,0 +1,30 @@
+import { afterEach, expect, it, vi } from 'vitest'
+const rig = vi.hoisted(() => ({ data: (_s: string) => {}, send: [vi.fn(), vi.fn(), vi.fn()], journal: vi.fn() }))
+vi.mock('electron', () => ({ BrowserWindow: { getAllWindows: () => rig.send.map((send, i) => ({ webContents: { id: i + 1, send } })) } }))
+vi.mock('node-pty', () => ({ spawn: () => ({ pid: 4242, write: vi.fn(), onData: (fn: (s: string) => void) => { rig.data = fn }, onExit: vi.fn(), resize: vi.fn(), kill: vi.fn() }) }))
+vi.mock('./login-env', () => ({ getCachedLoginEnv: () => ({ PATH: '/usr/bin:/bin' }) }))
+vi.mock('./logger', () => ({ getLogger: () => ({ info() {}, warn() {}, error() {}, debug() {} }) }))
+vi.mock('./toast', () => ({ pushToast() {} }))
+vi.mock('./scrollback-journal', () => ({ appendScrollback: rig.journal, readScrollback: async () => ({ data: '' }) }))
+vi.mock('./terminal-theme', () => ({ getColorScheme: () => 'dark', colorfgbgFor: () => '15;0' }))
+import { ptyManager } from './pty-manager'
+let id: string
+ afterEach(() => { if (id) ptyManager.kill(id); vi.useRealTimers() })
+it('routes coalesced output to hosting windows and keeps the journal when no window hosts it', () => {
+  vi.useFakeTimers()
+  id = ptyManager.create({ cwd: process.cwd(), kind: 'shell', shell: '/bin/bash', fastShell: true, journalKey: 'rig-pane' })
+  ptyManager.setSessionVisible(id, true, 1)
+  ptyManager.setSessionVisible(id, false, 2) // retained hidden xterm still needs bytes
+  rig.data('first')
+  ptyManager.flushAllOutput()
+  expect(rig.send[0]).toHaveBeenCalledWith('terminal:output', { id, data: 'first', offset: 5 })
+  expect(rig.send[1]).toHaveBeenCalledWith('terminal:output', { id, data: 'first', offset: 5 })
+  expect(rig.send[2]).not.toHaveBeenCalled()
+  ptyManager.forgetOutputWindow(1)
+  ptyManager.forgetOutputWindow(2)
+  rig.send.forEach(s => s.mockClear())
+  rig.data('second')
+  ptyManager.flushAllOutput()
+  expect(rig.send.every(s => s.mock.calls.length === 0)).toBe(true)
+  expect(rig.journal).toHaveBeenCalledWith('rig-pane', 'second')
+})

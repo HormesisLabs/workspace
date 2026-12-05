@@ -1,0 +1,66 @@
+/* hr-containers (founder.149): one container primitive + selected / related / dimmed. GUIDELINES §3.1, §3.2, §8.6. */
+
+/* One shape: level styling only (radius is set on the rect; strokes are screen-constant). */
+/* 272 (mock .pbox): a 1 px hairline at .14, the same weight as a group's edge; 1.5 px at .2 out-drew the cards. */
+.home-arrange .home-container-boundary[data-level='project'] { stroke: rgb(var(--fg) / .14); stroke-width: 1; }
+.home-arrange .home-container-boundary[data-level='group'] { stroke: rgb(var(--fg) / .14); }
+/* 317 (281 mock + MAP-TARGET: "containers whisper"): a group at rest is a ground, not a box: no outline, the mock's fg/.028 fill.
+   Selected, drop target, focus and a collapsed group keep their edges (their own rules). */
+.home-arrange .home-container-boundary[data-level='group']:not([data-multiselected='true'], [data-drop-target], [data-collapsed='true'], :focus-visible) { stroke: none; fill: rgb(var(--fg) / .028); }
+
+/* §3.1: a project's boundary is drawn in the PROJECT'S OWN colour at .45. `--project-rgb` is set on
+   the rect only when the project has a colour of its own; a project with none keeps the neutral above,
+   because 31 uncoloured projects all painted the palette's first hue would imply an identity nobody
+   chose. (On the founder's captured layout none of his 31 projects has a colour set, so this is
+   correct-and-invisible there until he colours one — see CARD-map-polish-p4.) */
+.home-arrange .home-container-boundary[data-level='project'][data-project-colour] { stroke: rgb(var(--project-rgb) / .45); }
+
+/* The project's surface tint (§3.1: fill --fg/.018). It is authored in index.css on .home-map-region,
+   where `.home-arrange .home-container-boundary { fill: none }` in home-layout.css out-specifies it —
+   so every project has been drawn with no surface at all. Restored here at a specificity that wins,
+   on the class the project boundary actually carries. */
+.home-arrange .home-map-region.home-container-boundary[data-level='project'] { fill: rgb(var(--fg) / .018); }
+
+/* 272 (mock .p-roll): a project's roll-up counts read --fg-faint beside its --fg title; needs-you/failed keep their colour. */
+.home-arrange .home-map-project-header[data-container-header] .home-map-tally { color: rgb(var(--fg-faint)); }
+
+/* The header is the container's first row, not a strip inside it: no band, no underline, no inner outline. */
+.home-arrange :is(.home-map-project-header, .home-map-group-header)[data-container-header],
+.home-arrange :is(.home-map-project-header, .home-map-group-header)[data-container-header]:hover { background: none; border-bottom: 0; box-shadow: none; }
+.home-arrange .home-map-group-header[data-container-header]:hover .home-map-group-name,
+.home-arrange .home-map-project-header[data-container-header]:hover .project-identity-name { color: rgb(var(--fg)); }
+.home-arrange .home-map-group-header .home-collapsed-group:is([data-selected='true'], [data-related='true']) { outline: none; box-shadow: none; }
+
+/* Slot N: the grip is always last; the related count sits just before it. */
+.home-arrange [data-container-header] > .home-header-grip { order: 99; margin-left: auto; }
+.home-arrange [data-container-header] > .home-related-count { order: 98; }
+.home-arrange .home-related-count { display: inline-flex; align-items: center; gap: 2px; flex: none; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(var(--fg-muted)); }
+.home-arrange .home-related-count svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+/* 1. Selected: check mark on the ring's top-left corner (the ring and fill are in home-compress.css). */
+.home-arrange .home-selection-mark rect { fill: rgb(var(--selection)); stroke: none; }
+.home-arrange .home-selection-mark path { fill: none; stroke: rgb(var(--bg)); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 2. Related: dotted neutral outline on containers that are themselves related; relation icon tile + tooltip on every related object. */
+.home-arrange .home-related-marks { pointer-events: none; }
+.home-arrange .home-related-outline { fill: none; stroke: rgb(var(--fg) / .7); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.home-arrange .home-relation-icon { pointer-events: all; cursor: help; }
+/* A soft backing disc, not a tile: the glyph reads on any card or chip without outgrowing it (§11a addendum). */
+.home-arrange .home-relation-icon circle { fill: rgb(var(--bg-panel) / .85); stroke: none; }
+.home-arrange .home-relation-icon path { fill: none; stroke: rgb(var(--fg)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Link state (no "?"): shown on hover or when an end of the link is selected. */
+.home-arrange .home-link-state { opacity: 0; transition: opacity 120ms ease-out; }
+.home-arrange .home-link-state circle { fill: rgb(var(--bg-panel)); stroke-width: 1.5; }
+.home-arrange .home-link-state path { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.home-arrange .home-link-state[data-link-state='unconfirmed'] :is(circle, path) { stroke: rgb(var(--fg-muted)); }
+/* The neutral attention mark's dots are filled, not stroked: three 1 px rings read as a smudge. */
+.home-arrange .home-link-state[data-link-state='unconfirmed'] .home-link-state-dots circle { fill: rgb(var(--fg-muted)); stroke: none; }
+.home-arrange .home-link-state[data-link-state='failed'] :is(circle, path) { stroke: rgb(var(--err)); }
+.home-arrange .home-link-state[data-link-state='pending'] :is(circle, path) { stroke: rgb(var(--fg-muted)); }
+.home-arrange .home-link-state[data-link-state='delivered'] :is(circle, path) { stroke: rgb(var(--ok)); }
+.home-arrange :is(.home-relationship:is(:hover, :focus-visible), .home-relationship:has([data-selected='true'])) .home-link-state { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .home-arrange .home-link-state { transition: none; } }
+
+/* Slot 1 sits at the same x in every group: Leads' empty slot matches the chevron's -4 px inset. */
+.home-arrange .home-map-group-header[data-container-header] > .home-header-slot { margin-left: -4px; }

@@ -1,0 +1,192 @@
+# electron-builder packaging manifest.
+#
+# Per-platform output goes to dist-pack/. Code-signing for macOS expects:
+#   - CSC_LINK (or CSC_NAME): path to Developer ID Application .p12 (or its keychain identity)
+#   - CSC_KEY_PASSWORD: passphrase for the .p12
+#   - notarization: electron-builder uses APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD
+#     + APPLE_TEAM_ID, or an API key, or APPLE_KEYCHAIN_PROFILE; with NONE of
+#     them it only warns and ships un-notarized. Public builds therefore go
+#     through `npm run dist:public` (scripts/public-build.mjs), which requires a
+#     notarytool keychain profile and also notarizes + staples the DMG.
+# Without these set, the build succeeds but the .app is unsigned —
+# Gatekeeper will block it on every other Mac.
+
+appId: com.hormesislabs.workspace
+productName: Hormesis Workspace
+copyright: Copyright © 2026 Hormesis Labs
+
+# Native modules are handled explicitly (see the `rebuild:native` npm script),
+# NOT by electron-builder's automatic @electron/rebuild. node-pty is N-API
+# (node-addon-api) so its shipped prebuilds load directly under Electron —
+# rebuilding it from source fails on Windows (its binding.gyp forces
+# SpectreMitigation, and winpty's gyp shells out to a bare `GetCommitHash.bat`
+# that breaks when NoDefaultCurrentDirectoryInExePath is set). better-sqlite3
+# is NOT N-API, so `rebuild:native` rebuilds only that module for the Electron ABI.
+npmRebuild: false
+
+directories:
+  output: dist-pack
+  buildResources: resources
+
+# Files that get bundled into the .app's app.asar. dist/ is electron-vite's
+# output; dist/mcp-server/ is the self-contained MCP server bundle
+# via `npm run build:mcp`). resources/ holds the app icon set.
+files:
+  - dist/**/*
+  # `tsc --build` (npm run typecheck, run by every build gate) also emits into dist/: compiled tests and
+  # their fixtures (dist/src/**), build info and the vite config. The app loads only dist/{main,preload,
+  # renderer,mcp-server}; none of the rest may ship.
+  - "!dist/src/**"
+  - "!dist/*.tsbuildinfo"
+  - "!dist/electron.vite.config.*"
+  # Source maps carry the original TS in `sourcesContent`; none may ship (build-mcp.mjs no longer writes one).
+  - "!dist/**/*.map"
+  - resources/icon.*
+  - resources/skill/**/*
+  - resources/agent-handbook/**/*
+  - LICENSE
+  - NOTICE
+  - THIRD_PARTY_LICENSES.txt
+  - package.json
+  - node_modules/**/*
+  # A stale electron-rebuild output (bin/darwin-arm64-130/node-pty.node) that
+  # node-pty never loads (it loads build/Release, then prebuilds/). Left in, an
+  # x64 app ships an arm64 binary and the public build's arch check refuses it.
+  - "!node_modules/node-pty/bin/**"
+  - "!node_modules/@koromix/**"
+  # SQLite loads the per-arch rebuilt binding; cached prebuilds and test outputs are stale.
+  - "!node_modules/better-sqlite3/bin/**"
+  - "!node_modules/better-sqlite3/build/Release/!(better_sqlite3.node)"
+
+# better-sqlite3 + node-pty contain native binaries that must NOT go inside
+# app.asar — extract them to app.asar.unpacked/ so the dynamic loader can
+# find the .node bindings at runtime.
+asarUnpack:
+  - "**/*.node"
+  - "node_modules/better-sqlite3/**"
+  - "node_modules/node-pty/**"
+  # MCP server has to be readable by plain `node` (we register it in
+  # ~/.claude.json so any `claude` CLI session can spawn it). Plain Node
+  # can't read into an asar archive, so unpack the bundle to disk.
+  - "dist/mcp-server/**"
+
+# 529: the Workspace link's forced command (hormesis-link.mjs, and its .cmd wrapper on Windows) is run by sshd with
+# the app's own Electron as Node, so it sits OUTSIDE app.asar at a fixed path: Contents/Resources/link (macOS),
+# resources\link (Windows). The .cmd finds the app's exe two folders up.
+extraResources:
+  - from: resources/link
+    to: link
+    filter:
+      - hormesis-link.mjs
+      - hormesis-link.cmd
+
+mac:
+  category: public.app-category.developer-tools
+  # NOT merged with the top-level `files` the way it looks: electron-builder's getConfig turns the
+  # top-level list into a file-set object (its own matcher), so this list is the default matcher on
+  # its own, and a list of only exclusions makes electron-builder prepend "**/*" (the whole project:
+  # release224 shipped src/, docs/, scripts/, configs). Hence the full positive list below.
+  # node-pty loads build/Release (patched, rebuilt per arch by
+  # dist:public / rebuild:native); its prebuilds/ are the UNPATCHED addon (ptmx leak) for every
+  # platform, a silent fallback if build/Release fails to load, and the other arch's are dead
+  # weight. Mac only: Windows packages load node-pty's win32 prebuilds (nothing is compiled there).
+  files:
+    - "!node_modules/node-pty/prebuilds/**"
+    - "!node_modules/koffi/**"
+    # A platform `files` list that only EXCLUDES makes electron-builder fall back to packing the whole
+    # project ("**/*"): measured on 224, the mac app carried src/, tests/, docs/ and every config. So the
+    # positive list is repeated here; keep it identical to the top-level `files` (public-release.test.mjs).
+    - dist/**/*
+    - "!dist/src/**"
+    - "!dist/*.tsbuildinfo"
+    - "!dist/electron.vite.config.*"
+    - "!dist/**/*.map"
+    - resources/icon.*
+    - resources/skill/**/*
+    - resources/agent-handbook/**/*
+    - LICENSE
+    - NOTICE
+    - THIRD_PARTY_LICENSES.txt
+    - package.json
+    - node_modules/**/*
+    - "!node_modules/node-pty/bin/**"
+    - "!node_modules/@koromix/**"
+    - "!node_modules/better-sqlite3/bin/**"
+    - "!node_modules/better-sqlite3/build/Release/!(better_sqlite3.node)"
+  icon: resources/icon.icns
+  # No arch lists here: the CLI arch flags decide (--arm64 / --x64), because
+  # a config arch list beats the flags and config arrays can only be unioned,
+  # never replaced, from the CLI. ZIP is what electron-updater installs from on
+  # macOS; the DMG is what people download.
+  target:
+    - dmg
+    - zip
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: resources/entitlements.mac.plist
+  entitlementsInherit: resources/entitlements.mac.plist
+  notarize: true
+  # Chromium's and Electron's licence notices ship with the binary (P1, public 1.0.6). electron-builder packs Electron.app
+  # only; both files sit beside it in the Electron dist, so they go to Contents/Resources. electron-builder ADDS this list
+  # to the top-level extraResources (link stays): scripts/electron-notices.test.mjs.
+  extraResources:
+    - from: node_modules/electron/dist/LICENSES.chromium.html
+      to: LICENSES.chromium.html
+    - from: node_modules/electron/dist/LICENSE
+      to: LICENSE.electron.txt
+
+dmg:
+  title: ${productName} ${version}
+  icon: resources/icon.icns
+  contents:
+    - x: 130
+      y: 220
+    - x: 410
+      y: 220
+      type: link
+      path: /Applications
+
+linux:
+  category: Development
+  target:
+    - AppImage
+    - deb
+  icon: resources/icon.png
+
+win:
+  # 549 (#132): Windows loads node-pty's win32 prebuilds (nothing is compiled there), so they stay; the macOS ones
+  # are dead weight. Same rule as mac.files: a platform list replaces the top-level one, so the positive list is
+  # repeated (keep it identical to the top-level `files`; public-release.test.mjs).
+  files:
+    - "!node_modules/node-pty/prebuilds/darwin-*/**"
+    - dist/**/*
+    - "!dist/src/**"
+    - "!dist/*.tsbuildinfo"
+    - "!dist/electron.vite.config.*"
+    - "!dist/**/*.map"
+    - resources/icon.*
+    - resources/skill/**/*
+    - resources/agent-handbook/**/*
+    - LICENSE
+    - NOTICE
+    - THIRD_PARTY_LICENSES.txt
+    - package.json
+    - node_modules/**/*
+    - "!node_modules/node-pty/bin/**"
+    - "!node_modules/@koromix/**"
+    - "!node_modules/better-sqlite3/bin/**"
+    - "!node_modules/better-sqlite3/build/Release/!(better_sqlite3.node)"
+  target:
+    - nsis
+  icon: resources/icon.png
+  extraResources:
+    - from: node_modules/@koromix/koffi-win32-x64/win32_x64
+      to: koffi/win32_x64
+      filter:
+        - koffi.node
+
+# Auto-update feed: NOT configured here. `npm run dist:public` injects a
+# generic HTTPS provider from HORMESIS_UPDATE_URL (required). GitHub requires
+# explicit HORMESIS_UPDATE_PROVIDER=github. Only public builds carry
+# app-update.yml and write latest-mac.yml. Founder builds (-founder.N) carry
+# no feed and update manually (src/main/services/update-notifier.ts).

@@ -1,0 +1,39 @@
+/* Card popover (152 §7): anchored panel with an arrow; floating panel when pinned. */
+.card-popover { z-index: 60; display: flex; flex-direction: column; min-height: 0; background: rgb(var(--bg-panel)); color: rgb(var(--fg)); border: 1px solid rgb(var(--border-strong)); border-radius: 12px; box-shadow: 0 12px 36px rgb(0 0 0 / .32); outline: none; }
+.card-popover[data-pinned] { box-shadow: 0 16px 48px rgb(0 0 0 / .4); resize: both; overflow: hidden; }
+.card-popover-arrow { position: absolute; width: 12px; height: 12px; background: rgb(var(--bg-panel)); border: 1px solid rgb(var(--border-strong)); transform: rotate(45deg); }
+.card-popover[data-side='right'] .card-popover-arrow { left: -7px; margin-top: -6px; border-right: 0; border-top: 0; }
+.card-popover[data-side='left'] .card-popover-arrow { right: -7px; margin-top: -6px; border-left: 0; border-bottom: 0; }
+.card-popover[data-side='below'] .card-popover-arrow { top: -7px; margin-left: -6px; border-right: 0; border-bottom: 0; }
+.card-popover[data-side='above'] .card-popover-arrow { bottom: -7px; margin-left: -6px; border-left: 0; border-top: 0; }
+.card-popover-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 12px; border-bottom: 1px solid rgb(var(--border)); flex: none; }
+.card-popover-head[data-draggable] { cursor: grab; }
+.card-popover-head[data-draggable]:active { cursor: grabbing; }
+.card-popover-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.card-popover-title h2 { margin: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-popover-title p { margin: 0; font-size: 11px; color: rgb(var(--fg-muted)); }
+.card-popover-pin { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; font-size: 11px; border: 1px solid rgb(var(--border-strong)); color: rgb(var(--fg)); background: rgb(var(--bg-elev)); }
+.card-popover-pin[aria-pressed='true'] { border-color: rgb(var(--accent)); color: rgb(var(--accent)); }
+.card-popover-close { width: 24px; height: 24px; border-radius: 6px; font-size: 16px; line-height: 1; color: rgb(var(--fg-muted)); }
+.card-popover-close:hover, .card-popover-pin:hover { background: rgb(var(--bg-elev)); color: rgb(var(--fg)); }
+.card-popover-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+/* Resizable (152 §7 addendum): four edges + four corners; the south-east corner shows the grip. */
+.card-popover, .hw-pop { position: relative; }
+.card-popover[data-pinned] { resize: none; }
+/* r4 (Priya on r3): the handles sit INSIDE the panel's padding box — a pinned popover and the judge deck clip their
+   overflow, so a handle hanging 4 px outside was unreachable. 6 px edge strips, 12 px corners, above the content. */
+.card-popover-resize { position: absolute; z-index: 3; }
+.card-popover-resize[data-edge='n'] { top: 0; left: 12px; right: 12px; height: 6px; }
+.card-popover-resize[data-edge='s'] { bottom: 0; left: 12px; right: 12px; height: 6px; }
+.card-popover-resize[data-edge='e'] { right: 0; top: 12px; bottom: 12px; width: 6px; }
+.card-popover-resize[data-edge='w'] { left: 0; top: 12px; bottom: 12px; width: 6px; }
+.card-popover-resize[data-edge='ne'] { top: 0; right: 0; width: 12px; height: 12px; }
+.card-popover-resize[data-edge='nw'] { top: 0; left: 0; width: 12px; height: 12px; }
+.card-popover-resize[data-edge='sw'] { bottom: 0; left: 0; width: 12px; height: 12px; }
+.card-popover-resize[data-edge='se'] { bottom: 0; right: 0; width: 16px; height: 16px; border-bottom-right-radius: 11px; }
+.card-popover-grip::before { content: ''; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; border-right: 2px solid rgb(var(--fg-faint)); border-bottom: 2px solid rgb(var(--fg-faint)); border-bottom-right-radius: 2px; }
+.card-popover:hover .card-popover-grip::before, .hw-pop:hover .card-popover-grip::before { border-color: rgb(var(--fg-muted)); }
+/* A resized panel keeps its box; the content reflows inside it. */
+.card-popover[data-resized], .hw-pop[data-resized] { max-height: none; }
+.card-popover[data-resized] .card-popover-body, .hw-pop[data-resized] > * { min-height: 0; }

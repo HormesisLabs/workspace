@@ -1,0 +1,204 @@
+/* founder.137 — the Tasks section inside a host card (mock.html §b, c, f, g).
+   Tokens only, no inline styles. Every rule here is content INSIDE a card whose size `card-class.ts` already fixed:
+   nothing in this file sets a height on a card, a group or a project, so a task can never move a rect. */
+
+/* The delimited sheet: a divider, a recessed ground, and the card's own bottom radius. */
+.home-tasks {
+  border-top: 1px solid rgb(var(--border-strong));
+  background: rgb(var(--bg) / .5);
+  border-radius: 0 0 9px 9px;
+  padding: 6px 8px;
+  margin: 0;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+[data-theme='light'] .home-tasks { background: rgb(var(--bg) / .7); }
+/* Collapsed to its count: the header is the whole section, so it keeps no bottom padding. */
+.home-tasks[data-mode='count'] { display: flex; flex-direction: column; }
+
+/* Label, task glyph and remainder share the sheet's 8px horizontal inset. */
+.home-tasks-head { display: flex; align-items: center; gap: 6px; height: var(--task-head, 28px); flex: none; padding: 0; min-width: 0; }
+/* The label tier is Sara J.'s `.home-map-label` (views/home/type.css) — one uppercase family for the whole map, so
+   this header, a group label and any future eyebrow cannot drift apart. Only the layout is ours. */
+.home-tasks-head .home-map-label { flex: none; }
+.home-tasks-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; font-size: 10px; line-height: 15px;
+  color: rgb(var(--fg-muted)); background: rgb(var(--fg) / .06); border-radius: 4px; padding: 0 4px; flex: none;
+}
+/* 213 B: today's closed rows, named beside the open count and never folded into it. */
+.home-tasks-done { flex: none; font-size: 10.5px; color: rgb(var(--fg-faint)); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* 213 E: the header opens the list in Work — it reads as a control on hover and focus, not as a label. */
+.home-tasks-head[data-opens-work] { cursor: pointer; border-radius: 4px; }
+.home-tasks-head[data-opens-work]:hover .home-map-label, .home-tasks-head[data-opens-work]:hover .home-tasks-count { color: rgb(var(--fg)); }
+.home-tasks-head[data-opens-work]:focus-visible, .home-tasks-chip[data-opens-work]:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+.home-tasks-chip[data-opens-work] { cursor: pointer; }
+/* The collapsed summary — `◆1 · Waiting on 3` and up to three monograms. */
+.home-tasks-sum {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 7px;
+  font-size: 10.5px; color: rgb(var(--fg-muted)); white-space: nowrap; min-width: 0;
+}
+.home-tasks-needs { display: inline-flex; align-items: center; gap: 3px; color: rgb(var(--warn)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.home-tasks-needs .home-task-glyph { width: 10px; height: 10px; }
+.home-tasks-sum .home-task-avs .home-task-av { box-shadow: 0 0 0 1.5px rgb(var(--bg-panel)); }
+
+.home-tasks-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+
+/* A ROW, not a tile: no border, no shadow, no surface. That is what separates a task from an agent, with the glyph. */
+.home-task-row {
+  position: relative; display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 28px;
+  align-items: center; gap: 8px; height: var(--task-row, 26px); padding: 0; border-radius: 6px;
+  font-size: 11.5px; cursor: pointer; user-select: none;
+}
+/* Narrow host (a worker-width card): the age moves into the hover card and one monogram shows. */
+.home-tasks[data-narrow] .home-task-row { grid-template-columns: 12px minmax(0, 1fr) auto; }
+.home-task-row:hover { background: rgb(var(--fg) / .05); }
+.home-task-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px rgb(var(--fg) / .55); }
+/* Selected: a fill, an inset ring and a bar on the left edge — and a 600 title. Three signals, not colour alone. */
+.home-task-row[aria-pressed='true'] { background: rgb(var(--accent) / .15); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .75); }
+.home-task-row[aria-pressed='true']::before {
+  content: ''; position: absolute; left: -5px; top: 5px; bottom: 5px; width: 2.5px; border-radius: 2px; background: rgb(var(--accent));
+}
+.home-task-row[aria-pressed='true'] .home-task-text { font-weight: 600; }
+
+.home-task-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.home-task-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-task-row[data-state='done'] .home-task-text { color: rgb(var(--fg-muted)); }
+.home-task-age {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; line-height: 1;
+  color: rgb(var(--fg-faint)); text-align: right; font-variant-numeric: tabular-nums;
+}
+/* Unassigned card only: why it has no host, in the monogram's slot. */
+.home-task-reason { font-size: 10px; font-style: italic; color: rgb(var(--fg-faint)); white-space: nowrap; }
+
+/* The task glyph: a rounded SQUARE at every state, where an agent's glyph is a disc, half-disc or diamond. */
+.home-task-glyph { width: 12px; height: 12px; flex: none; }
+.home-task-s-accent { stroke: rgb(var(--home-working)); }
+.home-task-f-accent { fill: rgb(var(--home-working)); }
+.home-task-s-fg { stroke: rgb(var(--fg) / .85); }
+.home-task-f-fg { fill: rgb(var(--fg) / .85); }
+.home-task-f-warn { fill: rgb(var(--warn)); }
+.home-task-s-faint { stroke: rgb(var(--fg-faint)); }
+.home-task-f-faint { fill: rgb(var(--fg-faint)); }
+.home-task-f-ok { fill: rgb(var(--ok)); }
+.home-task-s-bg { stroke: rgb(var(--bg-panel)); }
+.home-task-f-bg { fill: rgb(var(--bg-panel)); }
+
+/* Assignee monograms — the row's "who", where an agent card carries a provider badge. */
+.home-task-av {
+  display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%;
+  background: rgb(var(--bg-section)); color: rgb(var(--fg-muted));
+  font-size: 8px; font-weight: 700; letter-spacing: .02em; box-shadow: 0 0 0 1.5px rgb(var(--bg-panel)); flex: none;
+}
+.home-task-av-empty { background: transparent; box-shadow: none; border: 1px dashed rgb(var(--fg-faint) / .8); }
+.home-task-avs { display: inline-flex; align-items: center; }
+.home-task-avs .home-task-av + .home-task-av { margin-left: -3px; }
+.home-task-av-more { font-size: 8px; color: rgb(var(--fg-faint)); }
+
+/* A run row's stage meter. */
+.home-task-meter { display: inline-flex; gap: 1.5px; flex: none; }
+.home-task-meter i { width: 4px; height: 6px; border-radius: 1px; background: rgb(var(--fg) / .12); }
+.home-task-meter i[data-s='done'] { background: rgb(var(--ok)); }
+.home-task-meter i[data-s='working'] { background: rgb(var(--home-working)); }
+.home-task-meter i[data-s='needs-you'] { background: rgb(var(--warn)); }
+.home-task-meter i[data-s='review'] { background: linear-gradient(90deg, rgb(var(--fg)) 50%, rgb(var(--fg) / .12) 50%); }
+
+/* The remainder. Never silent: it says how many and, in the tally, what they are. */
+.home-tasks-more {
+  display: flex; align-items: center; gap: 6px; height: var(--task-more, 24px); width: 100%; padding: 0;
+  border-radius: 6px; font-size: 11px; color: rgb(var(--fg-muted)); background: none; border: 0; cursor: pointer;
+}
+.home-tasks-more:hover { background: rgb(var(--fg) / .05); color: rgb(var(--fg)); }
+.home-tasks-more:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px rgb(var(--fg) / .55); }
+.home-tasks-more-sum { margin-left: auto; color: rgb(var(--fg-faint)); font-size: 10.5px; }
+
+/* The host card while a task of its own is selected: `within`, not a second selection (§3.1). */
+.home-tile-content[data-within] .home-map-name { color: rgb(var(--accent)); }
+
+/* The subject row — what a working agent is actually doing (DESIGN-card-sizing, founder 21 Sep). One line, ellipsised
+   at the card's width, with the full text in the tooltip and the aria-label. */
+.home-tile-subject {
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 11px; line-height: 1.35; color: rgb(var(--fg-faint));
+}
+/* A subject taken from a tab title is the weakest evidence we have; it reads one step quieter than a recorded one. */
+/* 272: --fg-faint is already the floor (AA on the sheet), so the step is the italic alone. */
+/* 332 (founder-card-0510.png; Codex #12): upright like every subject (281 mock .r-sub); the faint ink alone says "tab title". */
+.home-tile-subject[data-source='title'] { color: rgb(var(--fg-faint)); }
+
+/* The hover card. Overlay layer, never a foreignObject, never part of any rect (§4, §6).
+   a1c: depth is --elev-overlay, the token every other floating panel on the map already spends (inspector, legend,
+   layout popover, run badge, undo toast, badge list). A hover card leaves the plane; it is not the one RAISED object,
+   and a ninth one-off alpha is precisely what map-polish p1 removed. On cream this also stops it casting neutral black. */
+.home-task-tip {
+  position: absolute; z-index: 20; width: 272px; padding: 10px 12px;
+  border: 1px solid rgb(var(--border-strong)); border-radius: 9px; background: rgb(var(--bg-elev));
+  box-shadow: var(--elev-overlay); font-size: 11px; color: rgb(var(--fg-muted)); pointer-events: none;
+}
+.home-task-tip strong { display: block; font-size: 11.5px; color: rgb(var(--fg)); margin-bottom: 4px; }
+.home-task-tip dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; margin: 0; }
+.home-task-tip dt { color: rgb(var(--fg-faint)); }
+.home-task-tip dd { margin: 0; color: rgb(var(--fg-muted)); overflow: hidden; text-overflow: ellipsis; }
+
+/* Unassigned tasks: one dashed mini-card per project — the only task-derived node left on the map (§3.3). */
+.home-unassigned-card {
+  border: 1px dashed rgb(var(--border-strong)); border-radius: 10px;
+  background: rgb(var(--bg-panel) / .72); padding: 0 5px 6px;
+}
+.home-unassigned-head { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 6px 0 7px; }
+.home-unassigned-head strong { font-size: 11.5px; font-weight: 600; }
+.home-unassigned-head .home-tasks-hint { margin-left: auto; font-size: 10px; color: rgb(var(--fg-faint)); }
+.home-unassigned-card .home-tasks { border-top: 0; background: none; padding-top: 0; }
+
+/* §7: a chevron or fade is motion, and motion is opt-out. */
+@media (prefers-reduced-motion: reduce) {
+  .home-tasks, .home-task-row, .home-tasks-more { transition: none !important; animation: none !important; }
+}
+
+/* The chip: the section's smallest whole form (Lena T., 21 Sep). A Mid card has room for a glyph and a number and not
+   for a header, and a number that is readable beats a header that is clipped. */
+.home-tasks-chip {
+  display: inline-flex; align-items: center; gap: 4px; align-self: flex-start;
+  height: var(--task-chip, 14px); flex: none; padding: 0 4px; margin-top: 0; border-radius: 4px;
+  background: rgb(var(--fg) / .06); color: rgb(var(--fg-muted));
+  font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.home-tasks-chip .home-task-glyph { width: var(--card-icon); height: var(--card-icon); } /* 332: the one row icon box */
+
+.home-tasks-chip { line-height: 1; }
+
+/* 272b · the chip on a lead says what it counts ("▣ 12 tasks"): a bare number on a card is a riddle. */
+.home-tasks-chip .home-tasks-chip-unit { font-weight: 500; color: rgb(var(--fg-muted)); }
+.home-tasks-chip[data-opens-tasks] { cursor: pointer; }
+.home-tasks-chip[data-opens-tasks]:hover { background: rgb(var(--fg) / .1); color: rgb(var(--fg)); }
+.home-tasks-chip[data-opens-tasks]:focus-visible { outline: 1.5px solid rgb(var(--accent)); outline-offset: 1px; }
+
+/* 272b · the Tasks drawer (home/tasks-drawer.tsx): the mock's task row in the drawer's list grammar. A row is a row: square
+   glyph, the title on the first line, then state · who it waits on · age (drawer.css owns the row box and its hover). */
+/* drawer.css lays a row's first line out as a wrapping block/flex: a long title would drop under its glyph. */
+.home-drawer-row > .home-tasks-drawer-row .home-drawer-line { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 7px; }
+.home-tasks-drawer-row .home-task-glyph { flex: none; width: 12px; height: 12px; margin-top: 2px; }
+.home-tasks-drawer-row .home-tasks-drawer-title { flex: 1 1 auto; min-width: 0; font-size: 12px; line-height: 16px; color: rgb(var(--fg)); overflow-wrap: anywhere; }
+.home-tasks-drawer-row .home-drawer-meta { padding-left: 19px; }
+.home-tasks-drawer-row .home-tasks-drawer-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-tasks-drawer-row[data-state='needs-you'] .home-drawer-meta > span:first-child { color: rgb(var(--fg)); font-weight: 600; }
+.home-tasks-drawer-head { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
+.home-tasks-drawer-host { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgb(var(--fg)); }
+.home-tasks-drawer-head[data-first] .home-tasks-drawer-host { font-weight: 750; } /* weight, not accent: accent text on --bg-elev is ~2.4:1 */
+.home-tasks-drawer-needs { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; color: rgb(var(--fg)); }
+.home-tasks-drawer-needs .home-task-glyph { width: 10px; height: 10px; }
+.home-tasks-drawer-work { margin-left: auto; height: 18px; padding: 0 6px; border: 1px solid rgb(var(--border)); border-radius: 4px; font-size: 10.5px; font-weight: 500; color: rgb(var(--fg-muted)); background: none; }
+.home-tasks-drawer-work:hover, .home-tasks-drawer-work:focus-visible { color: rgb(var(--fg)); border-color: rgb(var(--fg-muted)); outline: none; }
+
+/* 272b: a task selected (from the drawer or its card row) rings its assignees: accent outline only, so no sheet tint
+   changes (272 r2's text contrast holds) and no rect moves. The drawer marks the same task's row. */
+.home-arrange .home-agent-tile[data-task-assignee]:not([data-selected='true']) .home-map-halo { stroke: rgb(var(--accent)); stroke-width: 2; stroke-dasharray: none; }
+.home-drawer-row > .home-tasks-drawer-row[aria-pressed='true'] { background: rgb(var(--accent) / .12); box-shadow: inset 2.5px 0 0 rgb(var(--accent)); }
+/* 399 r2: the whole list is one collapsed row per host; the head is the toggle. The line under the title says what the
+   list is, with a quiet link to the rest (--fg-muted on --bg-elev passes AA, see drawer.css). */
+.home-tasks-drawer-fold { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex: 0 1 auto; padding: 0; background: none; border: 0; font: inherit; color: inherit; text-align: left; }
+.home-tasks-drawer-fold:hover .home-tasks-drawer-host { text-decoration: underline; }
+.home-tasks-drawer-fold:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; border-radius: 3px; }
+.home-tasks-drawer-chev { flex: none; width: 9px; font-size: 10px; line-height: 1; color: rgb(var(--fg-muted)); }
+.home-drawer[data-drawer='tasks'] section[data-collapsed] .home-drawer-group { position: static; padding-bottom: 6px; }
+.home-tasks-drawer-all { margin-left: auto; flex: none; padding: 0; background: none; border: 0; font: inherit; color: rgb(var(--fg-muted)); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.home-tasks-drawer-all:hover, .home-tasks-drawer-all:focus-visible { color: rgb(var(--fg)); outline: none; }

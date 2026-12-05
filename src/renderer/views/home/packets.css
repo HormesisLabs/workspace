@@ -1,0 +1,52 @@
+/* Handoff packets + heartbeat (cockpit addendum 1). The layer is inside the map's SVG; every frame writes transforms
+   and opacities only. Colour follows the event: neutral message, accent delivered, green passed, red failed, amber parked. */
+.home-packets { pointer-events: none; }
+/* pcb-routing r2: the glow is the trace's own colour at 35 %, 3 px — never a white bloom. */
+/* 385: no filter here. A drop-shadow under an animated opacity is repainted (blur and all) on every frame of the glow;
+   the soft edge of a live wire is the map's own glow strokes (traces.css), which cost nothing while they stand still. */
+/* 650: no `will-change` on any packet part. A running WAAPI opacity/transform animation is composited by itself; the hint
+   kept every packet's wire, glow and dot a compositor layer for its whole life (release334: 22 parked packets, 66 layers,
+   5 Mpx of wire, while he typed), and a parked packet lives until the ledger moves it. */
+.home-packet-trace { fill: none; stroke: currentColor; stroke-width: 2; opacity: 0; stroke-linecap: round; stroke-linejoin: round; }
+.home-packet-trace[data-transient] { stroke-dasharray: 3 5; }
+/* The lit trace's soft edge: one wide stroke in the packet's colour under it (its own opacity is animated with the trace). */
+.home-packet-glow { fill: none; stroke: color-mix(in srgb, currentColor 16%, transparent); stroke-width: 8; opacity: 0; stroke-linecap: round; stroke-linejoin: round; }
+/* 385 r4: like the live-wire halo (traces.css), the pulse's soft edge is Map motion: Full only; the default is the crisp wire. */
+.home-packets:not([data-motion='full']) .home-packet-glow { display: none; }
+.home-packet-tail circle, .home-packet-ripple circle { fill: currentColor; }
+/* Zoomed out (Far) wires simplify: the dot on its lit wire, nothing soft around it. */
+.home-packets[data-far] :is(.home-packet-glow, .home-packet-halo, .home-packet-tail, .home-packet-ripple) { display: none; }
+.home-packet-dot circle { fill: currentColor; }
+.home-packet-dot .home-packet-halo { opacity: .22; }
+.home-packet-dot, .home-packet-port { transition: opacity 120ms ease-out; }
+.home-packet-count { fill: currentColor; font: 600 10px ui-monospace, "SF Mono", Menlo, monospace; }
+/* The 12 px port glyph a parked packet leaves at the recipient's edge (the #110 port): a ring and a core. */
+.home-packet-port circle { fill: rgb(var(--bg-panel)); stroke: currentColor; stroke-width: 1.5; }
+.home-packet-port .home-packet-port-core { fill: currentColor; stroke: none; }
+/* 385 r2: a stream is told apart by steady dashes and its count. The dashes do not march: stroke-dashoffset is a paint
+   property, and only transform and opacity animate on this layer. */
+[data-stream] .home-packet-trace { stroke-dasharray: 6 4; }
+/* 385 r2: a STILL packet (Map motion: Off, a hidden window, a map off screen): its routed wire lit, nothing moving,
+   until the packet's feedback time is over. A parked one is its port glyph (PacketLayer `showParked`). */
+.home-packets [data-still] :is(.home-packet-trace, .home-packet-glow) { opacity: .55; }
+.home-packets [data-still] :is(.home-packet-dot, .home-packet-tail, .home-packet-ripple, .home-packet-flash) { display: none; }
+/* reduced motion: a port flash instead of travel */
+.home-packet-flash circle { fill: currentColor; opacity: 0; animation: home-port-flash .6s ease-out 1; }
+@keyframes home-port-flash { 0% { opacity: .7; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.6); } }
+
+/* Heartbeat: a working card pulses ONCE per output burst (the halo keyed on the beat), never on an idle loop; a stalled
+   card keeps an amber ring and no pulse. */
+.home-arrange .home-agent-tile[data-work='working'] .home-map-halo { animation: none; }
+.home-arrange .home-agent-tile[data-work='working'][data-beat] .home-map-halo { animation: home-heartbeat 700ms cubic-bezier(.2, .6, .3, 1) 1; }
+@keyframes home-heartbeat { 0% { fill: color-mix(in srgb, rgb(var(--home-working)) 10%, rgb(var(--bg-panel))); stroke-opacity: 1; } 35% { fill: color-mix(in srgb, rgb(var(--home-working)) 5.5%, rgb(var(--bg-panel))); stroke-opacity: .55; } 100% { fill: color-mix(in srgb, rgb(var(--home-working)) 10%, rgb(var(--bg-panel))); stroke-opacity: 1; } }
+.home-arrange .home-agent-tile[data-stalled] .home-map-halo { stroke: rgb(var(--warn)); stroke-width: 2; animation: none; filter: none; }
+.home-arrange .home-agent-tile[data-stalled] .home-tile-state .home-glyph { filter: none; }
+@media (prefers-reduced-motion: reduce) {
+  .home-arrange .home-agent-tile[data-work='working'][data-beat] .home-map-halo { animation: none; }
+}
+
+/* Off-screen target (founder, `related-diagonal.png`): a marker on the viewport edge with direction and name — never a
+   line running toward something that is not there. */
+.home-packet-edge-marker { pointer-events: none; }
+.home-packet-edge-arrow { fill: currentColor; opacity: .9; }
+.home-packet-edge-name { fill: rgb(var(--fg-muted)); font-size: 10px; text-anchor: middle; paint-order: stroke; stroke: rgb(var(--bg)); stroke-width: 3px; }

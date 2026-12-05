@@ -1,0 +1,32 @@
+{
+ "reason": "failed",
+ "unhandledErrors": [],
+ "failureEvidence": {
+  "version": 1,
+  "files": [
+   {
+    "file": "/repo/src/slow.test.ts",
+    "state": "failed",
+    "durationMs": 166,
+    "errors": [],
+    "suites": [],
+    "tests": [
+     {
+      "name": "slow under load",
+      "state": "failed",
+      "durationMs": 165,
+      "errors": [
+       "Test timed out in 150ms."
+      ]
+     },
+     {
+      "name": "fast neighbour",
+      "state": "passed",
+      "durationMs": 0,
+      "errors": []
+     }
+    ]
+   }
+  ]
+ }
+}

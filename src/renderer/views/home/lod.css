@@ -1,0 +1,79 @@
+/* Home semantic zoom and ambient motion (hr-lod; GUIDELINES §11.4, §11.5, §13).
+   Transform and opacity only. Nothing here moves a saved rect. */
+
+.home-lod-move {
+  transition: transform 260ms cubic-bezier(.2, .8, .2, 1);
+  transition-delay: var(--lod-delay, 0ms);
+}
+.home-lod-rep {
+  /* Reps are centred on their own origin by structure: no fill-box (a bbox per style recalc). */
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transition: opacity 260ms cubic-bezier(.2, .8, .2, 1), transform 260ms cubic-bezier(.2, .8, .2, 1);
+  transition-delay: var(--lod-delay, 0ms);
+}
+/* The outgoing rep, mounted only for its fade (LodAgent unmounts it after the morph). */
+.home-lod-rep[data-shown='false'] {
+  opacity: 0;
+  transform: scale(.6);
+  pointer-events: none;
+}
+.home-lod-dot[data-shown='false'] { transform: scale(2.5); }
+/* The outgoing card keeps its geometry while it fades (no scale). */
+.home-lod-card[data-shown='false'] { transform: none; }
+.home-lod-slot { fill: none; stroke: none; pointer-events: none; }
+
+.home-lod-micro rect { fill: rgb(var(--bg-elev)); stroke: rgb(var(--fg) / .18); stroke-width: 1; }
+.home-lod-micro text { fill: rgb(var(--fg)); font-size: 10px; font-weight: 500; }
+.home-lod-chip rect { fill: rgb(var(--bg-elev)); stroke: rgb(var(--fg) / .18); stroke-width: 1; }
+.home-lod-chip text { fill: rgb(var(--fg)); font-size: 11px; font-weight: 500; }
+.home-lod-sliver circle:first-child { fill: rgb(var(--bg-elev)); stroke: rgb(var(--fg) / .35); stroke-width: 1.5; }
+.home-lod-label text { fill: rgb(var(--fg)); font-weight: 650; paint-order: stroke; stroke: rgb(var(--bg) / .85); stroke-width: 4px; stroke-linejoin: round; }
+
+/* Far and Overview: project boundaries become a soft region tint; group boxes fade (§11.2). */
+svg[data-lod-stop='2'] .home-map-region,
+svg[data-lod-stop='3'] .home-map-region { stroke-opacity: 0; fill-opacity: .06; transition: stroke-opacity 260ms ease-out, fill-opacity 260ms ease-out; }
+svg[data-lod-stop='2'] .home-container-boundary:not(.home-map-region),
+svg[data-lod-stop='3'] .home-container-boundary:not(.home-map-region) { opacity: .25; transition: opacity 260ms ease-out; }
+
+/* Group summary chip at Far (§11.4). */
+.home-lod-group-chip rect { fill: rgb(var(--bg-elev) / .92); stroke: rgb(var(--fg) / .2); stroke-width: 1; }
+.home-lod-group-chip text { fill: rgb(var(--fg)); font-size: 12px; font-weight: 600; }
+.home-lod-group-chip .home-lod-count { fill: rgb(var(--fg) / .7); font-weight: 500; }
+
+/* Ambient (§11.5): working agents breathe; paused off-screen, when hidden, and with reduced motion. */
+.home-lod-glow rect,
+.home-lod-glow circle { fill: rgb(var(--home-working, var(--accent)) / .18); stroke: none; opacity: .25; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-lod-glow rect,
+  .home-lod-glow circle { animation: home-lod-breathe 3s ease-in-out 2; }
+  /* 385 r2: two breaths when an agent starts working (6 s), then the glow rests at its base opacity; Full breathes on. */
+  [data-map-motion='full'] .home-lod-glow rect,
+  [data-map-motion='full'] .home-lod-glow circle { animation-iteration-count: infinite; }
+  /* 553 cut 2: in Subtle a working card's glow breathes only on a REAL start (`data-work-start`, lib/work-start.ts); a
+     lead's far-zoom glow keeps its two breaths. */
+  [data-map-motion='subtle'] .home-agent-tile[data-work='working']:not([data-work-start]) .home-lod-glow :is(rect, circle) { animation: none; }
+  [data-motion-visible='false'] .home-lod-glow rect,
+  [data-motion-visible='false'] .home-lod-glow circle { animation-play-state: paused; }
+}
+@keyframes home-lod-breathe { 0%, 100% { opacity: .25 } 50% { opacity: .6 } }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-lod-move, .home-lod-rep, .home-lod-rep[data-shown='false'] { transition: none !important; }
+  .home-lod-glow rect, .home-lod-glow circle { animation: none !important; opacity: .35; }
+}
+
+/* Idle mass at Far/Overview: one count glyph instead of a dot field (founder far feedback). */
+.home-lod-mass rect { fill: rgb(var(--bg-elev) / .95); stroke: rgb(var(--fg) / .22); stroke-width: 1; }
+.home-lod-mass text { fill: rgb(var(--fg) / .8); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Leads at Mid (founder C refinement): a stronger title and a static halo; workers keep the plain card. */
+/* R-TYPE-ONE (24 Sep): a stronger WEIGHT only — the lead's name is the one item size; its card carries the rank. */
+.home-lod-agent[data-lod-lead][data-lod-stop='1'] .home-map-name { font-weight: 700; }
+/* Project header counts drop before the title shrinks (§11.7 title.countsMin). */
+.home-map-project-header[data-lod-counts='false'] .home-map-tally { display: none; }
+.home-lod-agent[data-lod-lead]:not([data-lod-working]) .home-lod-glow rect,
+.home-lod-agent[data-lod-lead]:not([data-lod-working]) .home-lod-glow circle { animation: none; opacity: .3; fill: rgb(var(--accent) / .16); }
+/* A grown title box is a tight line: no descender clipping at the foreignObject edge. */
+.home-map-project-header[style*="font-size"] { line-height: 1.15; overflow: visible; }
+.home-map-project-header[style*="font-size"] .project-identity-name { line-height: 1.15; }

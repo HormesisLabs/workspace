@@ -1,0 +1,28 @@
+/* 453 r3: the Monitors chip (MonitorsChip.tsx) — the account chips' shape, its border and dot in the worst state. */
+.monitors-chip { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 22px; padding: 0 7px; border: 1px solid rgb(var(--border)); border-radius: 6px; background: rgb(var(--bg)); color: rgb(var(--fg-muted)); font: inherit; font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.monitors-chip:hover, .monitors-chip[aria-expanded='true'] { border-color: rgb(var(--border-strong)); color: rgb(var(--fg)); }
+.monitors-chip:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.monitors-chip-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: rgb(var(--ok)); }
+[data-tone='warn'] > .monitors-chip-dot { background: rgb(var(--warn)); }
+[data-tone='fail'] > .monitors-chip-dot { background: rgb(var(--err)); }
+.monitors-chip[data-tone='warn'] { border-color: rgb(var(--warn) / .6); }
+.monitors-chip[data-tone='fail'] { border-color: rgb(var(--err) / .7); }
+.monitors-chip-word { font-weight: 600; color: rgb(var(--fg)); }
+.monitors-chip[data-tone='warn'] .monitors-chip-count { color: rgb(var(--warn)); }
+.monitors-chip[data-tone='fail'] .monitors-chip-count { color: rgb(var(--err)); font-weight: 600; }
+/* The name, cut past ~24 characters (its whole is the hover and the popover); the first thing the chip gives up. */
+.monitors-chip-name { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; }
+.throughput-statusbar[data-mon='min'] .monitors-chip-name { display: none; }
+
+.monitors-pop { gap: 2px; }
+.monitors-row { display: flex; align-items: baseline; gap: 8px; padding: 6px; border-radius: 8px; text-align: left; color: rgb(var(--fg-muted)); font-size: 12px; min-width: 0; }
+.monitors-row:hover, .monitors-row:focus-visible { background: rgb(var(--fg) / .06); }
+.monitors-row > .monitors-chip-dot { align-self: center; }
+.monitors-row-main { display: grid; gap: 2px; min-width: 0; }
+.monitors-row-head { display: flex; gap: 8px; min-width: 0; }
+.monitors-row-head b { color: rgb(var(--fg)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.monitors-row-head span { flex: none; color: rgb(var(--fg-faint)); }
+.monitors-row[data-tone='fail'] .monitors-row-head span { color: rgb(var(--err)); }
+.monitors-row[data-tone='warn'] .monitors-row-head span { color: rgb(var(--warn)); }
+/* The raw error, whole (wrapped): this is where it lives, never the bar. */
+.monitors-row-detail { overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }

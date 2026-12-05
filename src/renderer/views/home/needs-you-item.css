@@ -1,0 +1,28 @@
+/* Needs-you item (mock board 1 "trow"): glyph · headline · age / meta / actions. */
+.needs-you-item { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 3px; align-items: center; padding: 6px var(--space-inset); font-size: 12px; color: rgb(var(--fg)); }
+.needs-you-item > .hi { grid-row: 1; }
+.needs-you-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+/* 410 (alpha audit S1): a question is read, not scanned: it wraps to two lines and only then ends in "…" (line clamp). */
+.needs-you-item[data-kind='question'] { align-items: start; }
+.needs-you-item[data-kind='question'] > .hi { margin-top: 2px; }
+.needs-you-item[data-kind='question'] .needs-you-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+.needs-you-age { color: rgb(var(--fg-faint)); font-variant-numeric: tabular-nums; font-size: 11px; }
+.needs-you-meta, .needs-you-thumbs, .needs-you-comment, .needs-you-error, .needs-you-actions { grid-column: 2 / 4; min-width: 0; }
+.needs-you-meta { color: rgb(var(--fg-muted)); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.needs-you-thumbs { display: flex; gap: 4px; }
+.needs-you-thumbs img { width: 64px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid rgb(var(--border)); background: rgb(var(--fg) / .05); }
+.needs-you-comment textarea { width: 100%; resize: vertical; font: inherit; font-size: 12px; padding: 4px 6px; border-radius: 6px; border: 1px solid rgb(var(--border)); background: rgb(var(--bg)); color: rgb(var(--fg)); }
+.needs-you-comment textarea:focus-visible { outline: none; border-color: rgb(var(--accent)); }
+.needs-you-error { color: rgb(var(--err)); font-size: 11px; }
+.needs-you-actions { display: flex; gap: 6px; }
+.needs-you-actions { align-items: center; }
+/* 479: the same 24 px / 12 px button as the Work rows' (work-panel.css). */
+.needs-you-actions button { display: inline-flex; align-items: center; height: 24px; font-size: 12px; padding: 0 9px; border-radius: 6px; border: 1px solid rgb(var(--border)); white-space: nowrap; color: rgb(var(--fg)); background: transparent; }
+.needs-you-actions button.primary { background: rgb(var(--accent)); border-color: rgb(var(--accent)); color: rgb(var(--bg)); font-weight: 600; }
+.needs-you-actions button:hover, .needs-you-actions button:focus-visible { border-color: rgb(var(--fg)); outline: none; }
+.needs-you-actions button:disabled { opacity: .5; }
+/* 713: the asker is asleep or closed: a quiet mark and the link back to it, above the item's own actions. */
+.needs-you-gone { grid-column: 2 / 4; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.needs-you-gone-mark { color: rgb(var(--fg-muted)); border: 1px solid rgb(var(--border)); border-radius: 4px; padding: 0 5px; line-height: 16px; white-space: nowrap; }
+.needs-you-wake { border: 0; background: transparent; padding: 0; font: inherit; color: rgb(var(--accent)); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.needs-you-wake:hover, .needs-you-wake:focus-visible { color: rgb(var(--fg)); outline: none; }

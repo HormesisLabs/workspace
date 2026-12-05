@@ -1,0 +1,24 @@
+.move-agents-dialog { width: min(960px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow: auto; padding: var(--space-4); border: 1px solid rgb(var(--border)); border-radius: 8px; background: rgb(var(--bg-panel)); color: rgb(var(--fg)); font-size: 12px; }
+.move-agents-dialog::backdrop { background: #0008; }
+.move-agents-dialog header, .move-agents-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.move-agents-dialog h2 { font-size: 16px; font-weight: 600; }
+.move-agents-dialog p { margin: var(--space-3) 0; }
+.move-agents-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+.move-agents-dialog label { display: flex; flex-direction: column; gap: var(--space-1); }
+.move-agents-dialog select, .move-agents-dialog input:not([type=checkbox]), .move-agents-dialog button { padding: var(--space-2); border: 1px solid rgb(var(--border)); border-radius: 4px; background: rgb(var(--bg)); color: inherit; }
+.move-agents-dialog button:disabled { opacity: .45; cursor: not-allowed; }
+.move-agents-dialog footer { justify-content: flex-end; margin-top: var(--space-3); }
+.move-agents-destination { display: flex; align-items: start; gap: var(--space-4); margin-top: var(--space-4); }
+.move-agents-gauges { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.move-agents-gauges meter { width: 160px; }
+.move-agents-gauges p { flex-basis: 100%; }
+.move-agents-table { max-height: 300px; overflow: auto; border: 1px solid rgb(var(--border)); }
+.move-agents-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.move-agents-table th, .move-agents-table td { padding: var(--space-2); border-bottom: 1px solid rgb(var(--border)); }
+.move-agents-table th { position: sticky; top: 0; background: rgb(var(--bg-panel)); }
+.move-agents-dialog small { display: block; margin-top: var(--space-1); }
+.move-agents-note { opacity: .75; }
+.move-agents-outcomes { max-height: 360px; overflow: auto; }
+.move-agents-outcomes li { padding: var(--space-2); border-bottom: 1px solid rgb(var(--border)); }
+.move-agents-outcomes span { margin-left: var(--space-3); }
+@media (max-width: 700px) { .move-agents-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .move-agents-destination { flex-direction: column; } }

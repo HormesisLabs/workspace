@@ -1,0 +1,7 @@
+/* 201: the monogram fallback tile. It fills whatever box its slot is given (sidebar, card, map header) and sizes its
+   initials from that box (container query units), so it scales exactly like an image icon at every zoom. A project with
+   a colour of its own gets it; one without gets a neutral tile (never an implied colour nobody chose). */
+.project-monogram { container-type: size; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 22%; background: rgb(var(--fg) / .16); color: rgb(var(--fg) / .88); }
+.project-monogram[data-coloured] { background: rgb(var(--monogram-rgb)); color: rgb(20 20 20); }
+.project-monogram::after { content: attr(data-initials); font-size: 50cqh; font-weight: 650; line-height: 1; letter-spacing: -.02em; }
+.project-monogram[data-initials=''], .project-monogram:not([data-initials]) { display: none; }

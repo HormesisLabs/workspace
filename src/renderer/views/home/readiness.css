@@ -1,0 +1,46 @@
+/* Load progression (hr-live-2 §2): loading → hydrating → live.
+   Containers are at their saved boxes from the first paint; `loading` dims them to a 30 % skeleton with no counts and no
+   badges, `hydrating` fades them back while agents enter. Motion lives here only — the layout engine never changes. */
+
+svg[data-readiness] .home-container-boundary, svg[data-readiness] .home-map-run-boundary, svg[data-readiness] foreignObject[data-layout-group] {
+  transition: opacity 220ms ease-out;
+}
+svg[data-readiness='loading'] .home-container-boundary, svg[data-readiness='loading'] .home-map-run-boundary, svg[data-readiness='loading'] foreignObject[data-layout-group] { opacity: .3; }
+/* No counts and no badges until an agent has reported: the frame is stable, the numbers are not. */
+svg[data-readiness='loading'] .home-map-group-counts, svg[data-readiness='loading'] .home-map-tally, svg[data-readiness='loading'] .home-dep-badges-inline,
+.home-map-group-header[data-skeleton] .home-map-group-counts, .home-map-group-header[data-skeleton] .home-dep-badges-inline { visibility: hidden; }
+
+/* A saved pane whose process has not reported: a faint slot at the card's box, nothing inside. */
+.home-skeleton-slot { pointer-events: none; }
+.home-skeleton-slot rect { fill: rgb(var(--fg) / .035); stroke: rgb(var(--fg) / .10); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+svg[data-readiness='loading'] .home-skeleton-slot rect { stroke-dasharray: none; fill: rgb(var(--fg) / .025); stroke: rgb(var(--fg) / .06); }
+
+/* Enter: 220 ms scale/opacity about the card's own centre, staggered 20 ms per agent in layout order (delay set inline).
+   The outer tile already carries the compression transform and the Find opacity, so the animation runs on an inner group. */
+.home-enter-scale { transform-box: fill-box; transform-origin: center; }
+.home-enter-scale[data-enter] { animation: home-agent-enter 220ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--enter-delay, 0ms); }
+@keyframes home-agent-enter {
+  from { opacity: 0; transform: scale(.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+/* 368: a card restoring at startup replaces its faint skeleton where it stands: one quiet fade, no scale, no stagger. */
+.home-enter-scale[data-enter='quiet'] { animation: home-agent-restore 260ms ease-out both; animation-delay: 0ms; }
+@keyframes home-agent-restore {
+  from { opacity: .3; }
+  to { opacity: 1; }
+}
+/* Leave: the reverse, on a ghost of the card's last box. */
+.home-leave-ghost { pointer-events: none; }
+.home-leave-ghost rect { fill: rgb(var(--fg) / .06); stroke: rgb(var(--fg) / .14); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.home-leave-ghost .home-enter-scale { animation: home-agent-leave 220ms cubic-bezier(.4, 0, 1, 1) both; }
+@keyframes home-agent-leave {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(.85); }
+}
+
+/* Reduced motion: crossfade only, no scale. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes home-agent-enter { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes home-agent-leave { from { opacity: 1; } to { opacity: 0; } }
+  .home-enter-scale[data-enter], .home-leave-ghost .home-enter-scale { animation-timing-function: ease-out; }
+}
