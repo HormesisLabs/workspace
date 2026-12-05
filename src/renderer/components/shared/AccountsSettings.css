@@ -1,0 +1,111 @@
+.accounts-settings { display: flex; flex-direction: column; gap: 10px; font-size: 11px; color: rgb(var(--fg)); }
+.accounts-settings-hint { margin: 0; font-size: 10px; line-height: 1.5; color: rgb(var(--fg-faint)); }
+.accounts-settings-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.accounts-settings-row { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 8px; border: 1px solid rgb(var(--border)); border-radius: 4px; }
+.accounts-settings-default { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }
+.accounts-settings-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accounts-settings-badge { flex: 0 0 auto; padding: 1px 6px; border-radius: 999px; font-size: 9px; text-transform: uppercase; letter-spacing: .1em; color: rgb(var(--accent)); border: 1px solid rgb(var(--accent) / .4); }
+.accounts-settings-add { display: flex; gap: 6px; }
+.accounts-settings-input { flex: 1 1 auto; min-width: 0; padding: 6px 8px; border: 1px solid rgb(var(--border)); border-radius: 4px; background: rgb(var(--bg)); color: rgb(var(--fg)); font-size: 11px; }
+.accounts-settings-button { flex: 0 0 auto; min-height: 28px; padding: 4px 10px; border: 1px solid rgb(var(--accent) / .4); border-radius: 4px; color: rgb(var(--accent)); font-size: 10px; }
+.accounts-settings-button:hover:not(:disabled) { background: rgb(var(--accent) / .1); }
+.accounts-settings-button:disabled { opacity: .4; }
+.accounts-settings-notice { margin: 0; font-size: 10px; color: rgb(var(--fg-muted)); }
+.accounts-settings-identity { flex: 0 0 auto; font-size: 10px; color: rgb(var(--fg-muted)); }
+.accounts-settings-rename { display: flex; flex: 1 1 auto; min-width: 0; }
+.accounts-settings-icon { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 4px; color: rgb(var(--fg-muted)); }
+.accounts-settings-icon:hover:not(:disabled) { background: rgb(var(--bg-elev)); color: rgb(var(--fg)); }
+.accounts-settings-row { flex-direction: column; align-items: stretch; gap: 4px; }
+.accounts-settings-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.accounts-settings-default-mark { flex: 0 0 10px; font-size: 8px; color: rgb(var(--accent)); }
+.accounts-settings-also { color: rgb(var(--fg-muted)); font-weight: 400; }
+.accounts-settings-identity[data-identity="signed-out"], .accounts-settings-identity[data-identity="changed"] { color: rgb(var(--warn)); }
+.accounts-settings-quota { flex: 0 0 auto; margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.accounts-settings-quota[data-level="low"] { color: rgb(var(--warn)); }
+.accounts-settings-quota[data-level="critical"] { color: rgb(var(--alert)); font-weight: 600; }
+.accounts-settings-quota[data-level="unknown"], .accounts-settings-quota[data-level="stale"] { color: rgb(var(--fg-muted)); }
+.accounts-settings-agents { flex: 0 0 auto; min-width: 36px; min-height: 24px; padding: 2px 6px; border: 1px solid rgb(var(--border)); border-radius: 4px; font-variant-numeric: tabular-nums; }
+.accounts-settings-agents:disabled { opacity: .45; }
+.accounts-settings-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.accounts-settings-actions:empty { display: none; }
+.accounts-settings-note { font-size: 10px; color: rgb(var(--fg-muted)); align-self: center; }
+.accounts-settings-primary { background: rgb(var(--accent) / .12); }
+.accounts-settings-agent-list { margin: 2px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.accounts-settings-agent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 0 3px 18px; border-top: 1px solid rgb(var(--border) / .6); }
+.accounts-settings-agent-title { flex: 1 1 140px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accounts-settings-agent-state { font-size: 10px; color: rgb(var(--fg-muted)); }
+.accounts-settings-open { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.accounts-settings-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+.accounts-settings-found { display: flex; flex-direction: column; gap: 4px; }
+.accounts-settings-found-title { font-size: 9px; text-transform: uppercase; letter-spacing: .2em; color: rgb(var(--fg-faint)); }
+.accounts-settings-found-row .accounts-settings-button { margin-left: auto; }
+.accounts-settings-auto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid rgb(var(--border)); border-radius: 4px; }
+.accounts-settings-auto-toggle, .accounts-settings-auto-member, .accounts-settings-auto-threshold { display: flex; align-items: center; gap: 4px; }
+.accounts-settings-auto-group { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
+/* 688: the one line that says when an agent moves sits on its own row under the switch. */
+.accounts-settings-auto-when { flex: 1 1 100%; }
+.accounts-settings-auto-threshold input { width: 52px; padding: 2px 4px; border: 1px solid rgb(var(--border)); border-radius: 4px; background: rgb(var(--bg)); color: rgb(var(--fg)); }
+
+/* One account on two directories: which ones, and how many agents on each. */
+.accounts-settings-dirs { margin: 2px 0 4px 26px; font-size: 12px; color: rgb(var(--fg-muted)); }
+
+/* statusbar-v2 Part 2: one row per account, headed by the email; profiles are a detail. */
+.accounts-summary { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 8px 10px; border-radius: 8px; background: rgb(var(--bg-elev)); color: rgb(var(--fg-muted)); font-size: 11px; }
+.accounts-summary b { color: rgb(var(--fg)); font-weight: 600; }
+.accounts-row { display: grid; grid-template-columns: minmax(180px, 1.1fr) minmax(280px, 1.6fr) auto; gap: 8px 16px; padding: 12px 8px; border-top: 1px solid rgb(var(--border)); align-items: start; }
+.accounts-row:first-child { border-top: 0; }
+.accounts-row-who { min-width: 0; }
+.accounts-row-email { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accounts-row-email .account-chip-default { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--accent)); }
+.accounts-row-plan { color: rgb(var(--fg-muted)); margin-top: 2px; }
+.accounts-row-profiles { color: rgb(var(--fg-faint)); font-size: 10px; margin-top: 4px; }
+.accounts-row-disclose { border: 0; background: transparent; color: rgb(var(--fg-faint)); font: inherit; cursor: pointer; padding: 0; }
+.accounts-row-folders { margin: 4px 0 0; padding-left: 12px; font-size: 10px; color: rgb(var(--fg-muted)); }
+.accounts-row-folders code { font-size: 10px; }
+.accounts-row-muted { color: rgb(var(--fg-muted)); margin: 0; }
+.accounts-row-body { min-width: 0; }
+.accounts-row-agents { margin-top: 6px; border: 0; background: transparent; color: rgb(var(--fg-muted)); font: inherit; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 0; }
+.accounts-row-agents:disabled { cursor: default; }
+.accounts-row-moves { margin: 6px 0 0; font-size: 10px; color: rgb(var(--fg-muted)); }
+.accounts-row-moves b { color: rgb(var(--warn)); }
+.accounts-row-actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.accounts-row-remove { display: flex; flex-direction: column; gap: 4px; }
+.accounts-settings-quiet { color: rgb(var(--fg-muted)); border-color: rgb(var(--border-strong)); }
+.accounts-row[data-capacity="wall"] .accounts-row-email, .accounts-row[data-capacity="tight"] .accounts-row-email { color: rgb(var(--fg)); }
+
+/* Rows respond to the settings pane, not the window behind it. Identity,
+ * quota/reset information and actions each own complete, wrapping regions. */
+.accounts-settings { container-type: inline-size; container-name: accounts; }
+.accounts-row { grid-template-columns: minmax(0, 1fr); gap: 12px 16px; }
+.accounts-row-email { flex-wrap: wrap; overflow: visible; white-space: normal; }
+.accounts-row-identity { min-width: 0; overflow-wrap: anywhere; }
+.accounts-row-email .account-panel-level { flex: 0 0 auto; white-space: nowrap; }
+.accounts-row-plan, .accounts-row-profiles, .accounts-row-folders, .accounts-row-moves,
+.accounts-summary > span, .accounts-settings-hint { min-width: 0; overflow-wrap: anywhere; }
+.accounts-row-actions { flex-direction: row; flex-wrap: wrap; align-items: start; }
+.accounts-row-remove { min-width: 0; }
+.accounts-settings button { max-width: 100%; overflow-wrap: anywhere; }
+.accounts-settings-add { flex-wrap: wrap; align-items: start; }
+.accounts-settings-add .accounts-settings-hint { flex: 1 1 240px; }
+.accounts-settings-add .accounts-settings-privacy { flex-basis: 100%; }
+.accounts-settings-auto-toggle, .accounts-settings-auto-member { min-width: 0; overflow-wrap: anywhere; }
+.accounts-settings-auto input[type="checkbox"] { flex: 0 0 auto; }
+.accounts-settings .account-panel-body[data-compact] .account-gauge {
+  grid-template-columns: 52px minmax(0, 1fr); gap: 2px 8px; margin: 4px 0 10px;
+}
+.accounts-settings .account-gauge-text { grid-column: 2; white-space: normal; overflow-wrap: anywhere; }
+.accounts-settings .account-panel-kv > span { min-width: 0; overflow-wrap: anywhere; }
+.accounts-settings-agent-title { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+@container accounts (min-width: 480px) {
+  .accounts-row { grid-template-columns: minmax(0, 1fr) max-content; }
+  .accounts-row-who { grid-column: 1 / -1; }
+  .accounts-row-actions { flex-direction: column; }
+}
+@container accounts (min-width: 800px) {
+  .accounts-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) max-content; }
+  .accounts-row-who { grid-column: auto; }
+}
+
+/* 511 S4: the spread switch and its next-worker line take a row of their own, apart from Automatic moves' group. */
+.accounts-settings-auto-row { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.accounts-settings-auto-row .accounts-settings-hint { margin: 0; }

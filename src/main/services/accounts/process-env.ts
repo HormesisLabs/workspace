@@ -1,0 +1,138 @@
+import { readWinProcessTable, type WinProcess } from '../win-process-table'
+import { readSharedProcessSnapshot } from '../process-snapshot'
+import { execFile } from 'child_process'
+import { promisify } from 'util'
+import { parseProcessEnv } from './discover'
+
+const run = promisify(execFile)
+
+export interface ClaudeProcessEnv {
+  pid: number
+  configDir: string | null
+  paneId: string | null
+}
+
+function byPid(stdout: string): Map<number, string> {
+  const out = new Map<number, string>()
+  for (const raw of stdout.split('\n')) {
+    const m = /^\s*(\d+) (.*)$/.exec(raw)
+    if (m) out.set(Number(m[1]), m[2])
+  }
+  return out
+}
+
+/**
+ * The ENVIRONMENT part of each process, and only `CLAUDE_CONFIG_DIR` and
+ * `HORMESIS_PANE_ID` from it. `ps -E` prints argv first and the environment
+ * after it, and argv can contain anything (an agent's brief may say
+ * `CLAUDE_CONFIG_DIR=…`). So the plain command line (`ps` without `-E`) is
+ * stripped from the front; a line where that prefix doesn't match exactly
+ * yields nothing rather than a guess (accounts-discover R1).
+ */
+export function parseProcessEnvLines(envStdout: string, plainStdout: string): ClaudeProcessEnv[] {
+  const plain = byPid(plainStdout)
+  const out: ClaudeProcessEnv[] = []
+  for (const [pid, withEnv] of byPid(envStdout)) {
+    const argv = plain.get(pid)
+    const env = argv !== undefined && withEnv.startsWith(argv) ? withEnv.slice(argv.length) : ''
+    out.push({ pid, ...parseProcessEnv(env) })
+  }
+  return out
+}
+
+/** A config dir a claude may run on, and the `CLAUDE_CONFIG_DIR` that selects it (null: the default, `~/.claude`). */
+export interface ClaudeConfigDir {
+  dir: string
+  configDir: string | null
+}
+
+export interface WinClaudeEnvOptions {
+  /** The account profiles' config dirs; a claude on any other dir is absent. */
+  dirs: ClaudeConfigDir[]
+  /** PTY (shell) pid → pane id, for the panes whose claude is wanted. */
+  panePids: ReadonlyMap<number, string>
+  /** The text of `<dir>/sessions/<pid>.json`, or null. The caller reads it: this module opens no file (no-credential-access guard). */
+  readPidFile: (dir: string, pid: number) => string | null
+}
+
+/** FILETIME (100 ns since 1601-01-01) → epoch ms. */
+const FILETIME_EPOCH_MS = 11644473600000n
+/** Ancestors walked from a claude to its pane's shell (shell → claude, or shell → cmd → claude, plus nested runs). */
+const MAX_PANE_DEPTH = 16
+
+/**
+ * Windows (perf plan C15): the same answer from the shared process table, because Windows has no `ps` (Git's MSYS one
+ * rejects `-axo`, so the Unix path always came back empty) and another process's environment cannot be read without
+ * its PEB. Instead:
+ *   - the config dir is the one holding the claude's own pid file, `<dir>/sessions/<pid>.json`, believed only when its
+ *     `procStart` (a FILETIME) is the table's creation time for that pid, as claude-discovery's readWindowsPidRecord
+ *     does: Windows reuses pids quickly;
+ *   - the pane is the one whose PTY shell is an ancestor. That is what `HORMESIS_PANE_ID` says too: a claude the
+ *     pane's Bash tool started inherits it, and so it sits under the shell (account-truth's R2 handles that case).
+ * A matching process outside the known panes has a null paneId. Unproven processes are omitted.
+ */
+export function claudeProcessEnvsFromTable(rows: WinProcess[], opts: WinClaudeEnvOptions): ClaudeProcessEnv[] {
+  const byPid = new Map(rows.map((r) => [r.pid, r]))
+  const paneOf = (row: WinProcess): string | null => {
+    let cur: WinProcess | undefined = row
+    for (let i = 0; cur && i < MAX_PANE_DEPTH; i++) {
+      const pane = opts.panePids.get(cur.ppid)
+      if (pane) return pane
+      cur = cur.ppid ? byPid.get(cur.ppid) : undefined
+    }
+    return null
+  }
+  const out: ClaudeProcessEnv[] = []
+  for (const row of rows) {
+    // The Claude-in-Chrome native host is a claude.exe too, and holds no conversation.
+    if (!/^claude(\.exe)?$/i.test(row.name) || /--chrome-native-host\b/.test(row.commandLine ?? '') || row.createdAt === null) continue
+    const own = opts.dirs.find(({ dir }) => {
+      const text = opts.readPidFile(dir, row.pid)
+      if (!text) return false
+      try {
+        const rec = JSON.parse(text) as { pid?: unknown; procStart?: unknown }
+        if (rec.pid !== row.pid || typeof rec.procStart !== 'string' || !/^\d{1,20}$/.test(rec.procStart)) return false
+        return Math.abs(Number(BigInt(rec.procStart) / 10000n - FILETIME_EPOCH_MS) - row.createdAt!) <= 1
+      } catch { return false }
+    })
+    if (own) out.push({ pid: row.pid, configDir: own.configDir, paneId: paneOf(row) })
+  }
+  return out
+}
+
+/** Running `claude` processes owned by this user, with the config dir each
+ *  runs on. macOS shows another process's environment only to its owner; a
+ *  process whose environment can't be read is simply absent. Two `ps` calls,
+ *  no per-process spawning; nothing but the two variables is retained.
+ *  Windows: `win` is required and the shared process table answers (no spawn; see claudeProcessEnvsFromTable); without
+ *  it the answer is empty, never a `ps` that cannot run there. */
+export async function readClaudeProcessEnvs(exec: typeof run = run, win?: WinClaudeEnvOptions | null, platform: NodeJS.Platform = process.platform): Promise<ClaudeProcessEnv[]> {
+  if (platform === 'win32') {
+    if (!win) return []
+    const table = await readWinProcessTable({ startedAfter: Date.now() }).catch(() => null)
+    return table ? claudeProcessEnvsFromTable(table.rows, win) : []
+  }
+  let list: string
+  try {
+    list = exec === run
+      ? (await readSharedProcessSnapshot()).rows.map(p => `${p.pid} ${p.comm}`).join('\n')
+      : (await exec('ps', ['-axo', 'pid=,comm='], { timeout: 5000, maxBuffer: 8 * 1024 * 1024 })).stdout
+  } catch {
+    return []
+  }
+  const pids = list.split('\n')
+    .map((l) => /^\s*(\d+)\s+(.*)$/.exec(l))
+    .filter((m): m is RegExpExecArray => !!m && /(^|\/)claude$/.test(m[2].trim()))
+    .map((m) => m[1])
+  if (!pids.length) return []
+  try {
+    const list = pids.join(',')
+    const [withEnv, plain] = await Promise.all([
+      exec('ps', ['-wwE', '-o', 'pid=,command=', '-p', list], { timeout: 5000, maxBuffer: 32 * 1024 * 1024 }),
+      exec('ps', ['-ww', '-o', 'pid=,command=', '-p', list], { timeout: 5000, maxBuffer: 8 * 1024 * 1024 }),
+    ])
+    return parseProcessEnvLines(withEnv.stdout, plain.stdout)
+  } catch {
+    return []
+  }
+}

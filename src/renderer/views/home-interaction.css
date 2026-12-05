@@ -1,0 +1,72 @@
+/* Home map interaction affordances (WS-028 interaction lane): cursors, edge bands, resize grips,
+   the selection ring and the header control strip. GUIDELINES §0 rules 1, 2, 4 and §3.1–3.2. */
+
+/* Rule 2: `move` on everything that moves (edge band, header strip, card body), during the drag too;
+   `grab` stays for the canvas, which pans. Card surfaces set an inline grab cursor outside this lane, hence !important. */
+.home-arrange .home-container-hit { cursor: move; }
+.home-arrange svg[data-panning='true'] .home-container-hit { cursor: grabbing; }
+.home-arrange :is(.home-map-project-header, .home-map-group-header),
+.home-arrange .home-container-grab, .home-arrange .home-container-grab * { cursor: move; }
+.home-arrange svg[data-panning='true'] :is(.home-map-project-header, .home-map-group-header) { cursor: grabbing; }
+.home-arrange [data-home-agent], .home-arrange [data-home-agent] .home-run-card { cursor: move !important; }
+.home-arrange :is(.home-map-project-header, .home-map-group-header, [data-home-agent]) :is(button, select, input, summary, a) { cursor: pointer !important; }
+.home-arrange svg[data-home-gesture='move'], .home-arrange svg[data-home-gesture='move'] * { cursor: move !important; }
+.home-arrange svg[data-home-gesture='resize'], .home-arrange svg[data-home-gesture='resize'] * { cursor: nwse-resize !important; }
+.home-arrange svg[data-home-gesture='resize']:has(.home-container-grip[data-at-limit='true']),
+.home-arrange svg[data-home-gesture='resize']:has(.home-container-grip[data-at-limit='true']) * { cursor: not-allowed !important; }
+
+/* Resize grip: a 24 px screen hit square around an 8 px handle 11 px outside the corner (§3.2).
+   Corners show at 70% on container hover, 100% on selection or while resizing; nothing at rest. */
+.home-arrange .home-container-grip { outline: none; }
+/* §3.2 handles: plain 8×8 squares, accent stroke, panel fill; no glyph, no button look. Shown for the selected container only. */
+.home-arrange .home-container-grip .home-container-grip-glyph { opacity: 1; pointer-events: none; outline: none; }
+.home-arrange .home-container-grips .home-container-grip .home-container-grip-glyph rect.home-container-grip-hit { fill: transparent; stroke: none; pointer-events: all; }
+.home-arrange .home-container-grip-handle { fill: rgb(var(--bg-panel)); stroke: rgb(var(--accent)); stroke-width: 1.5; pointer-events: none; }
+.home-arrange .home-container-grip-glyph:is(:hover, :focus-visible) .home-container-grip-handle { fill: rgb(var(--accent) / .22); stroke-width: 2; }
+.home-arrange .home-container-grip-glyph:focus-visible .home-container-grip-handle { stroke: rgb(var(--fg)); }
+.home-arrange .home-container-grip-glyph[data-handle='n'], .home-arrange .home-container-grip-glyph[data-handle='s'] { cursor: ns-resize; }
+.home-arrange .home-container-grip-glyph[data-handle='e'], .home-arrange .home-container-grip-glyph[data-handle='w'] { cursor: ew-resize; }
+.home-arrange .home-container-grip-glyph[data-handle='ne'], .home-arrange .home-container-grip-glyph[data-handle='sw'] { cursor: nesw-resize; }
+.home-arrange .home-container-grip-glyph[data-handle='nw'], .home-arrange .home-container-grip-glyph[data-handle='se'] { cursor: nwse-resize; }
+.home-arrange .home-container-grip[data-at-limit='true'] .home-container-grip-handle { stroke: rgb(var(--warn)); }
+
+/* Rule 4 at the minimum: the held edge lights up and the readout says why. */
+.home-arrange .home-resize-limit-edge { stroke: rgb(var(--warn) / .8); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.home-arrange .home-resize-readout { overflow: visible; pointer-events: none; }
+/* 194: the cards a stopped edge rests on (a brief pulse, then a steady outline while held), and the push preview —
+   a dashed ghost box and ghost cards where the release will put them. Nothing real moves until the release. */
+.home-arrange .home-resize-blocking { fill: none; stroke: rgb(var(--warn)); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; animation: home-resize-blocking-pulse 420ms ease-out 1; }
+@keyframes home-resize-blocking-pulse { from { stroke-width: 6; stroke-opacity: .35; } to { stroke-width: 2; stroke-opacity: 1; } }
+.home-arrange .home-resize-ghosts { pointer-events: none; }
+.home-arrange .home-resize-ghost-box { fill: rgb(var(--accent) / .04); stroke: rgb(var(--accent) / .9); stroke-width: 1.5; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.home-arrange .home-resize-ghost { fill: rgb(var(--accent) / .10); stroke: rgb(var(--accent) / .9); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+@media (prefers-reduced-motion: reduce) { .home-arrange .home-resize-blocking { animation: none; } }
+.home-arrange .home-resize-readout-pill { display: inline-flex; flex-direction: column; gap: 2px; max-width: 290px; padding: 3px 8px; border-radius: 8px; border: 1px solid rgb(var(--border)); background: rgb(var(--bg-panel)); color: rgb(var(--fg)); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 2px 6px rgb(var(--shadow) / .25); }
+.home-arrange .home-resize-readout-pill[data-at-limit='true'] { border-color: rgb(var(--warn) / .8); }
+.home-arrange .home-resize-readout-reason { white-space: normal; font-size: 11px; line-height: 14px; color: rgb(var(--fg-muted)); }
+
+/* Selection ring (§3.2): 2 px accent 3 px outside the boundary plus a 4 px soft halo; no drop shadow. */
+
+/* Header control strip (§3.1), project and run: slot 1 chevron, slot 2 move grip, then identity.
+   The chevron copies the group header's (home-layout.css `.home-map-group-header > button.home-map-chevron`):
+   18×22, sitting 2 px in from the strip's left edge, like a group's (6 px padding − 4 px). */
+.home-arrange .home-map-project-header { gap: 8px; }
+.home-arrange .home-run-card-top > button.home-header-chevron { flex: none; width: 18px; height: 22px; margin-left: 2px; padding: 0; border-radius: 4px; font-size: 12px; line-height: 22px; text-align: center; color: rgb(var(--fg-muted)); cursor: pointer; }
+.home-arrange .home-run-card-top > button.home-header-chevron { margin-left: -4px; float: none; }
+.home-arrange .home-run-card-top > button.home-header-chevron:not([aria-disabled='true']):hover { background: rgb(var(--fg) / .1); color: rgb(var(--fg)); }
+.home-arrange .home-run-card-top > button.home-header-chevron:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 0; }
+.home-arrange .home-map-group-header > .home-header-slot { flex: none; width: 18px; }
+.home-arrange .home-header-grip { flex: none; display: inline-flex; width: 16px; height: 24px; margin-left: -4px; color: rgb(var(--fg-muted)); opacity: 0; transition: opacity 90ms ease; cursor: move; }
+.home-arrange .home-header-grip svg { fill: currentColor; }
+.home-arrange :is(.home-map-project-header, .home-map-group-header, .home-run-card-top):is(:hover, :focus-within) > .home-header-grip,
+.home-arrange [data-visual-selected='true'] :is(.home-map-project-header, .home-map-group-header, .home-run-card-top) > .home-header-grip { opacity: 1; }
+.home-arrange .home-run-card-top { display: grid; grid-template-columns: 18px 16px minmax(0, 1fr); column-gap: 4px; align-items: center; }
+.home-arrange .home-run-card-top > .home-header-grip { margin-left: 0; }
+.home-arrange .home-run-card-title { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.home-arrange .home-run-card-top > .home-run-card-state { grid-column: 3; margin-top: 0; }
+
+/* 368 item 9: a project's persistent resize corner (no selection needed). Quiet at rest, accent on hover. */
+.home-arrange .home-container-grips .home-container-grip .home-container-corner { pointer-events: all; cursor: nwse-resize; outline: none; }
+.home-arrange .home-container-corner-hit { fill: transparent; stroke: none; pointer-events: all; }
+.home-arrange .home-container-corner-mark { fill: none; stroke: rgb(var(--fg-muted)); stroke-width: 1.4; stroke-linecap: round; opacity: .7; pointer-events: none; transition: stroke 90ms ease, opacity 90ms ease; }
+.home-arrange .home-container-corner:is(:hover, :focus-visible) .home-container-corner-mark { stroke: rgb(var(--accent)); opacity: 1; }

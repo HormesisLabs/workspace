@@ -1,0 +1,71 @@
+/* 319 · the project header's asleep chip and its drawer (option B). Text is --fg / --fg-muted on --bg-panel or --bg-raise
+   (≥ 4.5:1 in both themes); never an opacity veil. The drawer is an overlay: fixed, out of the map's flow. */
+.home-arrange [data-container-header] .home-asleep-chip { font: inherit; flex: none; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; color: rgb(var(--fg-muted)); font-size: .92em; font-variant-numeric: tabular-nums; background: none; border: 1px solid rgb(var(--border)); padding: 0 5px; border-radius: 5px; cursor: pointer; }
+.home-arrange [data-container-header] .home-asleep-chip:hover, .home-arrange [data-container-header] .home-asleep-chip[aria-expanded="true"] { color: rgb(var(--fg)); border-color: rgb(var(--border-strong)); }
+.home-arrange [data-container-header] .home-asleep-chip:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+.home-asleep-chip .hi { flex: none; }
+
+.home-asleep-drawer { position: fixed; z-index: 60; width: 320px; display: flex; flex-direction: column; overflow: hidden; border-radius: 10px; border: 1px solid rgb(var(--border-strong)); background: rgb(var(--bg-panel)); box-shadow: var(--elev-overlay); color: rgb(var(--fg)); font-size: 12px; }
+/* 392b: the title is the drawer's subject and keeps the row; the hint takes its own line when both do not fit (it used to
+   keep its width while the title was cut: "BirdBite · 5 asleep · 333 ar…"). */
+.home-asleep-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 10px 12px 6px; }
+.home-asleep-head strong { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-asleep-hint { margin-left: auto; color: rgb(var(--fg-muted)); font-size: 11px; white-space: nowrap; }
+.home-asleep-filter { margin: 0 10px 6px; padding: 4px 8px; font: inherit; font-size: 12px; border-radius: 6px; border: 1px solid rgb(var(--border)); background: rgb(var(--bg)); color: rgb(var(--fg)); }
+.home-asleep-filter::placeholder { color: rgb(var(--fg-muted)); }
+.home-asleep-filter:focus-visible { outline: none; border-color: rgb(var(--accent)); }
+.home-asleep-list { overflow-y: auto; overscroll-behavior: contain; padding: 0 4px 8px; min-height: 0; }
+.home-asleep-list ul { list-style: none; margin: 0; padding: 0; }
+/* The group heading's words wear the map's one label tier (.home-map-label, type.css). */
+.home-asleep-group { display: flex; align-items: center; gap: 6px; width: 100%; padding: 8px 8px 3px; color: rgb(var(--fg-muted)); font: inherit; font-size: 11px; background: none; border: 0; text-align: left; }
+button.home-asleep-group { cursor: pointer; }
+button.home-asleep-group:hover { color: rgb(var(--fg)); }
+.home-asleep-show { margin-left: auto; font: inherit; font-size: 11px; font-weight: 500; color: rgb(var(--fg-muted)); background: none; border: 0; padding: 0 2px; border-radius: 4px; cursor: pointer; }
+.home-asleep-show:hover { color: rgb(var(--fg)); text-decoration: underline; }
+.home-asleep-row { display: grid; grid-template-columns: 12px minmax(0, auto) minmax(0, 1fr); align-items: center; column-gap: 7px; width: 100%; padding: 4px 8px; font: inherit; font-size: 12px; text-align: left; color: rgb(var(--fg)); background: none; border: 0; border-radius: 6px; cursor: pointer; }
+.home-asleep-row:hover, .home-asleep-row:focus-visible { background: rgb(var(--bg-elev)); outline: none; }
+.home-asleep-row[data-selected] { background: rgb(var(--bg-selected)); }
+.home-asleep-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-asleep-task { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: rgb(var(--fg-muted)); font-size: 11px; }
+.home-asleep-empty { margin: 6px 8px; color: rgb(var(--fg-muted)); }
+.home-asleep-archived { margin-top: 4px; border-top: 1px solid rgb(var(--border)); padding-top: 9px; }
+
+/* 331 · a group's fixed slot. The reserved cells of a group with nobody awake: hairline dashed, --fg-muted text (≥ 4.5:1 on
+   the group's section fill in both themes), never a veil. A full slot's last cell is the "+N more" chip: a card-sized button
+   on --bg-elev; warn-tinted when someone in it needs you. */
+.home-slot-reserve { box-sizing: border-box; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px dashed rgb(var(--border-strong)); border-radius: 10px; color: rgb(var(--fg-muted)); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.home-slot-reserve .hi { flex: none; }
+.home-slot-more { box-sizing: border-box; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid rgb(var(--border-strong)); background: rgb(var(--bg-elev)); color: rgb(var(--fg)); font: inherit; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.home-slot-more:hover, .home-slot-more[aria-expanded="true"] { background: rgb(var(--bg-selected)); }
+.home-slot-more:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.home-slot-more[data-needs] { border-color: rgb(var(--warn) / .7); background: color-mix(in srgb, rgb(var(--bg-elev)), rgb(var(--warn)) 14%); }
+/* 331 r2: the Leads chip, inline in its header's counts (its cells all hold leads). */
+.home-slot-more.home-slot-more-inline { width: auto; height: 20px; flex: none; padding: 0 8px; border-radius: 6px; font-size: 12px; }
+/* 368 r6: a full slot's paging chip and a project's new-groups chip sit in the header's own row (not in its optional
+   metadata): never shrunk away, the title truncates instead. */
+.home-slot-more.home-slot-more-inline.home-slot-always { flex: none; margin-left: auto; white-space: nowrap; pointer-events: auto; }
+.home-asleep-drawer[data-more] .home-asleep-row { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+/* 331 r2 · the reserved cell as the "More groups" strip: a hairline dashed box, one row per group (a button that lists its
+   agents); --fg-muted counts, warn when someone in that group needs you. */
+.home-container-boundary[data-reserve-cell] { stroke-dasharray: 4 3; }
+.home-slot-strip { box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; overflow: hidden; font-size: 12px; color: rgb(var(--fg)); }
+/* The heading wears the map's one label tier (.home-map-label, type.css); only its spacing is here. */
+.home-slot-strip-head { padding-bottom: 4px; }
+.home-slot-strip-row { display: flex; align-items: center; gap: 8px; height: 20px; padding: 0 6px; border: 0; border-radius: 5px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.home-slot-strip-row:hover, .home-slot-strip-row[aria-expanded="true"] { background: rgb(var(--bg-elev)); }
+.home-slot-strip-row:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+.home-slot-strip-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.home-slot-strip-n { flex: none; color: rgb(var(--fg-muted)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.home-slot-strip-row[data-needs] .home-slot-strip-n { color: rgb(var(--warn)); }
+/* r3: every row, scrolling inside the cell's fixed footprint. */
+.home-slot-strip-rows { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; overscroll-behavior: contain; }
+/* 331 r2 · the one-time "Keep the map still" card: where the Undo toast sits (it never shows with a toast), --fg on --bg-elev,
+   body in --fg-muted; stays until clicked. Narrow screens: full width less the 16 px gutters. */
+.home-slots-intro { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); z-index: 30; box-sizing: border-box; width: min(460px, calc(100% - 32px)); display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 10px; background: rgb(var(--bg-elev)); border: 1px solid rgb(var(--border-strong)); box-shadow: var(--elev-overlay); color: rgb(var(--fg)); font-size: 12px; line-height: 1.45; }
+.home-slots-intro strong { font-size: 13px; font-weight: 650; }
+.home-slots-intro span { color: rgb(var(--fg-muted)); }
+.home-slots-intro-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.home-slots-intro-actions button { font: inherit; font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+.home-slots-intro-go { background: rgb(var(--accent) / .22); color: rgb(var(--fg)); border: 1px solid rgb(var(--accent) / .7); }
+.home-slots-intro-later { background: none; color: rgb(var(--fg)); border: 1px solid rgb(var(--border-strong)); }
+.home-slots-intro-actions button:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }

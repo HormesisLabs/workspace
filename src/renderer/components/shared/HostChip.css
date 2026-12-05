@@ -1,0 +1,25 @@
+/* 201: the Host chip — the machine's load, memory and disk, one glyph + number each, border = the worst level.
+   Same height and radius as the account chips beside it; never changes the bar's height. */
+.host-chip { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: 22px; padding: 0 7px; border: 1px solid rgb(var(--border)); border-radius: 6px; background: rgb(var(--bg)); color: rgb(var(--fg-muted)); font: inherit; font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.host-chip:hover { border-color: rgb(var(--border-strong)); color: rgb(var(--fg)); }
+.host-chip:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.host-chip[data-tone='amber'] { border-color: rgb(var(--warn) / .6); }
+.host-chip[data-tone='red'] { border-color: rgb(var(--err) / .7); }
+.host-chip-name { font-weight: 600; color: rgb(var(--fg)); }
+.host-chip-part { display: inline-flex; align-items: center; gap: 2px; }
+.host-chip-glyph { width: 11px; height: 11px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.host-chip-part[data-level='amber'] { color: rgb(var(--warn)); }
+.host-chip-part[data-level='red'] { color: rgb(var(--err)); font-weight: 600; }
+@media (max-width: 1100px) { .host-chip-part[data-level='green'] { display: none; } }
+/* 206: short of room (statusbar-fit.ts step 1) the chip is its machine glyph in its level; hover and click keep every
+   number. 213: a glyph, not a dot — a dot beside the Workspace pill's read as two copies of one control. */
+.host-chip-mark { display: none; width: 12px; height: 12px; flex: none; fill: none; stroke: rgb(var(--ok)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.host-chip[data-tone='amber'] .host-chip-mark { stroke: rgb(var(--warn)); }
+.host-chip[data-tone='red'] .host-chip-mark { stroke: rgb(var(--err)); }
+.throughput-statusbar[data-squeeze]:not([data-squeeze="1"]) .host-chip { padding: 0 5px; }
+.throughput-statusbar[data-squeeze]:not([data-squeeze="1"]) .host-chip-mark { display: block; }
+.throughput-statusbar[data-squeeze]:not([data-squeeze="1"]) .host-chip > :not(.host-chip-mark) { display: none; }
+/* 453 r3 (founder: "Workspace Health: Host overloaded: 16 GB free on disk" led the bar as a sentence; Ruling 8): folded,
+   the chip still says what is wrong — any amber/red reading keeps its glyph and number ("disk 16 GB" in red); only the
+   green ones and the word go. */
+.throughput-statusbar[data-squeeze]:not([data-squeeze="1"]) .host-chip > .host-chip-part:not([data-level='green']) { display: inline-flex; }

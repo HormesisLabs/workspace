@@ -1,0 +1,53 @@
+/* founder.141 compress lane: cards compressed in place (Addendum 8) and selected vs related (Addendum 10). */
+
+/* Compression: the card is scaled by its group (SVG transform), one rung at a time (R-FLOOR, home-compress.ts): full card,
+   chip (.45), dot (.12). Only idle / asleep members take a rung; important ones stay full cards. */
+.home-arrange .home-agent-tile[data-lod] .home-tile-body,
+.home-arrange .home-agent-tile[data-lod] .home-map-halo,
+.home-arrange .home-agent-tile[data-lod] .home-compress-dot { transition: opacity 160ms ease; }
+.home-arrange .home-compress-dot { opacity: 0; pointer-events: none; }
+.home-arrange .home-compress-dot rect { fill: rgb(var(--bg-panel)); stroke: rgb(var(--border)); stroke-width: 6; }
+.home-arrange .home-agent-tile[data-lod='dot'] .home-compress-dot { opacity: 1; }
+.home-arrange .home-agent-tile[data-lod='dot'] :is(.home-tile-body, .home-map-halo) { opacity: 0; }
+.home-arrange .home-agent-tile[data-work='working'] .home-compress-dot rect { fill: rgb(var(--home-working) / .35); stroke: rgb(var(--home-working) / .8); }
+.home-arrange .home-agent-tile[data-work='needs-you'] .home-compress-dot rect { fill: rgb(var(--warn) / .3); stroke: rgb(var(--warn)); }
+.home-arrange .home-agent-tile[data-work='failed'] .home-compress-dot rect { fill: rgb(var(--home-failed) / .3); stroke: rgb(var(--home-failed)); }
+/* Chip: identity, role and state icons stay (152 §11a: icon slots exist at every LOD, only prose drops); a chip's text and icons
+   are enlarged together to stay legible at its smaller scale. */
+.home-arrange .home-agent-tile[data-lod='chip'] :is(.home-work-badge, .home-inline-summary) { display: none; }
+.home-arrange .home-agent-tile[data-lod='chip'] .home-lead-project { height: auto; gap: 8px; }
+.home-arrange .home-agent-tile[data-lod='chip'] .home-lead-project :is(.project-identity-icon, .project-identity-icon img) { width: 28px; height: 28px; }
+.home-arrange .home-agent-tile[data-lod='chip'] .home-lead-project .hi { width: 20px; height: 20px; }
+.home-arrange .home-agent-tile[data-lod='chip'] .home-lead-project .hi-provider { width: 20px; height: 20px; font-size: 12px; border-radius: 5px; }
+.home-arrange .home-agent-tile[data-lod='chip'] .home-lead-project .hi-provider-official { font-size: 20px; }
+.home-arrange .home-agent-tile[data-lod='chip'] .home-tile-content { justify-content: safe center; gap: 6px; }
+.home-arrange .home-agent-tile[data-lod='chip'] .home-tile-content > .home-map-name { font-size: 20px; line-height: 24px; }
+.home-arrange .home-agent-tile[data-lod='chip'] .home-tile-state { font-size: 17px; line-height: 20px; }
+/* R-NAME at the chip rung (196): the whole name, wrapped onto more lines when it must — never an ellipsis. */
+.home-arrange .home-agent-tile[data-lod='chip'] :is(.home-tile-content > .home-map-name, .home-card-name-text) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+
+/* Selected vs related (Addendum 10): three distinct states, never the same colour or weight. */
+/* 1. Selected: a thick solid accent ring plus a fill tint. */
+/* One ring only (never stacked): the card's own outline and the soft halo give way to the ring; the card keeps the tint. */
+/* 152 §11a: exactly one ring on a selected card. The selection layer draws it; the card's own outline (idle border, the working
+   ring, the needs-you ring) steps aside while selected — the working state still reads from the glyph and the tint. */
+.home-arrange .home-map-agent.home-agent-tile:is([data-selected='true'], [data-multiselected='true']) .home-map-halo { stroke: none; stroke-width: 0; fill: color-mix(in srgb, rgb(var(--accent)) 14%, rgb(var(--bg-panel))); animation: none; }
+.home-arrange [data-selected='true'] > .home-run-card { outline: none; }
+/* 2. Related to the selection: a thin dotted neutral outline, no fill, no amber. */
+.home-arrange [data-related='true']:not([data-selected='true']) .home-map-halo { stroke: rgb(var(--fg) / .7); stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; fill: color-mix(in srgb, rgb(var(--fg)) 3%, rgb(var(--bg-panel))); }
+.home-arrange [data-related='true']:not([data-selected='true']) > .home-run-card { outline: 1.5px dotted rgb(var(--fg) / .7); outline-offset: 2px; border-color: rgb(var(--border)); }
+.home-arrange .home-map-group-header .home-collapsed-group[data-related='true'] { box-shadow: none; outline: 1.5px dotted rgb(var(--fg) / .7); outline-offset: 1px; border-radius: 6px; }
+/* 3. Everything else: dimmed, with no outline (data-selection-dim / data-muted, home-layout.css). */
+
+/* Item 5: a project has no collapse control. Its identity takes slot 1, at the x a group's chevron sits (2 px in). */
+.home-arrange .home-map-project-header > .home-container-grab:first-child { margin-left: 2px; }
+
+/* 152 §11a, K12 (1c): every icon slot on a card keeps at least 10 px in the CARD's own units — its Near size. `--tile-screen`
+   is 1 since K12 (home-layout.css), so these floors scale with the card like its text and never outgrow it. */
+.home-arrange .home-tile-content .home-lead-project :is(.project-identity-icon, .project-identity-icon img) { min-width: calc(10px / var(--tile-screen, 1)); min-height: calc(10px / var(--tile-screen, 1)); }
+.home-arrange .home-tile-content :is(.home-lead-project .hi, .home-lead-project .hi-provider, .home-tile-state .hi) { min-width: calc(10px / var(--tile-screen, 1)); min-height: calc(10px / var(--tile-screen, 1)); }
+.home-arrange .home-tile-content .home-lead-project .hi-provider-official { font-size: max(12px, calc(10px / var(--tile-screen, 1))); }
+/* 281 (286 AUDIT #4): the status glyph is ONE 14 px box in every state (STATUS_GLYPH_BOX_PX, icon-floor.ts); each shape is scaled
+   into it by its viewBox, so its ink holds the 10 px floor and the status word starts at the same x on every card. */
+/* 332: the ONE card row icon box (index.css --card-icon, icon-floor.ts STATUS_GLYPH_BOX_PX); was 14 beside 10–11 px counters. */
+.home-arrange .home-tile-content .home-tile-state .home-glyph-inline[data-fit] { flex: none; width: var(--card-icon); height: var(--card-icon); min-width: var(--card-icon); min-height: var(--card-icon); }

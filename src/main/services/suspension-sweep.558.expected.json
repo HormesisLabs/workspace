@@ -1,0 +1,391 @@
+[
+ {
+  "name": "founder: under budget, idle timer 30 min",
+  "picks": [
+   "pty-L18",
+   "pty-L20",
+   "pty-L38",
+   "pty-L42",
+   "pty-L43",
+   "pty-L27",
+   "pty-L28",
+   "pty-L30"
+  ],
+  "offered": [
+   [
+    [
+     "pty-L18",
+     "pty-L20",
+     "pty-L38",
+     "pty-L42",
+     "pty-L43",
+     "pty-L27",
+     "pty-L28",
+     "pty-L30",
+     "pty-L49",
+     "pty-L32",
+     "pty-L50",
+     "pty-L16",
+     "pty-L51"
+    ],
+    {
+     "floorMs": 1800000,
+     "want": 8,
+     "demand": "background"
+    }
+   ]
+  ],
+  "returned": false,
+  "slotBlockers": null
+ },
+ {
+  "name": "founder: under budget, idle timer 30 min, archiver frees one",
+  "picks": [
+   "pty-L18",
+   "pty-L20",
+   "pty-L38",
+   "pty-L42",
+   "pty-L43",
+   "pty-L27",
+   "pty-L28",
+   "pty-L30"
+  ],
+  "offered": [
+   [
+    [
+     "pty-L18",
+     "pty-L20",
+     "pty-L38",
+     "pty-L42",
+     "pty-L43",
+     "pty-L27",
+     "pty-L28",
+     "pty-L30",
+     "pty-L49",
+     "pty-L32",
+     "pty-L50",
+     "pty-L16",
+     "pty-L51"
+    ],
+    {
+     "floorMs": 1800000,
+     "want": 8,
+     "demand": "background"
+    }
+   ]
+  ],
+  "returned": false,
+  "slotBlockers": null
+ },
+ {
+  "name": "over budget (45), idle timer 30 min",
+  "picks": [
+   "pty-L18",
+   "pty-L20",
+   "pty-L38",
+   "pty-L42",
+   "pty-L43",
+   "pty-L27",
+   "pty-L28",
+   "pty-L30"
+  ],
+  "offered": [
+   [
+    [
+     "pty-L18",
+     "pty-L38",
+     "pty-L43",
+     "pty-L27",
+     "pty-L32"
+    ],
+    {
+     "floorMs": 1800000,
+     "want": 8,
+     "demand": "background",
+     "reclaim": true
+    }
+   ]
+  ],
+  "returned": false,
+  "slotBlockers": null
+ },
+ {
+  "name": "over budget (45), idle timer off (5 min floor)",
+  "picks": [
+   "pty-L18",
+   "pty-L38",
+   "pty-L43",
+   "pty-L27",
+   "pty-L32",
+   "pty-L37"
+  ],
+  "offered": [
+   [
+    [
+     "pty-L18",
+     "pty-L38",
+     "pty-L43",
+     "pty-L27",
+     "pty-L32",
+     "pty-L37"
+    ],
+    {
+     "floorMs": 300000,
+     "want": 6,
+     "demand": "background",
+     "reclaim": true
+    }
+   ]
+  ],
+  "returned": true,
+  "slotBlockers": null
+ },
+ {
+  "name": "over budget (45), idle timer 2000 min: nobody past the floor",
+  "picks": [],
+  "offered": [],
+  "returned": false,
+  "slotBlockers": null
+ },
+ {
+  "name": "under budget, idle timer 2000 min: nobody past the timer",
+  "picks": [],
+  "offered": [],
+  "returned": false,
+  "slotBlockers": null
+ },
+ {
+  "name": "at budget, a spawn waits",
+  "picks": [
+   "pty-L43"
+  ],
+  "offered": [
+   [
+    [
+     "pty-L43",
+     "pty-L32",
+     "pty-L42",
+     "pty-L51",
+     "pty-L18",
+     "pty-L28",
+     "pty-L49",
+     "pty-L38",
+     "pty-L27",
+     "pty-L16",
+     "pty-L37",
+     "pty-L26",
+     "pty-L46"
+    ],
+    {
+     "floorMs": 300000,
+     "want": 1,
+     "demand": "spawn",
+     "reclaim": true
+    }
+   ]
+  ],
+  "returned": false,
+  "slotBlockers": {
+   "idleKept": 15,
+   "reasons": {
+    "open-lane": 3,
+    "coordinator": 1,
+    "graph-node-open": 1,
+    "unanswered-handoff": 7,
+    "open-obligation": 1,
+    "monitor-or-loop": 2
+   }
+  }
+ },
+ {
+  "name": "at budget, two wakes queued",
+  "picks": [
+   "pty-L43",
+   "pty-L32"
+  ],
+  "offered": [
+   [
+    [
+     "pty-L43",
+     "pty-L32",
+     "pty-L42",
+     "pty-L51",
+     "pty-L18",
+     "pty-L28",
+     "pty-L49",
+     "pty-L38",
+     "pty-L27",
+     "pty-L16",
+     "pty-L37",
+     "pty-L26",
+     "pty-L46"
+    ],
+    {
+     "floorMs": 300000,
+     "want": 2,
+     "demand": "queued",
+     "reclaim": true
+    }
+   ]
+  ],
+  "returned": false,
+  "slotBlockers": {
+   "idleKept": 15,
+   "reasons": {
+    "open-lane": 3,
+    "coordinator": 1,
+    "graph-node-open": 1,
+    "unanswered-handoff": 7,
+    "open-obligation": 1,
+    "monitor-or-loop": 2
+   }
+  }
+ },
+ {
+  "name": "at budget, the human asks",
+  "picks": [
+   "pty-L18",
+   "pty-L20",
+   "pty-L38",
+   "pty-L42",
+   "pty-L43",
+   "pty-L27",
+   "pty-L28",
+   "pty-L30"
+  ],
+  "offered": [
+   [
+    [
+     "pty-L18",
+     "pty-L37",
+     "pty-L20",
+     "pty-L38",
+     "pty-L23",
+     "pty-L42",
+     "pty-L43",
+     "pty-L26",
+     "pty-L44",
+     "pty-L27",
+     "pty-L28",
+     "pty-L46",
+     "pty-L30",
+     "pty-L49",
+     "pty-L32",
+     "pty-L15",
+     "pty-L50",
+     "pty-L16",
+     "pty-L51",
+     "pty-L34",
+     "pty-L35",
+     "pty-L36",
+     "pty-L19",
+     "pty-L21",
+     "pty-L39",
+     "pty-L40",
+     "pty-L24",
+     "pty-L25",
+     "pty-L45",
+     "pty-L47",
+     "pty-L48",
+     "pty-L31"
+    ],
+    {
+     "floorMs": 60000,
+     "want": 8,
+     "demand": "human"
+    }
+   ]
+  ],
+  "returned": false,
+  "slotBlockers": {
+   "idleKept": 15,
+   "reasons": {
+    "open-lane": 3,
+    "coordinator": 1,
+    "graph-node-open": 1,
+    "unanswered-handoff": 7,
+    "open-obligation": 1,
+    "monitor-or-loop": 2
+   }
+  }
+ },
+ {
+  "name": "at budget, the human asks, idle timer off",
+  "picks": [
+   "pty-L18"
+  ],
+  "offered": [
+   [
+    [
+     "pty-L18",
+     "pty-L37",
+     "pty-L20",
+     "pty-L38",
+     "pty-L23",
+     "pty-L42",
+     "pty-L43",
+     "pty-L44",
+     "pty-L27",
+     "pty-L28",
+     "pty-L46",
+     "pty-L30",
+     "pty-L49",
+     "pty-L32",
+     "pty-L15",
+     "pty-L50",
+     "pty-L16",
+     "pty-L51",
+     "pty-L34",
+     "pty-L35",
+     "pty-L36",
+     "pty-L19",
+     "pty-L21",
+     "pty-L39",
+     "pty-L40",
+     "pty-L24",
+     "pty-L25",
+     "pty-L26",
+     "pty-L45",
+     "pty-L47",
+     "pty-L48",
+     "pty-L31"
+    ],
+    {
+     "floorMs": 60000,
+     "want": 1,
+     "demand": "human"
+    }
+   ]
+  ],
+  "returned": true,
+  "slotBlockers": {
+   "idleKept": 16,
+   "reasons": {
+    "open-lane": 3,
+    "coordinator": 1,
+    "graph-node-open": 1,
+    "unstaged-work": 1,
+    "unanswered-handoff": 7,
+    "open-obligation": 1,
+    "monitor-or-loop": 2
+   }
+  }
+ },
+ {
+  "name": "at budget, a spawn waits while every agent works",
+  "picks": [],
+  "offered": [],
+  "returned": false,
+  "slotBlockers": {
+   "idleKept": 0,
+   "reasons": {}
+  }
+ },
+ {
+  "name": "over budget (45) while every agent works",
+  "picks": [],
+  "offered": [],
+  "returned": false,
+  "slotBlockers": null
+ }
+]

@@ -1,0 +1,14 @@
+/* Project glyph (HW#111): em-sized from the text beside it — tile = .8em (1.1 × cap height), letter = .5em
+   (the sidebar's 10 / 16), neutral dot for no project. Centred by its flex row. */
+.project-glyph { display: inline-grid; place-items: center; flex: none; width: .8em; height: .8em; border-radius: .25em; line-height: 1; overflow: hidden; }
+.project-glyph[data-kind='image'] > img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.project-glyph[data-kind='letter'] { color: rgb(var(--bg)); }
+.project-glyph[data-kind='letter'] > b { font-size: .5em; font-weight: 700; font-family: system-ui, -apple-system, sans-serif; }
+/* 288 (286 #18): a letter is only drawn where it is legible — at the type scale's 10 px floor, which needs the 16 px
+   tile (the sidebar's). Smaller tiles (the dock header 11.2, pane strip 8, terminal label 7.2) drew the letter at
+   7 / 5 / 4.5 px. There the tile alone is the glyph: a clean rounded square in the project's colour. The tile
+   measures itself (size container), so this holds wherever the glyph is placed. */
+.project-glyph[data-kind='letter'] { container: project-glyph / size; }
+@container project-glyph (max-height: 15.5px) { .project-glyph[data-kind='letter'] > b { display: none; } }
+.project-glyph[data-kind='none'] { width: .36em; height: .36em; margin: 0 .22em; border-radius: 50%; background: rgb(var(--fg-faint)); }
+.dock-title-glyph { margin-right: -4px; }

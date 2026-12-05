@@ -1,0 +1,40 @@
+/* 435 S6: the lane chip in a card's spare band under its rows and the lane verdict on the worker ↔ reviewer line (lane-marks.ts).
+   Theme tokens only, so dark and light follow the app. Its width model is `laneChipPx` (card-row-fit.ts): keep the two
+   in step. */
+
+.home-lane-chip-row { display: flex; flex: none; height: 14px; min-width: 0; }
+.home-lane-chip-row .home-lane-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 14px; /* LANE_CHIP_H */
+  padding: 0 5px;
+  gap: 3px;
+  border: 1px solid rgb(var(--lane-chip-tone) / .55);
+  border-radius: var(--chip-radius);
+  background: rgb(var(--lane-chip-tone) / .12);
+  color: rgb(var(--lane-chip-tone));
+  font-size: 10px; /* laneChipPx */
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: auto;
+}
+.home-lane-chip[data-tone='isolated'], .home-lane-chip[data-tone='merged'] { --lane-chip-tone: var(--ok); }
+.home-lane-chip[data-tone='shared'] { --lane-chip-tone: var(--warn); }
+.home-lane-chip[data-tone='reviewing'] { --lane-chip-tone: var(--fg-muted); }
+
+.home-lane-verdict { pointer-events: none; }
+.home-lane-verdict circle { stroke: rgb(var(--bg)); stroke-width: 1.5; }
+.home-lane-verdict path { fill: none; stroke: rgb(var(--bg)); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.home-lane-verdict text { font-size: 11px; font-weight: 650; paint-order: stroke; stroke: rgb(var(--bg)); stroke-width: 3px; }
+.home-lane-verdict[data-verdict='pass'] circle { fill: rgb(var(--ok)); }
+.home-lane-verdict[data-verdict='pass'] text { fill: rgb(var(--ok)); }
+.home-lane-verdict[data-verdict='fail'] circle { fill: rgb(var(--err)); }
+.home-lane-verdict[data-verdict='fail'] text { fill: rgb(var(--err)); }
+
+.home-lane-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.home-lane-chip > svg { flex: none; }

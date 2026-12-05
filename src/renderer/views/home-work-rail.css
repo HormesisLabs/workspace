@@ -1,0 +1,95 @@
+.home-work-layout { grid-row: 3; display: grid; grid-template-columns: var(--home-work-width, 288px) minmax(0, 1fr); min-height: 0; position: relative; }
+.home-map-shell.home-arrange .home-work-layout > .home-map-surface { grid-column: 2; grid-row: 1; }
+.home-work-layout[data-narrow='true'] { grid-template-columns: minmax(0, 1fr); }
+.home-map-shell.home-arrange .home-work-layout[data-narrow='true'] > .home-map-surface { grid-column: 1; }
+.home-work-rail { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid rgb(var(--border)); background: rgb(var(--bg-panel)); color: rgb(var(--fg)); }
+.home-work-rail header { display: flex; align-items: center; padding: 7px; gap: 5px; min-height: 38px; }
+.home-work-toggle { display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+.home-work-toggle > span:last-child { color: rgb(var(--fg-muted)); }
+.home-work-sort { margin-left: auto; font-size: 10px; color: rgb(var(--fg-muted)); }
+.home-work-rail[data-open='false'] header { padding: 8px 5px; }
+.home-work-rail[data-open='false'] .home-work-toggle { flex-direction: column; font-size: 10px; }
+.home-work-rail[data-narrow='true'] { position: absolute; z-index: 5; inset: 0 auto 0 0; width: min(320px, 88%); box-shadow: 4px 0 18px rgb(var(--shadow) / .2); }
+.home-work-rail[data-narrow='true'][data-open='false'] { inset: 6px auto auto 6px; width: auto; border: 1px solid rgb(var(--border)); border-radius: 6px; box-shadow: none; }
+.home-work-rail[data-narrow='true'][data-open='false'] .home-work-toggle { flex-direction: row; }
+.home-work-scroll { overflow: auto; min-height: 0; padding: 0 8px 12px; }
+.home-work-group { display: flex; align-items: center; width: 100%; gap: 6px; padding: 10px 2px 6px; font-size: 11px; }
+.home-work-group > span:last-child { margin-left: auto; color: rgb(var(--fg-muted)); }
+.home-work-row { border: 1px solid rgb(var(--border)); border-radius: 6px; margin-bottom: 6px; overflow: hidden; }
+.home-work-row[data-related='true'] { border-color: rgb(var(--accent)); background: rgb(var(--accent) / .09); }
+.home-work-row > button:first-child { display: flex; flex-direction: column; width: 100%; padding: 8px; gap: 4px; text-align: left; min-width: 0; }
+.home-work-row button:focus-visible, .home-work-toggle:focus-visible, .home-work-group:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: -2px; }
+.home-work-task, .home-work-owner, .home-work-state { display: flex; align-items: center; width: 100%; gap: 6px; min-width: 0; }
+.home-work-task strong, .home-work-owner > span, .home-work-run, .home-work-reason { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.home-work-task { font-size: 12px; }.home-work-task i { font-style: normal; flex-shrink: 0; }
+.home-work-row[data-work='needs-you'] .home-work-task i { color: #d0a054; }
+.home-work-owner, .home-work-run, .home-work-state, .home-work-reason { font-size: 10px; }
+.home-work-owner .project-identity { flex-shrink: 0; }
+.home-work-run, .home-work-reason { color: rgb(var(--fg-muted)); max-width: 100%; }
+.home-work-state { flex-wrap: wrap; }.home-work-state time { margin-left: auto; color: rgb(var(--fg-muted)); }
+.home-work-show { display: block; padding: 3px 8px 7px; font-size: 10px; color: rgb(var(--fg-muted)); }
+.home-work-show:disabled { opacity: .45; cursor: default; }
+.home-work-none { font-size: 10px; color: rgb(var(--fg-muted)); margin: 0 2px 4px; }
+.home-work-history { display: block; font-size: 11px; text-align: left; margin-top: 12px; }.home-work-history span { display: block; font-size: 10px; color: rgb(var(--fg-muted)); }
+.home-work-resize { position: absolute; z-index: 2; top: 0; right: -3px; bottom: 0; width: 6px; cursor: col-resize; touch-action: none; }
+.home-work-resize:is(:hover, :focus-visible) { background: rgb(var(--accent) / .3); outline: none; }
+.home-work-badge { font-size: 11px; color: rgb(var(--fg-muted)); padding: 3px 0; text-align: left; }
+
+/* §17: one line, 12 px gaps, one baseline (the card shows a "···" menu when the row cannot fit — card-layout.ts). */
+.home-work-layout .home-inline-summary { overflow: hidden; flex: none; display: flex; align-items: baseline; flex-wrap: nowrap; gap: 12px; min-height: 0; }
+.home-work-layout .home-inline-summary .home-inline-action { white-space: nowrap; }
+.home-work-scope { font-size: 11px; margin: 8px 0; }.home-work-scope button { text-decoration: underline; }
+
+.home-work-details { font-size: 11px; padding: 0 8px 6px; }.home-work-details > button { font-size: 10px; color: rgb(var(--fg-muted)); }.home-work-details pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 6px 0; }
+/* Keep task actions on one row; expanded evidence remains a deliberate block. */
+.home-work-details { display: inline-block; vertical-align: top; }
+.home-work-details:has(> div) { display: block; }
+.home-work-show { display: inline-block; }
+/* The stage tooltip names retries; avoid an unexplained decorative dot. */
+.home-work-layout .home-stage[data-retry='true']::after { display: none; }
+
+.home-work-layout .home-stage[data-work='review'] { background: repeating-linear-gradient(135deg, rgb(var(--home-review)) 0 4px, rgb(var(--home-review) / .35) 4px 7px); }
+
+/* Work lives in the existing sidebar; the map has no reserved Work column. */
+.home-work-layout[data-sidebar-work='true'] { grid-template-columns: minmax(0, 1fr); }
+.home-map-shell.home-arrange .home-work-layout[data-sidebar-work='true'] > .home-map-surface { grid-column: 1; }
+.home-work-sidebar-slot { min-height: 0; flex: 0 1 auto; border-block: 1px solid rgb(var(--border)); }
+.home-work-sidebar-slot[hidden] { display: none; }
+.home-work-sidebar-slot .home-work-rail { border-right: 0; max-height: 44vh; }
+.home-work-sidebar-slot .home-work-scroll { flex: 1; }
+.home-work-rail[data-embedded='true'][data-open='false'] .home-work-toggle { flex-direction: row; font-size: 12px; }
+.home-work-sidebar-slot .home-work-sort { font-size: 9px; }
+.home-work-sidebar-chip { width: 28px; height: 28px; margin: 3px auto; color: rgb(var(--fg-muted)); border: 1px solid rgb(var(--border)); border-radius: 5px; }
+
+/* Current work first (founder.137): compact two-to-three line rows, open groups
+   only when non-empty, Done today collapsed below with its count. */
+.home-work-row { margin-bottom: 4px; }
+.home-work-row > button:first-child { padding: 5px 7px 3px; gap: 2px; }
+.home-work-task time { margin-left: auto; flex-shrink: 0; font-size: 10px; color: rgb(var(--fg-muted)); }
+.home-work-task i { width: 12px; text-align: center; }
+.home-work-row[data-work='working'] .home-work-task i { color: rgb(var(--accent)); }
+.home-work-row[data-work='review'] .home-work-task i { color: #8f7ad8; }
+.home-work-row[data-work='accepted'] .home-work-task i { color: #4f9d69; }
+.home-work-row[data-work='failed'] .home-work-task i { color: #cf5b5b; }
+.home-work-row[data-work='pending'] .home-work-task i, .home-work-row[data-work='waiting'] .home-work-task i { color: rgb(var(--fg-muted)); }
+.home-work-owner .home-work-sender { color: rgb(var(--fg-muted)); flex-shrink: 4; min-width: 3ch; }
+.home-work-owner b { font-weight: normal; color: rgb(var(--fg-muted)); flex-shrink: 0; }
+.home-work-state { color: rgb(var(--fg-muted)); }
+.home-work-state .home-work-run::before { content: '·'; margin: 0 4px; }
+.home-work-actions { display: flex; flex-wrap: wrap; align-items: center; padding: 0 4px 2px; }
+.home-work-actions .home-work-details { padding: 0 4px 2px; }
+.home-work-actions .home-work-details:has(> div) { flex-basis: 100%; }
+.home-work-actions .home-work-show { padding: 0 4px 2px; }
+.home-work-empty { font-size: 11px; color: rgb(var(--fg-muted)); margin: 10px 2px; }
+.home-work-group { padding: 8px 2px 4px; }
+/* One names line: `sender → recipient · state`; the state keeps priority over long names. */
+.home-work-owner .home-work-state { display: block; flex-shrink: 0; max-width: 48%; width: auto; color: rgb(var(--fg-muted)); }
+.home-work-owner .home-work-state::before { content: '·'; margin-right: 5px; }
+/* Row actions appear for the selected, hovered or keyboard-focused row only. */
+.home-work-row:not([data-related='true']):not(:hover):not(:focus-within) .home-work-actions { display: none; }
+
+/* founder.137 §2.5: a folded group reports how many of its items the Home task selection reaches, so folding never
+   hides the answer to "what did I just select?". */
+.work-panel-group-related { margin-left: auto; font-size: 10px; color: rgb(var(--accent)); white-space: nowrap; }
+/* 213 B: the Mark done action's outcome, beside its button. */
+.home-work-details .home-work-note { margin-left: 8px; font-size: 10px; color: rgb(var(--fg-muted)); }

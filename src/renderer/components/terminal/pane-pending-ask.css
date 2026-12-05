@@ -1,0 +1,17 @@
+.pane-pending-ask {
+  position: absolute;
+  inset: var(--space-2) var(--space-2) auto;
+  z-index: 35;
+  padding: var(--space-3);
+  max-height: 40%;
+  overflow: auto;
+  background: rgb(var(--bg-elev));
+  border: 1px solid rgb(var(--border));
+  border-radius: 6px;
+  font-size: 13px;
+  color: rgb(var(--fg));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pane-pending-ask strong { display: block; margin-bottom: var(--space-2); }
+.pane-pending-ask button { margin-top: var(--space-2); text-decoration: underline; }

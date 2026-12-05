@@ -1,0 +1,22 @@
+{
+  "name": "Deliberate temporary artifact smoke (TEMPLATE)",
+  "maxConcurrency": 1,
+  "params": {
+    "artifactDir": { "description": "Required fresh absolute mktemp directory; never a repository or home directory." }
+  },
+  "nodes": {
+    "implement": {
+      "agent": "codex",
+      "cwd": "{{artifactDir}}",
+      "brief": "Deliberate live smoke. In this fresh temporary directory only, write evidence.txt containing exactly workflow-smoke-ok followed by a newline. Read it back and report its absolute path and content. Use one short turn. Do not delegate, access the network, install, build, restart, or modify any other file. Incremental spend budget: $0; subscription-covered CLI only, no paid API or usage purchase. Stop and report a blocker if that budget cannot be honored."
+    },
+    "verify": {
+      "agent": "codex",
+      "cwd": "{{artifactDir}}",
+      "verifies": "implement",
+      "maxAttempts": 1,
+      "gate": "test \"$(cat evidence.txt)\" = workflow-smoke-ok",
+      "brief": "Independently read evidence.txt in the supplied temporary directory. Check that its entire content is workflow-smoke-ok followed by a newline. Do not trust the producer report and do not edit. Report the absolute path, observed content and check result; finish with VERDICT: PASS or VERDICT: FAIL — reason. One short turn, no delegation/network/install/build/restart. Incremental spend budget: $0; subscription-covered CLI only, no paid API or usage purchase."
+    }
+  }
+}

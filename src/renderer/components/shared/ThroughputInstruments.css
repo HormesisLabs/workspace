@@ -1,0 +1,113 @@
+.throughput-instruments { display: flex; gap: 6px; flex: 0 1 auto; min-width: 0; height: 36px; }
+.throughput-chip { display: grid; grid-template-columns: auto auto; grid-template-rows: 16px 12px; column-gap: 6px; align-content: center; position: relative; min-width: 0; padding: 2px 7px; border: 1px solid rgb(var(--border)); border-radius: 5px; color: rgb(var(--fg)); background: rgb(var(--bg-panel)); text-align: left; font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; }
+.throughput-chip-name { font-weight: 600; }
+.throughput-chip-rate { white-space: nowrap; }
+.throughput-chip-workers { grid-column: 1 / 3; white-space: nowrap; color: rgb(var(--fg-muted)); font-size: 10px; }
+.throughput-chip-history { grid-column: 3; grid-row: 1 / 3; margin-left: 5px; align-self: center; }
+.throughput-sparkline { width: 80px; height: 24px; color: rgb(var(--accent)); display: block; }
+.throughput-chip-history .throughput-sparkline { width: 48px; height: 24px; }
+.throughput-no-history { font-size: 10px; color: rgb(var(--fg-muted)); }
+.throughput-chip[data-freshness="stale"] .throughput-sparkline { color: rgb(var(--fg-muted)); }
+.throughput-chip:hover { background: rgb(var(--bg-elev)); }
+.throughput-chip:focus-visible, .throughput-close:focus-visible, .throughput-popover:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.throughput-popover { position: fixed; z-index: 1000; box-sizing: border-box; width: min(360px, calc(100vw - 16px)); max-height: min(560px, calc(100vh - 72px)); overflow: auto; padding: 12px; border: 1px solid rgb(var(--border)); border-radius: 8px; background: rgb(var(--bg-panel)); color: rgb(var(--fg)); box-shadow: 0 8px 30px #0005; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.throughput-popover h3 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
+.throughput-popover h4 { font-weight: 600; margin: 0 0 4px; }
+.throughput-popover p { margin: 4px 0; color: rgb(var(--fg-muted)); }
+.throughput-detail { padding: 8px 0; border-top: 1px solid rgb(var(--border)); }
+.throughput-detail dl { display: grid; grid-template-columns: 100px 1fr; gap: 3px 8px; margin: 0 0 6px; }
+.throughput-detail dt { color: rgb(var(--fg-muted)); }
+.throughput-detail dd { margin: 0; font-variant-numeric: tabular-nums; }
+.throughput-quota { margin: 8px 0; padding-top: 6px; border-top: 1px solid rgb(var(--border)); }
+.throughput-close { float: right; padding: 2px 6px; border-radius: 3px; cursor: pointer; }
+@media (max-width: 1100px) { .throughput-chip-history { display: none; } }
+@media (max-width: 800px) {
+  .throughput-statusbar { gap: 6px; padding-left: 6px; padding-right: 6px; }
+  .throughput-instruments { gap: 3px; }
+  .throughput-chip { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 2px 4px; font-size: 10px; }
+  .throughput-chip-workers, .throughput-unit { display: none; }
+}
+/* All drawing changes follow incoming samples; no motion timer or interpolation. */
+@media (prefers-reduced-motion: reduce) {
+  .throughput-instruments *, .throughput-popover * { animation: none !important; transition: none !important; scroll-behavior: auto; }
+}
+
+/* Router ports share direction colors across LEDs, values and history. */
+.throughput-instruments, .throughput-popover { --flow-input: #67e8f9; --flow-output: #fcd34d; }
+:root[data-theme='light'] .throughput-instruments, :root[data-theme='light'] .throughput-popover { --flow-input: #006477; --flow-output: #805100; }
+.throughput-input { color: var(--flow-input); }
+.throughput-output { color: var(--flow-output); }
+.throughput-chip-ports { display: flex; gap: 9px; white-space: nowrap; }
+.throughput-port { display: inline-flex; align-items: center; gap: 3px; }
+.throughput-led { display: inline-block; width: 6px; height: 6px; border: 1px solid currentColor; border-radius: 50%; opacity: .55; flex-shrink: 0; }
+.throughput-led[data-available='true'] { background: currentColor; }
+.throughput-pulse { animation: throughput-flow .8s ease-out 1; }
+@keyframes throughput-flow { from { opacity: 1; box-shadow: 0 0 5px 2px currentColor; } to { opacity: .55; box-shadow: none; } }
+.throughput-detail .throughput-sparkline { width: 100%; height: 32px; }
+@media (max-width: 800px) { .throughput-chip-ports { gap: 4px; } .throughput-led { width: 4px; height: 4px; } .throughput-port { gap: 2px; } }
+
+/* Equal router grids: output stays primary; input cache volume is in details. */
+.throughput-instruments { display: grid; grid-template-columns: repeat(2, 186px); gap: 6px; flex: 0 0 auto; }
+/* The name column is only as wide as the name, and row 2 spans both columns, so the
+   ports get every remaining pixel. The widest formatRate value (six characters, e.g. 999.9M) fits. */
+.throughput-chip { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 16px 12px; gap: 2px 4px; width: 186px; padding: 2px 6px; }
+.throughput-chip-name { grid-column: 1; grid-row: 1; }
+.throughput-chip-ports { grid-column: 2; grid-row: 1; justify-content: flex-end; gap: 6px; }
+.throughput-chip-workers { grid-column: 1 / 3; grid-row: 2; justify-self: start; display: block; font-size: 9px; }
+.throughput-chip-quota { grid-column: 1 / 3; grid-row: 2; justify-self: end; }
+.throughput-quota-meter { display: flex; align-items: center; gap: 4px; font-size: 9px; }
+.throughput-quota-meter meter { width: 40px; height: 7px; }
+/* 275 r3 (audit 286 #27/#28): the tallies are ONE row (a 4-column grid wrapped 7 tallies into two) at the bar's one size. */
+.throughput-status-tallies { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; font-size: 11px; }
+.throughput-tally-idle { color: rgb(var(--fg-muted)); }
+.throughput-tally-idle button { font-size: inherit; font-weight: 400; color: rgb(var(--fg-faint)); }
+/* 357: idle wears its ring like every tally (it had no dot beside its word, and a bare number once the words fold). */
+.throughput-tally-idle button > span:first-child:not(.statusbar-tally-glyph) { display: none; }
+@media(max-width: 800px) {
+  .throughput-instruments { grid-template-columns: repeat(2, 146px); gap: 3px; }
+  .throughput-chip { width: 146px; gap: 2px; padding: 2px 4px; font-size: 10px; }
+  .throughput-chip-ports { gap: 3px; }
+  .throughput-chip-workers { font-size: 9px; }
+  .throughput-quota-meter meter { width: 30px; }
+  .throughput-status-tallies { gap: 5px; }
+}
+@media(max-width: 800px) { .throughput-statusbar { gap: 4px; } }
+
+
+/* founder.140: IN and OUT numbers, quota as what is LEFT, Claude plan usage discoverability. */
+.throughput-port b { font-weight: 600; }
+.throughput-chip-slot { position: relative; display: block; min-width: 0; }
+.throughput-instruments, .throughput-popover { --quota-ok: var(--fg-muted); --quota-low: var(--warn); --quota-critical: var(--alert); }
+.throughput-chip-quota { display: flex; align-items: center; min-width: 0; }
+.throughput-quota-meter { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.throughput-quota-bar { position: relative; display: block; width: 32px; height: 5px; overflow: hidden; border-radius: 3px; background: rgb(var(--border)); flex-shrink: 0; }
+.throughput-quota-fill { position: absolute; inset: 0 auto 0 0; width: var(--quota-left); background: rgb(var(--quota-ok)); }
+[data-level='low'] .throughput-quota-bar .throughput-quota-fill { background: rgb(var(--quota-low)); }
+[data-level='critical'] .throughput-quota-bar .throughput-quota-fill { background: rgb(var(--quota-critical)); }
+.throughput-quota-meter[data-level='low'] .throughput-quota-label, .throughput-quota-window[data-level='low'] .throughput-quota-left { color: rgb(var(--quota-low)); }
+.throughput-quota-meter[data-level='critical'] .throughput-quota-label, .throughput-quota-window[data-level='critical'] .throughput-quota-left { color: rgb(var(--quota-critical)); }
+.throughput-quota-window { margin-bottom: 6px; }
+.throughput-quota-window .throughput-quota-bar { width: 100%; height: 6px; margin: 3px 0; }
+.throughput-cache { color: rgb(var(--fg-muted)); }
+.throughput-reason { display: block; color: rgb(var(--fg-muted)); font-size: 11px; }
+.throughput-plan-waiting { font-size: 9px; color: rgb(var(--fg-muted)); white-space: nowrap; }
+.throughput-narrow { display: none; }
+.throughput-enable-space { visibility: hidden; font-size: 9px; white-space: nowrap; padding: 0 4px; }
+.throughput-enable-usage { position: absolute; right: 7px; bottom: 3px; height: 12px; padding: 0 4px; border-radius: 3px; font-size: 9px; line-height: 12px; white-space: nowrap; color: rgb(var(--fg)); background: transparent; text-decoration: underline rgb(var(--accent)); text-underline-offset: 2px; cursor: pointer; }
+.throughput-enable-usage:hover { background: rgb(var(--bg-elev)); }
+.throughput-enable-usage:focus-visible, .throughput-enable-link:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+.throughput-enable-link { color: rgb(var(--fg)); text-decoration: underline rgb(var(--accent)); text-underline-offset: 2px; cursor: pointer; }
+@media(max-width: 800px) {
+  .throughput-quota-bar { width: 24px; }
+  .throughput-wide { display: none; }
+  .throughput-narrow { display: inline; }
+  .throughput-enable-usage { right: 5px; }
+}
+@media(max-width: 800px) {
+  /* At 146px the arrow carries direction (↓ 1.2k ↑ 11.4k); the activity LED is what the chip cannot afford. */
+  .throughput-port-arrow { display: inline; }
+  .throughput-led { display: none; }
+  .throughput-port { gap: 1px; }
+  .throughput-chip-ports { gap: 4px; }
+}
+.throughput-capacity { margin: 2px 0 0; font-size: 11px; color: rgb(var(--fg-muted)); font-variant-numeric: tabular-nums; }

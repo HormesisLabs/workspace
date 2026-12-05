@@ -1,0 +1,61 @@
+/* Home overview and group-count chrome. Content only: no map geometry here.
+   Mobile first — one column, wrapping rows — widening to a card grid. */
+.home-overview-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 12px; color: rgb(var(--fg)); font-size: 13px; }
+.home-overview-status { margin: 0; color: rgb(var(--fg-muted)); font-size: 12px; }
+.home-overview-heading { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: rgb(var(--fg-faint)); }
+.home-overview-section { min-width: 0; }
+.home-overview-note { margin: 4px 0 0 22px; font-size: 12px; color: rgb(var(--fg-muted)); }
+
+.home-overview-start { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px; border: 1px dashed rgb(var(--border-strong)); border-radius: 8px; }
+.home-overview-start p { margin: 0; color: rgb(var(--fg-muted)); }
+.home-overview-start-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.home-overview-action { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 32px; padding: 6px 10px; border: 1px solid rgb(var(--border)); border-radius: 6px; color: rgb(var(--fg)); background: rgb(var(--fg) / .025); text-align: left; cursor: pointer; }
+.home-overview-action small { font-size: 11px; color: rgb(var(--fg-muted)); }
+.home-overview-action[data-primary='true'] { border-color: rgb(var(--accent) / .55); }
+.home-overview-action:hover { background: rgb(var(--fg) / .065); }
+.home-overview-action:focus-visible, .home-overview-agent:focus-visible, .home-overview-disclosure:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+
+.home-overview-projects { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 720px) { .home-overview-projects { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
+.home-overview-project { min-width: 0; padding: 10px 12px; border: 1px solid rgb(var(--border)); border-radius: 8px; background: rgb(var(--bg-panel)); }
+.home-overview-project[data-archived='true'] { opacity: .75; }
+.home-overview-project-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.home-overview-project-name { min-width: 0; font-weight: 600; }
+/* ProjectIdentity truncates for the sidebar; a Home card has room to show the whole name. */
+.home-overview-project-name .project-identity-name { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.home-overview-project-summary { font-size: 12px; color: rgb(var(--fg-muted)); }
+.home-overview-empty-project { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; font-size: 12px; color: rgb(var(--fg-muted)); }
+.home-overview-groups, .home-overview-agents, .home-overview-done-list { margin: 0; padding: 0; list-style: none; }
+.home-overview-groups { margin-top: 6px; }
+.home-overview-group + .home-overview-group { border-top: 1px solid rgb(var(--border) / .6); }
+
+.home-group-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; min-height: 34px; }
+.home-group-toggle, .home-overview-disclosure { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 10rem; min-width: 0; min-height: 32px; padding: 4px 2px; color: rgb(var(--fg)); text-align: left; cursor: pointer; border-radius: 5px; }
+.home-group-toggle:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: -2px; }
+.home-group-chevron { flex: none; stroke: rgb(var(--fg-muted)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform 140ms ease; }
+[aria-expanded='true'] > .home-group-chevron { transform: rotate(90deg); }
+/* The name wraps rather than truncating; counts drop below it when space runs out. */
+.home-group-title { flex: 0 1 auto; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.home-group-counts { flex: 0 1 auto; min-width: 0; font-size: 12px; color: rgb(var(--fg-muted)); overflow-wrap: anywhere; }
+.home-group-counts::before { content: '·'; margin-right: 6px; color: rgb(var(--fg-faint)); }
+.home-group-reveal { flex: none; min-height: 28px; font-size: 11px; padding: 4px 8px; border: 1px solid rgb(var(--border)); border-radius: 5px; color: rgb(var(--fg-muted)); white-space: nowrap; cursor: pointer; }
+.home-group-reveal:hover { color: rgb(var(--fg)); background: rgb(var(--fg) / .05); }
+.home-group-reveal:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+
+.home-overview-agent { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; width: 100%; min-width: 0; min-height: 32px; padding: 4px 6px 4px 22px; border-radius: 5px; text-align: left; color: rgb(var(--fg)); cursor: pointer; position: relative; }
+.home-overview-agent:hover { background: rgb(var(--fg) / .05); }
+.home-overview-agent[aria-pressed='true'] { background: rgb(var(--bg-selected-weak)); box-shadow: inset 2px 0 0 rgb(var(--accent)); }
+.home-overview-dot { position: absolute; left: 8px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; border: 1.5px solid rgb(var(--fg-faint)); }
+/* Standalone-safe: Home's state tokens when mounted inside .hormesis-home, theme tokens otherwise. */
+.home-overview-agent[data-activity='active'] .home-overview-dot { background: rgb(var(--home-working, var(--accent))); border-color: rgb(var(--home-working, var(--accent))); }
+.home-overview-agent[data-state='awaiting'] .home-overview-dot, .home-overview-agent[data-state='blocked'] .home-overview-dot { background: rgb(var(--home-needs, var(--alert))); border-color: rgb(var(--home-needs, var(--alert))); border-radius: 1px; transform: rotate(45deg); }
+.home-overview-agent[data-activity='idle'] .home-overview-dot { background: rgb(var(--fg-faint)); }
+.home-overview-agent[data-activity='unknown'] .home-overview-dot { border-style: dotted; }
+.home-overview-agent-title { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.home-overview-agent-state { font-size: 11px; color: rgb(var(--fg-muted)); white-space: nowrap; }
+
+.home-overview-done { border-top: 1px solid rgb(var(--border)); padding-top: 6px; }
+.home-overview-disclosure { color: rgb(var(--fg-muted)); font-size: 12px; }
+.home-overview-done-list li { padding: 4px 0 4px 22px; font-size: 12px; color: rgb(var(--fg-muted)); overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) { .home-group-chevron { transition: none; } }

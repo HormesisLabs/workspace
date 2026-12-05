@@ -1,0 +1,5 @@
+/* P-V2 focus spotlight (MapSpotlight.tsx). 283: the veil's opacity is the rect's own attribute (SPOTLIGHT_VEIL_OPACITY,
+   a subtle de-emphasis); this file only fades it in from 0 to that value (no `to` frame: it animates to the attribute). */
+.home-spotlight-veil { fill: rgb(var(--bg)); animation: home-spotlight-in 280ms ease-out; }
+@keyframes home-spotlight-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .home-spotlight-veil { animation: none; } }

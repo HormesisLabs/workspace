@@ -1,0 +1,69 @@
+/* Inspector, scope chip, Find and the Undo toast (mock board 1). */
+/* 223: 8 px under the 36 px toolbar row (the counter row that used to sit between them is in the toolbar now). */
+.home-inspector { position: absolute; top: 44px; right: 12px; z-index: 30; width: 264px; border-radius: 10px; border: 1px solid rgb(var(--border)); background: rgb(var(--bg-elev)); box-shadow: var(--elev-overlay); font-size: 12px; overflow: hidden; color: rgb(var(--fg)); }
+.home-inspector header { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-bottom: 1px solid rgb(var(--border)); font-weight: 650; }
+.home-inspector-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.home-inspector-kind { margin-left: auto; color: rgb(var(--fg-faint)); font-weight: 500; font-size: 11px; white-space: nowrap; }
+.home-inspector-close { width: 20px; height: 20px; border-radius: 4px; color: rgb(var(--fg-muted)); }
+.home-inspector-close:hover { background: rgb(var(--fg) / .08); color: rgb(var(--fg)); }
+.home-inspector section { padding: 8px 10px; border-bottom: 1px solid rgb(var(--border)); }
+.home-inspector section:last-child { border-bottom: 0; }
+.home-inspector-lab { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgb(var(--fg-faint)); margin-bottom: 6px; }
+.home-inspector-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.home-inspector-fld { display: flex; align-items: center; height: 26px; border: 1px solid rgb(var(--border)); border-radius: 6px; background: rgb(var(--bg)); padding: 0 7px; gap: 6px; font-variant-numeric: tabular-nums; }
+.home-inspector-fld span { color: rgb(var(--fg-faint)); }
+.home-inspector-min { display: flex; align-items: center; gap: 5px; margin-top: 6px; color: rgb(var(--fg-faint)); font-size: 11px; }
+.home-inspector-seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid rgb(var(--border)); border-radius: 7px; overflow: hidden; }
+.home-inspector-seg button { height: 26px; font-size: 11.5px; color: rgb(var(--fg-muted)); }
+.home-inspector-seg button[aria-pressed='true'] { background: rgb(var(--accent) / .2); color: rgb(var(--fg)); font-weight: 600; }
+.home-inspector-tg { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.home-inspector-tg-text { display: flex; flex-direction: column; line-height: 1.2; }
+.home-inspector-tg-text small { font-size: 11px; color: rgb(var(--fg-faint)); }
+.home-inspector-sw { margin-left: auto; width: 28px; height: 16px; border-radius: 999px; background: rgb(var(--fg) / .16); position: relative; flex: none; }
+.home-inspector-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: rgb(var(--fg)); transition: left 120ms ease-out; }
+.home-inspector-sw[aria-checked='true'] { background: rgb(var(--accent)); }
+.home-inspector-sw[aria-checked='true']::after { left: 14px; background: rgb(var(--bg)); }
+.home-inspector-members { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.home-inspector-faint { color: rgb(var(--fg-faint)); font-size: 11px; }
+.home-inspector-state { display: flex; align-items: center; gap: 10px; }
+.home-inspector-empty { margin: 0; color: rgb(var(--fg-muted)); }
+.home-inspector button:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: -2px; }
+
+/* Scope chip: commands always name their target. */
+.home-scope { position: relative; }
+.home-scope-chip { display: inline-flex; align-items: center; gap: 6px; height: var(--hw-top-control-h); padding: 0 8px 0 10px; border-radius: 999px; border: 1px solid rgb(var(--accent) / .55); background: rgb(var(--accent) / .12); font-size: 12px; max-width: 220px; color: rgb(var(--fg)); box-sizing: border-box; }
+.home-scope-k { display: inline-flex; align-items: center; color: rgb(var(--fg-muted)); }
+.home-scope-chip b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.home-scope-chip small { font-weight: 500; color: rgb(var(--fg-muted)); }
+.home-scope-menu { position: absolute; top: 30px; left: 0; z-index: 40; min-width: 180px; padding: 4px; border-radius: 8px; border: 1px solid rgb(var(--border)); background: rgb(var(--bg-elev)); box-shadow: var(--elev-overlay); display: grid; }
+.home-scope-menu button { display: flex; align-items: center; height: 26px; padding: 0 8px; border-radius: 5px; font-size: 12px; text-align: left; color: rgb(var(--fg)); }
+.home-scope-menu button:hover { background: rgb(var(--fg) / .07); }
+.home-scope-menu button[aria-checked='true'] { color: rgb(var(--accent)); font-weight: 600; }
+
+/* Find on map. */
+.home-find { box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: var(--hw-top-control-h); width: 200px; padding: 0 8px; border-radius: 6px; border: 1px solid rgb(var(--border)); background: rgb(var(--bg)); color: rgb(var(--fg-faint)); font-size: var(--hw-top-type); }
+.home-find[data-active='true'] { border-color: rgb(var(--accent)); }
+.home-find input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: rgb(var(--fg)); font-size: var(--hw-top-type); }
+.home-find input::placeholder { color: rgb(var(--fg-faint)); }
+.home-find-n { margin-left: auto; color: rgb(var(--fg-muted)); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.home-find kbd { font: var(--hw-top-type)/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 4px; border: 1px solid rgb(var(--border)); border-bottom-width: 2px; border-radius: 4px; color: rgb(var(--fg-muted)); }
+
+/* Undo toast, bottom centre of the map. */
+.home-undo-toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; animation: home-toast-in 160ms ease-out; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 9px; background: rgb(var(--bg-elev)); border: 1px solid rgb(var(--border)); box-shadow: var(--elev-overlay); font-size: 12.5px; white-space: nowrap; color: rgb(var(--fg)); }
+.home-undo-btn { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 6px; border: 1px solid rgb(var(--border)); background: rgb(var(--bg)); font-size: 12px; color: rgb(var(--fg)); }
+.home-undo-btn:hover { border-color: rgb(var(--fg-faint)); }
+.home-undo-btn kbd { font: 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 4px; border: 1px solid rgb(var(--border)); border-bottom-width: 2px; border-radius: 4px; color: rgb(var(--fg-muted)); }
+.home-undo-x { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; color: rgb(var(--fg-muted)); }
+.home-undo-x:hover { background: rgb(var(--fg) / .08); }
+.home-map-shell[data-inspector='true'] .home-map-legend-panel { right: 290px; }
+.home-map-toolbar .home-find input, .home-find input { background: transparent; border: 0; box-shadow: none; padding: 0; height: auto; border-radius: 0; }
+@keyframes home-toast-in { from { opacity: 0; transform: translate(-50%, 6px); } }
+@media (prefers-reduced-motion: reduce) { .home-undo-toast { animation: none; } }
+.home-inspector-seg button:disabled { opacity: .45; cursor: not-allowed; }
+/* §4.3: a locked container refuses with the not-allowed cursor on its header, grip and edges. */
+.home-container-control[data-locked] *, .home-container-control[data-locked] { cursor: not-allowed !important; }
+/* L8: the fields are inputs. Same box as the read-only value had; "—" for a mixed value. */
+.home-inspector-num { width: 100%; min-width: 0; padding: 2px 4px; font: inherit; font-variant-numeric: tabular-nums; color: rgb(var(--fg)); background: rgb(var(--bg)); border: 1px solid rgb(var(--border)); border-radius: 4px; text-align: right; }
+.home-inspector-num:focus { outline: none; border-color: rgb(var(--accent)); }
+.home-inspector-num:disabled { color: rgb(var(--fg-faint)); background: transparent; border-color: transparent; }
+.home-inspector-fld[data-mixed] .home-inspector-num { text-align: center; }

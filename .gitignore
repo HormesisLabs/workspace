@@ -1,0 +1,44 @@
+# Build output
+dist/
+dist-pack/
+out/
+build/
+
+# Dependencies
+node_modules/
+
+# Logs
+*.log
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+
+# Playwright + E2E temp state
+tests/.tmp/
+playwright-report/
+test-results/
+playwright/.cache/
+
+# Local environment
+.env
+.env.local
+
+# Database backups
+*.db.bak
+
+# Local Claude Code dev settings — never commit
+.claude/settings.local.json
+
+# Stray bundled build output (app main is dist/main/index.js)
+/index.js
+
+# Scratch preview-panel demo fixture — local only
+diff-demo.ts
+
+# founder-build gate cache (pass records per tree fingerprint)
+.gate-pass/
+
+# Scratch material (never committed)
+tmp/

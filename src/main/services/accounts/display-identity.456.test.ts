@@ -1,0 +1,48 @@
+import { afterEach, expect, it, vi } from 'vitest'
+const io = vi.hoisted(() => ({ stat: vi.fn(), read: vi.fn() }))
+vi.mock('fs', async original => { const fs = await original<typeof import('fs')>(); const mocked = { ...fs, statSync: io.stat, readFileSync: io.read }; return { ...mocked, default: mocked } })
+vi.mock('./identity-host', () => ({ claudeJsonFor: (p: { configDir: string }) => `${p.configDir}/.claude.json`, identityReader: vi.fn() }))
+vi.mock('./chips-host', () => ({ quotaInputs: vi.fn() }))
+vi.mock('./profiles', () => ({ accountStore: vi.fn() }))
+vi.mock('../logger', () => ({ getLogger: () => ({ warn: vi.fn() }) }))
+import { displayIdentityOf } from './account-facts'
+afterEach(() => { io.stat.mockReset(); io.read.mockReset() })
+const body = (email: string) => JSON.stringify({ oauthAccount: { accountUuid: 'synthetic-identity', emailAddress: email, billingType: 'stripe_subscription' } })
+it('reads once until mtime or size changes and never serves a deleted/unreadable identity', () => {
+  const p = { configDir: '/synthetic/cache-456' }
+  io.stat.mockReturnValue({ mtimeMs: 10, size: 100 })
+  io.read.mockReturnValue(body('first@example.test'))
+  expect(displayIdentityOf(p)?.email).toBe('first@example.test')
+  expect(displayIdentityOf(p)?.email).toBe('first@example.test')
+  expect(io.read).toHaveBeenCalledTimes(1)
+  io.stat.mockReturnValue({ mtimeMs: 11, size: 100 }); io.read.mockReturnValue(body('next@example.test'))
+  expect(displayIdentityOf(p)?.email).toBe('next@example.test')
+  io.stat.mockReturnValue({ mtimeMs: 11, size: 101 }); io.read.mockReturnValue(body('size@example.test'))
+  expect(displayIdentityOf(p)?.email).toBe('size@example.test')
+  io.stat.mockImplementation(() => { throw new Error('gone') })
+  expect(displayIdentityOf(p)).toBeNull()
+  io.stat.mockReturnValue({ mtimeMs: 11, size: 101 }); io.read.mockReturnValue(body('restored@example.test'))
+  expect(displayIdentityOf(p)?.email).toBe('restored@example.test')
+  io.stat.mockReturnValue({ mtimeMs: 12, size: 101 }); io.read.mockReturnValue('broken json')
+  expect(displayIdentityOf(p)).toBeNull()
+  io.read.mockReturnValue(body('recovered@example.test'))
+  expect(displayIdentityOf(p)?.email).toBe('recovered@example.test')
+})
+it('keeps separate profile paths and signed-out results, exposing only display fields', () => {
+  io.stat.mockReturnValue({ mtimeMs: 1, size: 1 })
+  io.read.mockReturnValueOnce(body('one@example.test')).mockReturnValueOnce('{}')
+  expect(displayIdentityOf({ configDir: '/synthetic/one-456' })).toEqual({ email: 'one@example.test', plan: 'Claude subscription' })
+  expect(displayIdentityOf({ configDir: '/synthetic/two-456' })).toBeNull()
+  expect(displayIdentityOf({ configDir: '/synthetic/two-456' })).toBeNull()
+  expect(io.read).toHaveBeenCalledTimes(2)
+})
+
+it('review: replacing the identity file with equal mtime and size does not retain the old sign-in', () => {
+  const p={configDir:'/synthetic/replaced-review'}
+  io.stat.mockReturnValue({mtimeMs:10,size:100,ino:111,ctimeMs:10})
+  io.read.mockReturnValue(body('first@example.test'))
+  expect(displayIdentityOf(p)?.email).toBe('first@example.test')
+  io.stat.mockReturnValue({mtimeMs:10,size:100,ino:222,ctimeMs:20})
+  io.read.mockReturnValue(body('other@example.test'))
+  expect(displayIdentityOf(p)?.email).toBe('other@example.test')
+})

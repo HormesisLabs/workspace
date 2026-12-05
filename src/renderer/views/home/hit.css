@@ -1,0 +1,15 @@
+/* §6 "what you see is what you click": decoration never takes a pointer; the `?hit` overlay shows what does. */
+.home-arrange .home-lod-glow { pointer-events: none; }
+/* Resize grips take a pointer only on the selected (or resizing) container; elsewhere the corner is not a hidden target. */
+.home-arrange .home-container-grip:not([data-selected='true']):not([data-resizing='true']) { pointer-events: none; }
+.home-arrange .home-container-grips .home-container-grip:not([data-selected='true']):not([data-resizing='true']) .home-container-grip-glyph rect.home-container-grip-hit { pointer-events: none; }
+
+.home-hit-overlay { pointer-events: none; }
+.home-hit-overlay rect { fill: none; stroke-width: 1px; stroke: rgb(var(--accent) / .9); }
+.home-hit-overlay rect[data-hit-kind='container'] { stroke: rgb(120 160 255 / .7); stroke-dasharray: 4 3; }
+.home-hit-overlay rect[data-hit-kind='group-header'],
+.home-hit-overlay rect[data-hit-kind='project-header'] { stroke: rgb(255 190 80 / .9); }
+.home-hit-overlay rect[data-hit-kind='member'] { stroke: rgb(90 220 140 / .9); }
+.home-hit-overlay rect[data-hit-kind='grip'],
+.home-hit-overlay rect[data-hit-kind='handle'] { stroke: rgb(255 120 120 / .9); }
+.home-hit-overlay rect[data-hit-painted='false'] { stroke: rgb(255 60 60); stroke-dasharray: 2 2; fill: rgb(255 60 60 / .18); }
