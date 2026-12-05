@@ -1,0 +1,21 @@
+/* Selection ring (GAPS 9, founder on 157: "that selection line is too thick and inaesthetic, and covers icons").
+   ONE rule set, loaded last from SelectionLayer.tsx, replacing the 4 px / 3 px / 2 px rings and the 8 px underlay that
+   three older stylesheets fought over. Screen-constant (vector-effect); the layer is drawn under the cards, so badges
+   are never covered and the ring is entirely outside the painted rect.
+   424 (founder on 290: "Selection of agents also is imo still not obvious enough, its hard to seee"; his pick on card
+   608b0c82: "Gold ring, others dimmed"): the ring is 2.5 px at every zoom (was 1.5) in --selection (index.css), and
+   everything unselected steps back to --selection-dim while something is selected (home-layout.css). */
+.home-arrange .home-selection-frames { pointer-events: none; }
+.home-arrange .home-selection-frames rect { fill: none; vector-effect: non-scaling-stroke; animation: none !important; filter: none; }
+.home-arrange .home-selection-ring { stroke: rgb(var(--selection)); stroke-width: 2.5; fill: none; filter: none; }
+/* 424 r3 (Ben J.): the tick's badge is the one rect in the layer that paints. The rule above ties container.css's badge
+   fill and, loaded later, won: the check (--bg) was drawn on nothing. This selector out-ranks it in any load order. */
+.home-arrange .home-selection-frames .home-selection-mark rect { fill: rgb(var(--selection)); stroke: none; }
+.home-arrange .home-selection-underlay { display: none; }
+/* Several selected: one dashed set box around the union of the rings. */
+.home-arrange .home-selection-set { stroke: rgb(var(--selection) / .7); stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
+/* Hover: a 1 px outline at 60 % on the card's own halo; the fill stays the card's own (272: never transparent, the
+   sheet is opaque). The role and state fills in home-layout.css out-rank the legacy `.home-map-agent:hover` wash. */
+.home-arrange .home-agent-tile:hover:not([data-selected='true']):not([data-multiselected='true']) .home-map-halo.home-worker-surface { stroke: rgb(var(--accent) / .6); stroke-width: 1; vector-effect: non-scaling-stroke; }
+/* Selected / multiselected cards draw no halo outline of their own (the ring is the mark). */
+.home-arrange .home-agent-tile:is([data-selected='true'], [data-multiselected='true'], [data-visual-selected='true']) .home-map-halo.home-worker-surface { stroke: transparent; }

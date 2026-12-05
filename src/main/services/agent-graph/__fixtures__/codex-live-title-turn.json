@@ -1,0 +1,116 @@
+{
+ "_about": "Captured 2026-09-12 from three simultaneous interactive codex-cli 0.154.0 sessions (TUI, per-process notify override). Rollout records reduced to task_started/task_complete; input-messages truncated. Shows notify firing for the auxiliary title-generation turn (own thread-id, turn absent from the session rollout) before the assigned turn completes.",
+ "codexVersion": "0.154.0",
+ "sessions": {
+  "s1": {
+   "rolloutThreadId": "01a09702-05be-7e13-8f2d-5bbf67cefe67",
+   "records": [
+    {
+     "at": 1789239887513,
+     "type": "task_started",
+     "turn_id": "01a09702-064d-7042-9eb6-7c8871f0c81f"
+    },
+    {
+     "at": 1789239900834,
+     "type": "task_complete",
+     "turn_id": "01a09702-064d-7042-9eb6-7c8871f0c81f",
+     "last_agent_message": "No new commit: Git could not create `.git/index.lock` because permission was denied."
+    }
+   ]
+  },
+  "s2": {
+   "rolloutThreadId": "01a09702-05e2-7303-82af-9c5914e24b19",
+   "records": [
+    {
+     "at": 1789239887502,
+     "type": "task_started",
+     "turn_id": "01a09702-0648-7132-830b-93f006d19820"
+    },
+    {
+     "at": 1789239905176,
+     "type": "task_complete",
+     "turn_id": "01a09702-0648-7132-830b-93f006d19820",
+     "last_agent_message": "Commit failed: sandbox permissions prohibit writing to `.git`. No new commit hash exists."
+    }
+   ]
+  },
+  "s3": {
+   "rolloutThreadId": "01a09702-05bd-7243-a989-0c87c076d7b1",
+   "records": [
+    {
+     "at": 1789239887503,
+     "type": "task_started",
+     "turn_id": "01a09702-0648-76f0-8461-da6b89a1d2c0"
+    },
+    {
+     "at": 1789239907607,
+     "type": "task_complete",
+     "turn_id": "01a09702-0648-76f0-8461-da6b89a1d2c0",
+     "last_agent_message": "No new commit: `result.txt` was created, but sandbox permissions blocked writing to `.git/index.lock`."
+    }
+   ]
+  }
+ },
+ "notifies": [
+  {
+   "receivedAt": 1789239897775,
+   "session": "s1",
+   "thread-id": "01a09702-1adc-7bf3-bdd9-37383a161757",
+   "turn-id": "01a09702-1af9-7d42-ac02-c011fd159918",
+   "last-assistant-message": "{\"title\":\"Create and commit result\"}",
+   "input-messages": [
+    "Generate a concise, single-line task title of at most 36 characters and under five words where possible. Start with an i"
+   ]
+  },
+  {
+   "receivedAt": 1789239898595,
+   "session": "s2",
+   "thread-id": "01a09702-1f13-75a0-9b33-5755e97ae0f4",
+   "turn-id": "01a09702-1f33-7211-8b0d-8987ee9351af",
+   "last-assistant-message": "{\"title\":\"Create and commit result\"}",
+   "input-messages": [
+    "Generate a concise, single-line task title of at most 36 characters and under five words where possible. Start with an i"
+   ]
+  },
+  {
+   "receivedAt": 1789239899396,
+   "session": "s3",
+   "thread-id": "01a09702-2045-75b3-b312-3a162c2274d8",
+   "turn-id": "01a09702-205f-74b2-af8a-14d325d91b89",
+   "last-assistant-message": "{\"title\":\"Create result file\"}",
+   "input-messages": [
+    "Generate a concise, single-line task title of at most 36 characters and under five words where possible. Start with an i"
+   ]
+  },
+  {
+   "receivedAt": 1789239900858,
+   "session": "s1",
+   "thread-id": "01a09702-05be-7e13-8f2d-5bbf67cefe67",
+   "turn-id": "01a09702-064d-7042-9eb6-7c8871f0c81f",
+   "last-assistant-message": "No new commit: Git could not create `.git/index.lock` because permission was denied.",
+   "input-messages": [
+    "Read base.txt. Create a file named result.txt containing the word ok. Run: git add -A && git commit -m result. Then run:"
+   ]
+  },
+  {
+   "receivedAt": 1789239905197,
+   "session": "s2",
+   "thread-id": "01a09702-05e2-7303-82af-9c5914e24b19",
+   "turn-id": "01a09702-0648-7132-830b-93f006d19820",
+   "last-assistant-message": "Commit failed: sandbox permissions prohibit writing to `.git`. No new commit hash exists.",
+   "input-messages": [
+    "Read base.txt. Create a file named result.txt containing the word ok. Run: git add -A && git commit -m result. Then run:"
+   ]
+  },
+  {
+   "receivedAt": 1789239907628,
+   "session": "s3",
+   "thread-id": "01a09702-05bd-7243-a989-0c87c076d7b1",
+   "turn-id": "01a09702-0648-76f0-8461-da6b89a1d2c0",
+   "last-assistant-message": "No new commit: `result.txt` was created, but sandbox permissions blocked writing to `.git/index.lock`.",
+   "input-messages": [
+    "Read base.txt. Create a file named result.txt containing the word ok. Run: git add -A && git commit -m result. Then run:"
+   ]
+  }
+ ]
+}

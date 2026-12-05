@@ -1,0 +1,63 @@
+/* 281 · Agent card alignment pass (ALIGN-BRIEF, founder 1 Oct; DESIGN §3 grid). Every rule is keyed on `[data-variant]`, which only
+   an agent card carries, and every number here is mirrored in the row model (`CARD_PX`, card-layout.ts) so the map knows a card's
+   content height before layout and centres it: top padding = bottom padding (#5). */
+
+/* One row grid: name 18 · subject 16 · status 18, 4 apart. */
+.home-arrange .home-tile-content[data-variant] { gap: 4px; }
+.home-arrange .home-tile-content[data-variant] > .home-map-name { height: 18px; line-height: 18px; }
+.home-arrange .home-tile-content[data-variant] > .home-tile-subject { flex: none; height: 16px; line-height: 16px; }
+.home-arrange .home-tile-content[data-variant] > .home-tile-state { height: 18px; line-height: 18px; gap: var(--row-gap, 4px); }
+
+/* #4: one chip height and one centre line — the provider tag, the work badge, the tasks chip and the no-agent Open/Resume buttons are 18 px boxes centred on
+   their row (the dependency pills are drawn at CARD_CHIP_H on the same centre line, Badges.tsx). One count size: 10 / 600. */
+.home-arrange .home-tile-content[data-variant] :is(.hi-provider, .home-work-badge, .home-tasks-chip, .home-tile-wake) {
+  flex: none; display: inline-flex; align-items: center; align-self: center; box-sizing: border-box; height: 18px; line-height: 1;
+}
+/* 332: the provider tag is the card chip, outlined; its letters are the meta tier at the name row's multiplier. */
+.home-arrange .home-tile-content[data-variant] .hi-provider { font-size: calc(var(--card-type-meta) * var(--k-name, 1)); font-weight: 600; padding: 0 var(--chip-pad-x); border-radius: var(--chip-radius); }
+.home-arrange .home-tile-content[data-variant] :is(.home-work-badge, .home-tasks-chip) { font-size: calc(var(--chip-count-px) * var(--k-state, 1)); font-weight: 600; } /* 332: counts grow with the row (meta tier) */
+/* 317 (281 mock): one counter skin: icon then count, bare, the chip radius; only ⧗ is outlined and only ✋ filled (badges.css). */
+.home-arrange .home-tile-content[data-variant] .home-work-badge .hi-count { gap: var(--chip-gap); }
+/* 332: the count is the chip's (meta tier × the row's k), not the icon set's fixed 11 px `.hi-num`. */
+.home-arrange .home-tile-content[data-variant] .home-tile-state .hi-count .hi-num { font-size: inherit; font-weight: inherit; }
+.home-arrange .home-tile-content[data-variant] .home-tile-state > .home-work-badge .hi { width: var(--chip-icon-px); height: var(--chip-icon-px); }
+/* 405 (founder, 10 Oct: "icon padding/alignment issues in the card"): ONE rule for the bare counters (workers, work, tasks, and
+   the surfaces glyph in the SVG tail): the chip's pad LEADS, nothing trails. So every counter's icon sits one row gap + one
+   pad after its neighbour (measured before: 6 px after "31m" for work, 10 for tasks), and the last counter's count ends on
+   the content's right edge, under the provider mark (before: the tasks chip ended 5 px short of it). */
+.home-arrange .home-tile-content[data-variant] .home-tile-state > :is(.hi-count, .home-work-badge) { padding-left: var(--chip-pad-x); }
+.home-arrange .home-tile-content[data-variant] .home-tasks-chip { gap: var(--chip-gap); padding: 0 0 0 var(--chip-pad-x); border-radius: var(--chip-radius); background: none; }
+/* The counters are right-aligned as one group: the first of them takes the slack. */
+.home-arrange .home-tile-content[data-variant] .home-tile-state > .home-tasks-chip { margin: 0 0 0 auto; }
+.home-arrange .home-tile-content[data-variant] .home-tile-state > .home-work-badge + .home-tasks-chip { margin-left: 0; }
+
+/* Asleep (36): one row — glyph · name · since · counters. The name keeps the card's name size and gives way first. */
+.home-arrange .home-tile-content[data-variant='asleep'] .home-tile-asleep-name { display: flex; min-width: 0; flex: 0 1 auto; font-size: 12px; font-weight: 600; }
+/* A sleeper's row is the name's: its work and tasks counts step aside (they stay in Work and on its waker's card), its ✋/⧗
+   pills stay. No Wake control: a click on the card wakes it (270; 281 verdict F1). */
+.home-arrange .home-tile-content[data-variant='asleep'] .home-tile-state > :is(.home-work-badge, .home-tasks-chip) { display: none; }
+
+/* 471: text and counter numbers share one baseline; standalone symbols stay centred. */
+.home-arrange .home-tile-content[data-variant] > .home-tile-state { align-items: baseline; }
+.home-arrange .home-tile-content[data-variant] .home-tile-state > span { line-height: 18px; }
+.home-arrange .home-tile-content[data-variant] .home-tile-state > :is(.home-glyph, .home-glyph-inline, .sidebar-interrupted-glyph) { align-self: center; }
+.home-arrange .home-tile-content[data-variant] .home-tile-state > :is(.hi-count, .home-work-badge, .home-tasks-chip) { align-self: baseline; }
+
+.home-arrange .home-tile-content[data-variant] .home-card-role-label {
+  flex: none; display: inline-flex; align-items: center; height: 18px;
+  padding: 0 5px; border: 1px solid rgb(var(--fg) / .18); border-radius: var(--chip-radius);
+  color: rgb(var(--fg-faint)); font-size: calc(9.5px * var(--k-name, 1)); font-weight: 650;
+  letter-spacing: .08em; white-space: nowrap; line-height: 1;
+}
+.home-arrange .home-tile-content[data-variant] > .home-map-name { gap: 4px; }
+.home-arrange .home-tile-content[data-variant] > .home-map-name > :is(.home-card-paired, .home-run-glyph, .hi-provider, .hi-provider-official) { margin-left: 0; }
+.home-arrange .home-tile-content[data-variant] > .home-map-name > .home-card-name-text { margin-right: auto; }
+
+.home-card-relation-slot { display: inline-flex; align-items: center; align-self: center; color: rgb(var(--fg-muted)); flex: none; width: 12px; height: 12px; }
+
+/* A counter exports its number baseline, not the first SVG child’s bottom edge. */
+.home-arrange .home-tile-content[data-variant] .home-tile-state :is(.hi-count, .home-work-badge, .home-tasks-chip) { align-items: baseline; }
+.home-arrange .home-tile-content[data-variant] .home-tile-state :is(.hi-count, .home-work-badge, .home-tasks-chip) > svg { align-self: baseline; translate: 0 calc(50% - var(--card-state-cap) / 2); }
+
+@property --card-state-cap { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.home-arrange .home-tile-content[data-variant] > .home-tile-state { --card-state-cap: calc(1cap * var(--k-state, 1)); }

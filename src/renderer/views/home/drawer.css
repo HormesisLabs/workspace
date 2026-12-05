@@ -1,0 +1,61 @@
+/* 223: the Home drawers (open requests, past runs). The inspector's slot — same top, right and width as .home-inspector
+   (inspector.css) — but full map height with a scrolling list, since it is a list, not a property sheet. */
+.home-drawer { position: absolute; top: 44px; right: 12px; bottom: 12px; z-index: 31; width: 264px; display: flex; flex-direction: column; border-radius: 10px; border: 1px solid rgb(var(--border)); background: rgb(var(--bg-elev)); box-shadow: var(--elev-overlay); font-size: 12px; color: rgb(var(--fg)); overflow: hidden; animation: home-drawer-in 160ms ease-out; }
+@keyframes home-drawer-in { from { opacity: 0; transform: translateX(12px); } }
+@media (prefers-reduced-motion: reduce) { .home-drawer { animation: none; } }
+.home-drawer > header { flex: none; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 6px 0 10px; border-bottom: 1px solid rgb(var(--border)); font-weight: 650; }
+.home-drawer-n { font: 11px/1 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; color: rgb(var(--fg-muted)); font-weight: 500; }
+.home-drawer-close { margin-left: auto; width: 24px; height: 24px; border-radius: 5px; font-size: 15px; line-height: 1; color: rgb(var(--fg-muted)); }
+.home-drawer-close:hover { color: rgb(var(--fg)); background: rgb(var(--fg) / .06); }
+/* 399 r2: a drawer that lists a part names it in its title ("BirdBite BigLead · tasks"), which must not push the count
+   or ✕ out; and one line under the title says what the list is. */
+.home-drawer > header > strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-drawer > header > .home-drawer-n, .home-drawer > header > svg { flex: none; }
+.home-drawer-sub { flex: none; display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 7px 10px 0; font-size: 11px; line-height: 15px; color: rgb(var(--fg-muted)); }
+.home-drawer-search { flex: none; display: flex; align-items: center; gap: 6px; margin: 8px 10px 4px; height: 26px; padding: 0 8px; border: 1px solid rgb(var(--border)); border-radius: 6px; background: rgb(var(--bg)); }
+.home-drawer-search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; font-size: 12px; color: rgb(var(--fg)); }
+/* 272 r2d (F3, AA): Tailwind's gray-400 placeholder measured 2.28:1 on --bg-elev in light; it takes --fg-muted. */
+.home-drawer-search input::placeholder { color: rgb(var(--fg-muted)); opacity: 1; }
+.home-drawer-search:focus-within { border-color: rgb(var(--accent) / .7); }
+.home-drawer-list { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 0 8px; }
+.home-drawer-group { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 8px 10px 4px; background: rgb(var(--bg-elev)); font-size: 11px; font-weight: 600; color: rgb(var(--fg-muted)); }
+/* 272b (AA): faint measured 4.23:1 light / 4.17:1 dark on --bg-elev; the drawer's small mono numbers take --fg-muted. */
+.home-drawer-group-n { margin-left: auto; font: 10px/1 ui-monospace, "SF Mono", Menlo, monospace; color: rgb(var(--fg-muted)); }
+.home-drawer-row > button { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 6px 10px; text-align: left; border-top: 1px solid rgb(var(--border) / .6); }
+.home-drawer-row > button:hover, .home-drawer-row > button:focus-visible { background: rgb(var(--fg) / .05); outline: none; }
+.home-drawer-row .home-drawer-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 5px; min-width: 0; overflow-wrap: anywhere; }
+.home-drawer-row .home-drawer-meta { display: flex; align-items: center; gap: 5px; font-size: 11px; color: rgb(var(--fg-muted)); }
+.home-drawer-row .home-drawer-age { margin-left: auto; font: 10px/1 ui-monospace, "SF Mono", Menlo, monospace; color: rgb(var(--fg-muted)); }
+.home-drawer-empty { padding: 12px 10px; color: rgb(var(--fg-muted)); }
+.home-drawer-close:focus-visible, .home-drawer-row > button:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: -2px; }
+
+/* The chips: count first, the word after, in the toolbar row's 28 px grid (home-map-toolbar.css). */
+.home-drawer-chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px; border-radius: 5px; border: 1px solid rgb(var(--border)); background: rgb(var(--bg)); color: rgb(var(--fg-muted)); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.home-drawer-chip:hover, .home-drawer-chip:focus-visible { border-color: rgb(var(--fg-muted)); outline: none; }
+.home-drawer-chip[aria-pressed='true'] { border-color: rgb(var(--fg)); color: rgb(var(--fg)); }
+/* 314: a fixed number box (tabular, three digits, right-aligned): 9 → 10 → 100 never widens the chip or moves its neighbours.
+   +1 px: glyph advances round past the ch box by 1/64 px. */
+/* 485 A4: the UI face, tabular figures, the count 600 and the word 500 (monospace stays for commands and shortcuts). */
+.home-drawer-chip-n { display: inline-block; min-width: calc(3ch + 1px); text-align: right; font-family: inherit; font-size: 12px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(var(--fg)); }
+.home-drawer-chip[data-zero] .home-drawer-chip-n { color: rgb(var(--fg-faint)); }
+.home-map-toolbar .home-toolbar-item > .home-drawer-chip { box-sizing: border-box; gap: 5px; height: var(--hw-top-control-h); padding: 0 8px; border-radius: 6px; font-size: var(--hw-top-type); }
+/* 485 A v3 (founder on card a0c9122d: "padding seems inconsistent a bit maybe"): the three-digit box above put its slack
+   between the icon and the count — "◷ 0 past runs" had 25 px from the clock's ink to the 0, "▣ 37 tasks" 9. In the top row
+   the room is the chip's: an invisible copy of the chip at three digits ("000" and the word, at the count's weight, the
+   icon and both gaps as padding) sets its width; the icon, the count and the word sit together at their gaps; the slack goes
+   to the two outer columns only (the count's column has a fixed max, so it never takes any), so the chip's two edges share
+   it. The width is the copy's at any count up to three digits (314). The left padding is 1 px under the right one: an icon's
+   box has ~2 px of air beside its ink. The "⋯" menu (432) keeps its rows. */
+.home-map-toolbar .home-toolbar-item > .home-drawer-chip { display: inline-grid; grid-template-columns: auto minmax(min-content, 0px) auto; column-gap: 5px; padding-inline: 7px 8px; }
+.home-map-toolbar .home-toolbar-item > .home-drawer-chip > .hi { grid-area: 1 / 1; justify-self: end; }
+.home-map-toolbar .home-toolbar-item > .home-drawer-chip > .home-drawer-chip-n { grid-area: 1 / 2; min-width: auto; text-align: left; }
+.home-map-toolbar .home-toolbar-item > .home-drawer-chip > span:last-child { grid-area: 1 / 3; justify-self: start; }
+.home-map-toolbar .home-toolbar-item > .home-drawer-chip::after { content: '000' attr(data-unit); grid-area: 1 / 1 / 2 / -1; padding-left: 22px; visibility: hidden; pointer-events: none; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+.home-drawer-row .home-drawer-to { color: rgb(var(--fg-muted)); }
+.home-drawer .home-drawer-search input, .home-drawer .home-drawer-search input:focus, .home-drawer .home-drawer-search input:focus-visible { outline: none; box-shadow: none; border: 0; padding: 0; }
+/* A long title wraps as text, so the arrow and marks stay on the line with the name they belong to. The children keep
+   their own display (223-r2: forcing `display: inline` on them turned the provider mark's 1 em box into an inline box,
+   whose SVG then filled the row, 234 px). The mark is pinned to its text size here as well. */
+.home-drawer-row .home-drawer-line { display: block; }
+.home-drawer-row .home-drawer-line .provider-mark { display: inline-block; width: 1em; height: 1em; }
+.home-drawer-row .home-drawer-line .project-identity { vertical-align: -2px; margin-right: 4px; }

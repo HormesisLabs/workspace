@@ -1,0 +1,69 @@
+/* 200: the map tool palette (judge 0e514751 pick A bottom-centre; f03b5720 approved the ring and padding numbers).
+   The ring is drawn INSIDE each button (inset shadow) and the shortcut letter sits inside the ring, clear of its line;
+   nothing here clips (no overflow: hidden anywhere on the palette). */
+.map-tool-palette { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 14px; overflow: visible; background: rgb(var(--bg-panel)); border: 1px solid rgb(var(--border-strong)); box-shadow: var(--elev-overlay); }
+.map-tool { position: relative; width: 36px; height: 34px; flex: none; border-radius: 8px; display: grid; place-items: center; color: rgb(var(--fg-muted)); background: transparent; }
+.map-tool:hover { background: rgb(var(--fg) / .07); color: rgb(var(--fg)); }
+.map-tool:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.map-tool[aria-pressed='true'] { background: rgb(var(--accent) / .18); color: rgb(var(--fg)); box-shadow: inset 0 0 0 1.5px rgb(var(--accent) / .7); }
+.map-tool-glyph { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.map-tool[data-tool] .map-tool-glyph { margin: -3px 4px 0 0; }
+.map-tool kbd { position: absolute; right: 5px; bottom: 4px; font: 600 8.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: rgb(var(--fg-faint)); pointer-events: none; }
+.map-tool-zoom { width: auto; min-width: 48px; padding: 0 4px; font: 600 11.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.map-tool-sep { width: 1px; height: 18px; margin: 0 4px; background: rgb(var(--border-strong)); flex: none; }
+/* The Undo toast sits above the palette (§9.3 bottom-centre, one row up); the event feed lifts on a map too narrow
+   for both to share the bottom edge (feed 12–352 px, palette ±175 px about the centre). */
+.home-map-surface .home-undo-toast, .home-undo-toast { bottom: 66px; }
+.home-map-surface[data-narrow-bottom] .rts-feed { bottom: 66px; }
+
+/* §8.2 cursors: the tool in force wins over every element's own cursor. Select keeps the elements' cursors. */
+.home-map-surface > svg[data-map-tool='select'] { cursor: default; }
+.home-map-surface > svg[data-map-tool='hand'], .home-map-surface > svg[data-map-tool='hand'] * { cursor: grab !important; }
+.home-map-surface > svg[data-map-tool='hand'][data-panning='true'], .home-map-surface > svg[data-map-tool='hand'][data-panning='true'] * { cursor: grabbing !important; }
+.home-map-surface > svg[data-map-tool='add-agent'], .home-map-surface > svg[data-map-tool='add-agent'] * { cursor: crosshair !important; }
+.home-map-surface > svg[data-map-tool='add-agent'][data-add-refused], .home-map-surface > svg[data-map-tool='add-agent'][data-add-refused] * { cursor: not-allowed !important; }
+
+/* The ghost card and its destination. */
+.map-add-target { fill: rgb(var(--accent) / .06); stroke: rgb(var(--accent)); stroke-width: 1.5; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.map-add-card { fill: rgb(var(--accent) / .08); stroke: rgb(var(--accent)); stroke-width: 1.5; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.map-add-label { fill: rgb(var(--accent)); font-size: 13px; font-weight: 600; }
+.map-add-ghost[data-refused] .map-add-card { fill: rgb(var(--fg) / .04); stroke: rgb(var(--fg-faint)); }
+.map-add-ghost[data-refused] .map-add-label { fill: rgb(var(--fg-muted)); font-weight: 500; }
+.map-add-pin { fill: rgb(var(--bg)); stroke: rgb(var(--accent)); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.map-add-ghost[data-pinned] .map-add-card { animation: map-add-breathe 1.4s ease-in-out infinite; }
+@keyframes map-add-breathe { 50% { fill: rgb(var(--accent) / .16); } }
+@media (prefers-reduced-motion: reduce) { .map-add-ghost[data-pinned] .map-add-card { animation: none; } }
+
+/* The popover, the refusal and the canvas menu (screen layer over the map). */
+.map-add-popover { position: absolute; z-index: 40; width: 290px; box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; gap: 8px; border-radius: 10px; background: rgb(var(--bg-panel)); border: 1px solid rgb(var(--border-strong)); box-shadow: var(--elev-overlay); color: rgb(var(--fg)); font-size: 12.5px; }
+.map-add-where { display: flex; align-items: center; gap: 6px; font-size: 12px; color: rgb(var(--fg-muted)); }
+.map-add-where b { color: rgb(var(--fg)); font-weight: 650; }
+.map-add-provider { display: flex; gap: 4px; }
+.map-add-provider button { flex: 1; height: 28px; border-radius: 7px; border: 1px solid rgb(var(--border-strong)); display: flex; align-items: center; justify-content: center; gap: 6px; color: rgb(var(--fg-muted)); background: transparent; }
+.map-add-provider button[aria-checked='true'] { border-color: rgb(var(--accent)); background: rgb(var(--accent) / .14); color: rgb(var(--fg)); font-weight: 600; }
+.map-add-field { box-sizing: border-box; width: 100%; height: 28px; padding: 0 8px; border-radius: 7px; border: 1px solid rgb(var(--border-strong)); background: rgb(var(--bg)); color: rgb(var(--fg)); font: inherit; }
+.map-add-field::placeholder { color: rgb(var(--fg-faint)); }
+.map-add-field:focus { outline: none; border-color: rgb(var(--accent)); box-shadow: 0 0 0 2px rgb(var(--accent) / .25); }
+.map-add-brief { height: 54px; padding: 6px 8px; resize: none; }
+.map-add-error { color: rgb(var(--err)); font-size: 12px; }
+.map-add-note { margin: 0; font-size: 11.5px; line-height: 1.35; color: rgb(var(--fg-muted)); }
+.map-add-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: rgb(var(--fg-muted)); }
+.map-add-popover kbd { font: 600 10.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 4px; border: 1px solid rgb(var(--border-strong)); border-radius: 4px; color: rgb(var(--fg-faint)); }
+.map-add-go { height: 26px; padding: 0 10px; border-radius: 7px; background: rgb(var(--accent)); color: rgb(15 15 14); display: inline-flex; align-items: center; gap: 6px; font-weight: 650; font-size: 12px; }
+.map-add-go kbd { border-color: rgb(0 0 0 / .3); color: rgb(15 15 14); }
+.map-add-go:disabled { opacity: .7; cursor: progress; }
+.map-add-refusal { position: absolute; z-index: 40; max-width: 320px; padding: 6px 9px; border-radius: 7px; background: rgb(var(--bg-elev)); border: 1px solid rgb(var(--border-strong)); box-shadow: var(--elev-overlay); color: rgb(var(--fg)); font-size: 12px; pointer-events: none; }
+/* 275 (founder, 160.png: oversized): the map's right-click menus use the app's context-menu type, 11 px — the size of the
+   sidebar, tab, terminal, group and project menus (their `text-[11px]`) — not 12.5 px. */
+.map-canvas-menu { position: absolute; z-index: 40; min-width: 180px; padding: 4px; display: flex; flex-direction: column; border-radius: 8px; background: rgb(var(--bg-panel)); border: 1px solid rgb(var(--border-strong)); box-shadow: var(--elev-overlay); font-size: 11px; color: rgb(var(--fg)); }
+.map-canvas-menu button { height: 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 8px; border-radius: 5px; background: transparent; color: inherit; text-align: left; }
+.map-canvas-menu button:hover, .map-canvas-menu button:focus-visible { background: rgb(var(--accent) / .16); outline: none; }
+/* 275 (founder, 160.png): no ring in a menu. The menu takes focus itself (no item lit on open); a keyboard-focused item is
+   the same tint as hover. The doubled class outranks Home's `.hormesis-home button:focus-visible` ring: same specificity,
+   and index.css is emitted AFTER every component stylesheet (main.tsx imports App first), so that ring won. */
+.map-canvas-menu.map-canvas-menu:focus, .map-canvas-menu.map-canvas-menu button:focus-visible { outline: none; }
+/* 224/275: an item that cannot apply is ONE disabled row; its short reason is secondary text on the same row. */
+.map-canvas-menu button:disabled { color: rgb(var(--fg-faint)); cursor: default; background: transparent; }
+.map-canvas-menu .map-menu-why { margin-left: auto; font-size: 10px; color: rgb(var(--fg-faint)); white-space: nowrap; }
+.map-canvas-menu .map-menu-why::before { content: '· '; }
+.map-canvas-menu kbd { font: 600 9.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 4px; border: 1px solid rgb(var(--border-strong)); border-radius: 4px; color: rgb(var(--fg-faint)); }

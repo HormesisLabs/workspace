@@ -1,0 +1,87 @@
+/* One 4 px grid for RECENT / PROJECTS / WORK (founder feedback on the 150 render;
+   reference left-pane-approved.png).
+     x = 12   first column, 20 px wide: a chevron or the state glyph, centred (x 22)
+     x = 36   the one left text edge (headline, meta line, group name, Recent name)
+     right    one 40 px column for timestamps and counts, 12 px from the edge
+     rows     28 px; section headers 28 px bands, 11 px caps at x 36. */
+:root { --sb-x: var(--space-inset); --sb-col: 20px; --sb-gap: 4px; --sb-text: calc(var(--sb-x) + var(--sb-col) + var(--sb-gap)); --sb-trail: 40px; --sb-row: 28px; }
+
+/* Section headers: chevron centred in the first column, label at the text edge. */
+/* 288 (286 #21): every section band is exactly one row (28, border included, like WORK's), and its toggle fills it —
+   was a 16.5 px button in a padded band. */
+.sidebar-section-head { box-sizing: border-box; padding: 0 var(--sb-x); height: var(--sb-row); min-height: var(--sb-row); }
+.sidebar-section-head > button { gap: 0; height: 100%; }
+.sidebar-section-head > button > svg { width: var(--sb-col); flex: none; }
+.sidebar-section-head > button > span { margin-left: var(--sb-gap); }
+.sidebar-section-head > :last-child:not(button) { margin-left: auto; }
+/* §15: a section's count sits in the tree's 40 px right-aligned count column, after any header control. */
+/* Work and Archive keep their own height (Work's rail caps itself at 36vh and scrolls); the Projects tree is the part
+   that yields. A shrunk Work slot used to let its rail paint over the Archive header below it. */
+.home-work-sidebar-slot, .sidebar-archive { flex: none; }
+.sidebar-section-trail { display: flex; align-items: center; margin-left: auto; }
+.sidebar-section-count { width: var(--sb-trail); flex: none; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; letter-spacing: 0; color: rgb(var(--fg-faint)); }
+/* §15 r2 (Priya): a tree row's count ends 6 px (`--sb-pad`) inside the row's right edge; the section count ends on the
+   same x, so header and tree counts are one column. */
+.sidebar-section-count { box-sizing: content-box; padding-right: var(--sb-pad, 6px); }
+
+/* RECENT rows: [accent 3][gap 6][glyph 12] — pad so the glyph is centred in the
+   first column; the name then starts at the text edge. */
+.sidebar-recent-list { padding-left: 0; padding-right: var(--sb-x); }
+.sidebar-recent-list button { padding-left: 7px; padding-right: 0; gap: 6px; }
+.sidebar-recent-list button > .sidebar-state-glyph + span, .sidebar-recent-list button > [data-archived-glyph] + span { margin-left: 2px; }
+
+/* PROJECTS: project chevron in the first column; the tree takes the height that
+   is left (Recent is 5 rows, Work is capped), never one clipped row. */
+/* 288 (286 #20): 2 px left, so a depth-0 row's hanging chevron spans x 2–12 and its tile and label land on the first
+   column and the text edge (sidebar-type.css). Was 8, which put project labels at 54. The nav's Tailwind `px-2 py-1.5`
+   used to win over this rule (index.css is emitted last), so it is gone and this is the only declaration; top, right
+   and bottom keep the values that actually rendered (6 / 8 / 6). */
+/* 376 (founder, 8 Oct: "from edge of hormesis workspace to the > thingy that expands we basically have 2 pixels"): the
+   tree starts at the panel inset like every other sidebar row. Its chevron is the icon column (x 12–32, was a 10 px
+   chevron at x 2–12) and its tile starts on the text edge (x 36; sidebar-type.css); each depth still adds 16, and the
+   rails move with the rows. */
+.sidebar-projects { padding: 6px var(--space-2) 6px var(--space-inset); min-height: max(160px, 32vh); flex: 1 1 auto; }
+
+/* WORK: the strip is a section header like the other two. */
+.work-panel .work-panel-head, .work-panel.home-work-rail header { padding: 0 var(--sb-x); height: var(--sb-row); min-height: var(--sb-row); background: rgb(var(--bg-section)); border-top: 0; border-bottom: 1px solid rgb(var(--border)); margin-top: 0; gap: 0; }
+.work-panel .work-panel-toggle { padding: 0; gap: 0; font-size: 11px; letter-spacing: .15em; color: rgb(var(--fg-muted)); height: var(--sb-row); }
+.work-panel .work-panel-toggle > svg { width: var(--sb-col); flex: none; color: rgb(var(--fg-faint)); transition: transform 150ms; }
+.work-panel .work-panel-toggle strong { margin-left: var(--sb-gap); font-weight: 600; }
+.work-panel .work-panel-sort { width: 20px; height: 20px; padding: 0; margin-left: auto; justify-content: center; color: rgb(var(--fg-faint)); }
+.work-panel .work-panel-sort + .work-panel-count, .work-panel .work-panel-board + .work-panel-count { margin-left: 0; }
+.work-panel .work-panel-count { margin-left: auto; }
+.work-panel .home-work-empty { margin: 4px 0; padding: 0 var(--sb-x) 0 var(--sb-text); }
+.home-work-sidebar-slot .work-panel .home-work-scroll, .work-panel .work-panel-scroll { padding: 4px 0 8px; }
+.home-work-sidebar-slot .work-panel.home-work-rail { max-height: 36vh; }
+/* Group rows: [chevron col][name][count col]. */
+.work-panel .work-panel-group-row, .work-panel .home-work-group { display: flex; gap: 0; padding: 0 var(--sb-x); height: var(--sb-row); border-radius: 0; }
+.work-panel .work-panel-chev { width: var(--sb-col); height: 16px; flex: none; }
+.work-panel .work-panel-chev > svg { transition: transform 150ms; }
+.work-panel .work-panel-group-row strong { margin-left: var(--sb-gap); }
+.work-panel .work-panel-group-count, .work-panel .home-work-group > span:last-child { width: var(--sb-trail); text-align: right; flex: none; margin-left: auto; }
+/* Task rows: the same three columns as a grid. */
+.work-panel .home-work-row { border-radius: 0; }
+.work-panel .home-work-row > button:first-child, .work-panel .work-panel-row-body { padding: 6px var(--sb-x); grid-template-columns: var(--sb-col) minmax(0, 1fr) var(--sb-trail); column-gap: var(--sb-gap); row-gap: 2px; }
+.work-panel .work-panel-glyph { width: var(--sb-col); height: 16px; justify-self: center; }
+.work-panel .work-panel-age, .work-panel .home-work-task time { width: var(--sb-trail); text-align: right; margin: 0; }
+.work-panel .work-panel-meta { grid-column: 2 / 3; padding: 0; }
+.work-panel .work-panel-meta .project-identity { display: none; }
+.work-panel .work-panel-actions, .work-panel .home-work-actions { padding: 0 var(--sb-x) 6px var(--sb-text); }
+.work-panel .home-work-show.work-panel-more { padding: 4px var(--sb-x) 6px var(--sb-text); }
+/* Headlines: plain rows keep the single-span ellipsis. Needs-you rows hold the
+   verb phrase and the task in one flex line: the task shrinks first, the verb
+   only when it is all that fits — both ellipsize, nothing is ever clipped. */
+.work-panel .work-panel-title strong { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-panel .work-panel-title strong.work-panel-headline { display: flex; min-width: 0; overflow: hidden; }
+.work-panel .work-panel-title .work-panel-verb { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-panel .work-panel-title .work-panel-tail { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+
+/* 288 (286 #20 #21 #22): the navigation rows (Search, Issues, Daily, Claude sessions, Settings) on the same grid as
+   every other row: 28 px high, icon centred in the first column (x 12, 20 wide), label on the text edge (x 36), the
+   shortcut hint in the right column 12 px from the edge. 13/500, the column's one reading size (sidebar-type.css);
+   the hint 10 px mono, the scale's floor. Was `py-1.5 text-sm` (32 px rows, 14/400) with 9 px hints. */
+.sb-nav { display: flex; flex-direction: column; padding: 4px 0; }
+.sb-nav-row { display: grid; grid-template-columns: var(--sb-col) minmax(0, 1fr) auto; column-gap: var(--sb-gap); align-items: center; box-sizing: border-box; width: 100%; height: var(--sb-row); padding: 0 var(--sb-x); font-size: 13px; font-weight: 500; line-height: 16px; text-align: left; }
+.sb-nav-row > .sb-nav-icon { width: var(--sb-col); height: 16px; display: flex; align-items: center; justify-content: center; }
+.sb-nav-row > .sb-nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-nav-row > .sb-nav-hint { font: 400 10px/16px ui-monospace, SFMono-Regular, Menlo, monospace; color: rgb(var(--fg-faint)); }

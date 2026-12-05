@@ -1,0 +1,495 @@
+/* Judge surfaces (J1): the pop-out viewer, the Decisions list and the
+   Needs-you card row. Tokens only; --alert is the "waits on you" colour, amber
+   stays the accent, and every state is a word or a shape, never colour alone. */
+
+.judge-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgb(0 0 0 / .45); backdrop-filter: blur(3px); }
+.judge-pop { display: flex; flex-direction: column; width: min(960px, 100%); max-height: min(92vh, 100%); min-height: 0; background: rgb(var(--bg-panel)); color: rgb(var(--fg)); border: 1px solid rgb(var(--border-strong)); border-radius: 12px; box-shadow: 0 24px 64px rgb(0 0 0 / .45); outline: none; overflow: hidden; }
+.judge-pop[data-state='pending'] { border-color: rgb(var(--alert) / .6); }
+
+.judge-head { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px 10px; border-bottom: 1px solid rgb(var(--border)); }
+.judge-kind { display: inline-flex; align-items: center; gap: 5px; margin-top: 2px; padding: 2px 7px; border-radius: 9px; font-size: 11px; font-variant-numeric: tabular-nums; color: rgb(var(--fg)); background: rgb(var(--alert) / .85); flex-shrink: 0; }
+.judge-pop[data-state]:not([data-state='pending']) .judge-kind { background: rgb(var(--fg) / .12); color: rgb(var(--fg-muted)); }
+.judge-kind em { font-style: normal; font-size: 9px; text-transform: uppercase; letter-spacing: .08em; margin-left: 2px; opacity: .9; }
+.judge-title { flex: 1; min-width: 0; }
+.judge-title h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.judge-title p { margin: 2px 0 0; font-size: 12px; color: rgb(var(--fg-muted)); }
+.judge-meta { font-size: 11px !important; color: rgb(var(--fg-faint)) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.judge-close { flex-shrink: 0; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: rgb(var(--fg-faint)); }
+.judge-close:hover { color: rgb(var(--fg)); background: rgb(var(--bg-elev)); }
+
+.judge-banner { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 14px; font-size: 12px; background: rgb(var(--bg-elev)); border-bottom: 1px solid rgb(var(--border)); }
+.judge-banner[data-state='approved'] strong, .judge-banner[data-state='picked'] strong { color: rgb(var(--ok)); }
+.judge-banner[data-state='rejected'] strong { color: rgb(var(--err)); }
+.judge-banner[data-state='superseded'] strong, .judge-banner[data-state='expired'] strong { color: rgb(var(--fg-muted)); }
+.judge-banner button, .judge-lineage button { margin-left: auto; font-size: 11px; color: rgb(var(--accent)); text-decoration: underline; }
+.judge-lineage { margin: 0; padding: 6px 14px; font-size: 11px; color: rgb(var(--fg-muted)); display: flex; gap: 8px; border-bottom: 1px solid rgb(var(--border)); }
+.judge-lineage button { margin-left: 0; }
+
+.judge-body { flex: 1; min-height: 0; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; background: rgb(var(--bg)); }
+.judge-muted { color: rgb(var(--fg-muted)); font-size: 12px; margin: 0; }
+.judge-error { color: rgb(var(--err)); font-size: 12px; margin: 0; }
+
+.judge-figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.judge-figure > img { display: block; max-width: 100%; max-height: 60vh; object-fit: contain; border: 1px solid rgb(var(--border)); border-radius: 8px; background: rgb(var(--bg-panel)); cursor: zoom-in; align-self: flex-start; }
+.judge-figure[data-zoom='true'] { overflow: auto; max-height: 70vh; }
+.judge-figure[data-zoom='true'] > img { max-width: none; max-height: none; cursor: zoom-out; }
+.judge-figure figcaption { font-size: 11px; color: rgb(var(--fg-muted)); }
+
+.judge-pair-bar { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.judge-pair-modes, .judge-filters { margin-left: auto; display: inline-flex; border: 1px solid rgb(var(--border)); border-radius: 6px; overflow: hidden; }
+.judge-pair-modes button, .judge-filters button { padding: 3px 9px; font-size: 11px; color: rgb(var(--fg-muted)); }
+.judge-pair-modes button[aria-checked='true'], .judge-filters button[aria-checked='true'] { color: rgb(var(--fg)); background: rgb(var(--bg-elev)); }
+.judge-slider { position: relative; display: inline-block; max-width: 100%; align-self: flex-start; border: 1px solid rgb(var(--border)); border-radius: 8px; overflow: hidden; background: rgb(var(--bg-panel)); line-height: 0; }
+.judge-slider > img { display: block; max-width: 100%; max-height: 60vh; object-fit: contain; }
+/* 271: After is opaque over its whole box. object-fit:contain leaves bands beside a picture of another shape, and they were
+   transparent, so Before showed through on After's side of the bar ("both drew on top of each other"). */
+/* 284-r2 (founder: "when I slide to after I expect to see after"): --pos is the share of the box showing After, so After fills it
+   LEFT of the bar and Before the rest. Clipped from the left (inset(0 0 0 var(--pos))) dragging toward AFTER revealed Before. */
+/* 284-r3 (PM P2): --split is the bar's x across the pictures' drawn span (SliderBox measures it); before it is known, the box. */
+.judge-slider > .judge-slider-after { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: inset(0 calc(100% - var(--split, var(--pos))) 0 0); background: rgb(var(--bg-panel)); }
+.judge-slider-handle { position: absolute; top: 0; bottom: 0; left: var(--split, var(--pos)); width: 2px; margin-left: -1px; background: rgb(var(--accent)); box-shadow: 0 0 0 1px rgb(0 0 0 / .4); pointer-events: none; }
+.judge-slider-handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: rgb(var(--accent)); border: 2px solid rgb(var(--bg)); }
+/* At an end the knob tucks inside the box instead of half outside it. */
+.judge-slider[data-end='after'] .judge-slider-handle::after { margin-left: -23px; }
+.judge-slider[data-end='before'] .judge-slider-handle::after { margin-left: 1px; }
+.judge-slider > .judge-slider-drag { position: absolute; top: 0; bottom: 0; left: var(--span-l, 0px); width: var(--span-w, 100%); height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+/* 284-r2: the track under the pictures, BEFORE fixed at its left end and AFTER at its right; an end is a button that jumps there. */
+.judge-slider-track { flex: none; align-self: stretch; display: flex; align-items: center; gap: 8px; min-width: 0; line-height: 1.3; }
+.judge-slider-track > input[type='range'] { flex: 1; min-width: 40px; margin: 0; accent-color: rgb(var(--accent)); cursor: ew-resize; }
+.judge-slider-end { flex: 0 1 auto; max-width: 40%; min-height: 28px; padding: 3px 9px; border: 1px solid rgb(var(--border)); border-radius: 6px; font-size: 11px; color: rgb(var(--fg-muted)); background: rgb(var(--bg-panel)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.judge-slider-end:hover { color: rgb(var(--fg)); border-color: rgb(var(--fg-faint)); }
+.judge-slider-end[aria-pressed='true'] { color: rgb(var(--fg)); border-color: rgb(var(--accent)); box-shadow: inset 0 0 0 1px rgb(var(--accent)); }
+.judge-slider-end:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+.judge-side-word { font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.judge-side { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.judge-side figure { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.judge-side img { display: block; max-width: 100%; max-height: 60vh; object-fit: contain; border: 1px solid rgb(var(--border)); border-radius: 8px; background: rgb(var(--bg-panel)); }
+.judge-side figcaption { font-size: 11px; color: rgb(var(--fg-muted)); }
+@media (max-width: 640px) { .judge-side { grid-template-columns: 1fr; } .judge-backdrop { padding: 8px; } }
+
+.judge-file { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid rgb(var(--border)); border-radius: 8px; font-size: 12px; background: rgb(var(--bg-panel)); }
+.judge-file span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.judge-file button { font-size: 11px; color: rgb(var(--accent)); }
+.judge-md { border: 1px solid rgb(var(--border)); border-radius: 8px; background: rgb(var(--bg-panel)); overflow: hidden; }
+.judge-md > header { padding: 6px 10px; font-size: 11px; color: rgb(var(--fg-muted)); border-bottom: 1px solid rgb(var(--border)); }
+.judge-md-body { padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+.judge-md-body img { max-width: 100%; }
+.judge-md-body pre { overflow: auto; font-size: 12px; }
+
+.judge-foot { border-top: 1px solid rgb(var(--border)); padding: 10px 14px 10px; display: flex; flex-direction: column; gap: 8px; background: rgb(var(--bg-panel)); }
+.judge-comment { width: 100%; resize: vertical; min-height: 40px; padding: 7px 9px; font: inherit; font-size: 12px; color: rgb(var(--fg)); background: rgb(var(--bg)); border: 1px solid rgb(var(--border)); border-radius: 7px; }
+.judge-comment:focus { outline: none; border-color: rgb(var(--accent)); }
+.judge-comment:disabled { opacity: .6; }
+.judge-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.judge-spacer { flex: 1; }
+.judge-actions button { padding: 6px 14px; border-radius: 7px; font-size: 12px; font-weight: 600; border: 1px solid rgb(var(--border-strong)); color: rgb(var(--fg)); background: rgb(var(--bg-elev)); }
+.judge-actions button:hover { border-color: rgb(var(--fg-faint)); }
+.judge-actions button:disabled { opacity: .5; }
+.judge-actions .judge-approve { background: rgb(var(--accent)); border-color: rgb(var(--accent)); color: rgb(var(--bg)); }
+.judge-actions .judge-reject { color: rgb(var(--err)); }
+.judge-actions .judge-pick[data-highlighted='true'] { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+.judge-keys { display: flex; gap: 12px; flex-wrap: wrap; margin: 0; font-size: 10px; color: rgb(var(--fg-faint)); }
+.judge-delivery { margin-left: auto; color: rgb(var(--fg-muted)); }
+.judge-delivery[data-delivery='parked'], .judge-delivery[data-delivery='inbox'] { color: rgb(var(--warn)); }
+.judge-delivery[data-delivery='acknowledged'] { color: rgb(var(--ok)); }
+
+/* Decisions list */
+.judge-list { width: min(760px, 100%); }
+.judge-list .judge-body { gap: 6px; }
+.judge-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 8px; text-align: left; border: 1px solid rgb(var(--border)); border-radius: 8px; background: rgb(var(--bg-panel)); }
+.judge-row:hover { border-color: rgb(var(--fg-faint)); }
+.judge-row[data-state='pending'] { border-color: rgb(var(--alert) / .6); }
+.judge-row-thumb { width: 44px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 5px; overflow: hidden; background: rgb(var(--bg-elev)); color: rgb(var(--fg-faint)); }
+.judge-row-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.judge-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.judge-row-main strong { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.judge-row-meta, .judge-row-comment { font-size: 11px; color: rgb(var(--fg-muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.judge-row-outcome { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 11px; white-space: nowrap; }
+.judge-row-outcome b[data-state='approved'], .judge-row-outcome b[data-state='picked'] { color: rgb(var(--ok)); }
+.judge-row-outcome b[data-state='rejected'] { color: rgb(var(--err)); }
+.judge-row-outcome b[data-state='pending'] { color: rgb(var(--alert)); }
+.judge-row-outcome b[data-state='superseded'], .judge-row-outcome b[data-state='expired'] { color: rgb(var(--fg-muted)); font-weight: 500; }
+.judge-row-outcome time, .judge-row-outcome small { color: rgb(var(--fg-faint)); font-size: 10px; }
+.judge-row-outcome small[data-delivery='parked'], .judge-row-outcome small[data-delivery='inbox'] { color: rgb(var(--warn)); }
+
+/* Needs-you card row (ToastContainer) */
+.judge-card-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.judge-card-thumb { width: 56px; height: 40px; flex-shrink: 0; border-radius: 5px; overflow: hidden; border: 1px solid rgb(var(--border)); background: rgb(var(--bg-elev)); }
+.judge-card-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.judge-card-choices { display: flex; gap: 4px; flex-wrap: wrap; }
+.judge-card-choices span { font-size: 10px; padding: 1px 6px; border-radius: 8px; border: 1px solid rgb(var(--border-strong)); color: rgb(var(--fg-muted)); }
+
+/* Human-action badge on map tiles (§3.8): alert pill, white count, hand glyph. */
+.home-human-badge { cursor: pointer; color: #fff; }
+.home-human-badge > rect { fill: rgb(var(--alert)); stroke: rgb(var(--bg)); stroke-width: 1.5; }
+.home-human-badge:focus-visible { outline: none; }
+.home-human-badge:focus-visible > rect, .home-human-badge:hover > rect { stroke: rgb(var(--fg)); }
+.home-human-badge-count { fill: #fff; font-variant-numeric: tabular-nums; }
+.home-human-badge-hand { color: #fff; }
+
+/* Decision deck (hr-live-2 §14): counter + ←/→ in the viewer head; the one-line close. */
+.judge-deck-nav { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; margin-top: 1px; padding: 1px; border: 1px solid rgb(var(--border)); border-radius: 7px; }
+.judge-deck-nav button { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 5px; color: rgb(var(--fg-muted)); }
+.judge-deck-nav button:hover:not(:disabled) { color: rgb(var(--fg)); background: rgb(var(--bg-elev)); }
+.judge-deck-nav button:disabled { opacity: .35; }
+.judge-deck-count { min-width: 38px; text-align: center; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(var(--fg)); }
+.judge-pop[data-deck] .judge-figure > img, .judge-pop[data-deck] .judge-slider > img, .card-popover[data-deck] .judge-figure > img { max-height: 58vh; }
+.judge-deck-done { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 70; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 18px; font-size: 12px; font-variant-numeric: tabular-nums; color: rgb(var(--fg)); background: rgb(var(--bg-panel)); border: 1px solid rgb(var(--border-strong)); box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+.judge-deck-done > span { color: rgb(var(--ok)); font-weight: 700; }
+.judge-decisions-pill { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 18px; padding: 0 7px; border-radius: 9px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; color: #fff; background: rgb(var(--alert)); }
+.judge-decisions-pill:hover { box-shadow: 0 0 0 1px rgb(var(--fg) / .6); }
+.judge-decisions-pill:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+
+/* ── Decision card (§14 addendum 2): media first, one-line headline, folded details, big choices. ── */
+.hw-pop.jd-card, .card-popover.jd-card { display: flex; flex-direction: column; }
+.judge-pop.jd-card { width: min(1040px, 100%); height: min(92vh, 900px); }
+/* Anchored: the placement's height is the ceiling (CardPopover measures and places with maxHeightVh); a resize sets the height. */
+.card-popover.jd-card .card-popover-body { display: flex; flex-direction: column; }
+.jd-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, auto) auto; align-items: center; column-gap: 10px; row-gap: 2px; padding: 12px 14px 10px; border-bottom: 1px solid rgb(var(--border)); flex: none; }
+/* Optional deck and picture controls keep their columns; Close always owns the top-right cell. */
+.jd-head > .jd-kind { grid-area: 1 / 1; }
+.jd-head > .jd-headline { grid-area: 1 / 2; }
+.jd-head > .judge-deck-nav { grid-area: 1 / 3; }
+.jd-head > .jd-fullscreen-open { grid-area: 1 / 4; align-self: center; margin: 0; min-width: 0; max-width: 100%; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jd-head > .jd-icon-btn { grid-area: 1 / 5; }
+.card-popover .jd-head { padding: 8px 10px; }
+.jd-kind { width: 26px; height: 26px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; color: #fff; background: rgb(var(--alert)); }
+.jd-card:not([data-state='pending']) .jd-kind { background: rgb(var(--fg) / .14); color: rgb(var(--fg-muted)); }
+.jd-kind[data-blocking] { box-shadow: 0 0 0 2px rgb(var(--alert) / .35); }
+.jd-headline { margin: 0; min-width: 0; font-size: 17px; font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jd-why { grid-column: 2 / -1; margin: 0; font-size: 13px; line-height: 1.4; color: rgb(var(--fg-muted)); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.jd-icon-btn { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; color: rgb(var(--fg-muted)); flex: none; }
+.jd-icon-btn:hover, .jd-icon-btn[aria-pressed='true'] { color: rgb(var(--fg)); background: rgb(var(--bg-elev)); }
+
+.jd-media { position: relative; flex: 1 1 62%; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 8px; background: rgb(var(--bg)); }
+.jd-figure { flex: 1; min-height: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.jd-figure > img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border: 1px solid rgb(var(--border)); border-radius: 8px; background: rgb(var(--bg-panel)); cursor: zoom-in; }
+.jd-figure figcaption { flex: none; display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgb(var(--fg-muted)); }
+/* 271: in the card the slider is ONE box sized by the media area, never by a picture, and both pictures fill it the same way.
+   Before used to size the box and could overflow it (large view: Before 589 px tall in a 540 px box) while After was fitted
+   to the box, so the two were drawn at different scales on either side of the bar; and the box changed as each loaded. */
+.jd-pair .jd-slider { flex: 1; min-height: 0; display: block; align-self: stretch; width: 100%; max-width: none; }
+.jd-pair .jd-slider > img, .jd-card .jd-pair .jd-slider > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; }
+.jd-no-media { margin: auto; }
+/* 226: a command approval's body is the command (never a picture slot). Mobile-first: it wraps; long ones scroll. */
+.jd-command { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.jd-command-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 11.5px; color: rgb(var(--fg-muted)); }
+.jd-command-tool { padding: 1px 6px; border: 1px solid rgb(var(--border)); border-radius: 4px; color: rgb(var(--fg)); font-weight: 600; }
+.jd-command-cwd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.jd-command-body { position: relative; min-height: 0; }
+.jd-command-body pre { margin: 0; max-height: min(40vh, 320px); overflow: auto; padding: 10px 64px 10px 12px; border: 1px solid rgb(var(--border-strong)); border-radius: 6px; background: rgb(var(--bg-elev)); }
+.jd-command-body code { font: 500 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: rgb(var(--fg)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.jd-command-copy { position: absolute; top: 6px; right: 6px; padding: 2px 8px; border: 1px solid rgb(var(--border)); border-radius: 4px; background: rgb(var(--bg-panel)); color: rgb(var(--fg)); font-size: 11px; cursor: pointer; }
+.jd-command-copy:hover, .jd-command-copy:focus-visible { border-color: rgb(var(--accent)); outline: none; }
+.jd-command-unnamed { margin: 0; padding: 10px 12px; border: 1px solid rgb(var(--alert)); border-radius: 6px; color: rgb(var(--fg)); font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.jd-command-unnamed button { padding: 2px 8px; border: 1px solid rgb(var(--border-strong)); border-radius: 4px; background: rgb(var(--bg-panel)); color: rgb(var(--fg)); cursor: pointer; }
+.jd-command-why { margin: 0; display: flex; gap: 8px; font-size: 12.5px; color: rgb(var(--fg)); }
+.jd-command-why-label { flex: 0 0 auto; color: rgb(var(--fg-muted)); }
+.jd-inline-text { min-height: 0; overflow: auto; }
+.jd-strip { flex: none; display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.jd-thumb { position: relative; flex: none; width: 64px; height: 42px; border-radius: 6px; overflow: hidden; border: 2px solid transparent; background: rgb(var(--bg-elev)); opacity: .7; }
+.jd-thumb[aria-selected='true'] { border-color: rgb(var(--accent)); opacity: 1; }
+.jd-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jd-thumb-pair { position: absolute; right: 2px; bottom: 1px; font-size: 10px; color: #fff; text-shadow: 0 1px 2px #000; }
+.jd-strip-keys { margin-left: 4px; font-size: 10px; color: rgb(var(--fg-faint)); font-family: ui-monospace, monospace; }
+.jd-confirm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 22px; font-weight: 700; background: rgb(var(--bg) / .72); backdrop-filter: blur(2px); animation: jd-confirm-in .18s ease-out; }
+.jd-confirm[data-choice='approve'], .jd-confirm[data-choice='pick'] { color: rgb(var(--ok)); }
+.jd-confirm[data-choice='reject'] { color: rgb(var(--err)); }
+@keyframes jd-confirm-in { from { opacity: 0; transform: scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .jd-confirm { animation: none; } }
+
+.jd-details { flex: none; border-top: 1px solid rgb(var(--border)); background: rgb(var(--bg-panel)); }
+.jd-details > summary { display: flex; align-items: center; gap: 8px; padding: 7px 14px; font-size: 12px; color: rgb(var(--fg-muted)); cursor: pointer; list-style: none; }
+.jd-details > summary::-webkit-details-marker { display: none; }
+.jd-details[open] > summary { color: rgb(var(--fg)); }
+.jd-meta { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jd-files { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.jd-details-body { display: flex; flex-direction: column; gap: 8px; max-height: 32vh; overflow: auto; padding: 0 14px 10px; }
+.jd-question { margin: 0; font-size: 12px; line-height: 1.5; color: rgb(var(--fg-muted)); white-space: pre-wrap; }
+.jd-agent { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; font-size: 12px; color: rgb(var(--fg-muted)); border: 1px solid rgb(var(--border)); }
+.jd-agent:hover { color: rgb(var(--fg)); border-color: rgb(var(--fg-faint)); }
+
+.jd-foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 12px; border-top: 1px solid rgb(var(--border)); background: rgb(var(--bg-panel)); }
+.jd-comment-row .judge-comment { min-height: 48px; font-size: 13px; }
+.jd-comment-row[data-mode='reject'] .judge-comment { border-color: rgb(var(--err) / .6); }
+.jd-choices { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.jd-choice { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 10px; font-size: 15px; font-weight: 650; border: 1px solid rgb(var(--border-strong)); color: rgb(var(--fg)); background: rgb(var(--bg-elev)); }
+.jd-choice:hover:not(:disabled) { border-color: rgb(var(--fg-faint)); }
+.jd-choice:disabled { opacity: .45; }
+.jd-choice kbd { font: 600 11px/1 ui-monospace, monospace; padding: 3px 5px; border-radius: 4px; background: rgb(var(--fg) / .1); color: inherit; opacity: .8; }
+.jd-approve { min-width: 160px; justify-content: center; background: rgb(var(--accent)); border-color: rgb(var(--accent)); color: rgb(var(--bg)); }
+.jd-approve kbd { background: rgb(var(--bg) / .2); }
+/* 441: "Allow (this time)" stays on one line; at phone width the row drops the key hints and padding so it fits the card. */
+.jd-approve .jd-choice-label { white-space: nowrap; }
+@media (max-width: 640px) { .jd-choice { padding: 0 12px; } .jd-choice kbd { display: none; } .jd-approve { min-width: 0; } }
+.jd-reject { color: rgb(var(--err)); }
+.jd-reject[data-armed] { background: rgb(var(--err)); border-color: rgb(var(--err)); color: #fff; }
+.jd-pick { min-width: 72px; justify-content: center; }
+.jd-pick:first-child { margin-right: auto; }
+/* 441 r2: on a permission card the standing pick ("Allow for this agent") is its own full-width row, on one line. */
+.jd-choices[data-standing] { flex-wrap: wrap; }
+.jd-choices[data-standing] > .jd-pick { flex: 1 0 100%; margin-right: 0; }
+.jd-choices[data-standing] .jd-choice-label { white-space: nowrap; }
+
+.jd-zoom { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 28px; background: rgb(0 0 0 / .86); cursor: zoom-out; }
+.jd-zoom-stage { width: 100%; height: 100%; display: flex; }
+.jd-zoom .jd-figure > img { cursor: zoom-out; border: 0; }
+.jd-zoom-close { position: absolute; top: 14px; right: 14px; color: #fff; background: rgb(255 255 255 / .12); }
+.card-popover .jd-head > .jd-icon-btn[aria-label='Close'] { display: none; }
+/* Anchored to a badge: a definite height so the media shrinks and the choices always show. */
+.card-popover.jd-card { overflow: hidden; }
+.card-popover.jd-card:not([data-resized]) { height: min(78vh, 700px); }
+.card-popover.jd-card .card-popover-body { overflow: hidden; }
+.jd-media { overflow: hidden; }
+
+/* Login card media: two account tiles and the fact between them (incident item 5). Tokens only. */
+.jd-accounts { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto; gap: 10px 12px; align-items: stretch; margin: auto 0; }
+.jd-acct { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid rgb(var(--border-strong)); border-radius: 12px; background: rgb(var(--bg-elev)); min-width: 0; }
+.jd-acct[data-side='to'] { border-color: rgb(var(--accent) / .7); }
+.jd-acct-empty { justify-content: center; align-items: center; border-style: dashed; }
+.jd-acct-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.jd-acct-name { font-weight: 650; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jd-acct-badge { margin-left: auto; padding: 2px 7px; border-radius: 9px; font-size: 11px; white-space: nowrap; background: rgb(var(--accent) / .18); color: rgb(var(--fg)); }
+.jd-acct-badge[data-badge='gone'] { background: rgb(var(--fg) / .1); color: rgb(var(--fg-muted)); }
+.jd-acct-plan { margin: 0; font-size: 12px; color: rgb(var(--fg-muted)); }
+.jd-acct-gauge { position: relative; height: 8px; border-radius: 4px; background: rgb(var(--fg) / .12); overflow: hidden; }
+.jd-acct-gauge-fill { position: absolute; inset: 0 auto 0 0; width: var(--left); border-radius: 4px; background: rgb(var(--ok)); }
+.jd-acct[data-tone='warn'] .jd-acct-gauge-fill { background: rgb(var(--warn)); }
+.jd-acct[data-tone='alert'] .jd-acct-gauge-fill { background: rgb(var(--err)); }
+.jd-acct[data-tone='unknown'] .jd-acct-gauge-fill { background: rgb(var(--fg-faint)); width: 100%; opacity: .35; }
+.jd-acct-quota { margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.jd-acct-quota strong { font-size: 18px; font-weight: 700; }
+.jd-acct[data-tone='alert'] .jd-acct-quota strong { color: rgb(var(--err)); }
+.jd-acct-reset { color: rgb(var(--fg-muted)); }
+.jd-acct-agents { margin: 0; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: rgb(var(--fg-muted)); }
+.jd-acct-arrow { align-self: center; color: rgb(var(--fg-muted)); }
+.jd-acct-fact { grid-column: 1 / -1; margin: 0; text-align: center; font-size: 13px; color: rgb(var(--fg)); }
+.jd-pick[data-default] { border-color: rgb(var(--accent)); box-shadow: inset 0 0 0 1px rgb(var(--accent)); }
+.jd-pick[data-disabled] { opacity: .5; cursor: not-allowed; }
+
+/* Outcome picks ("Use X · 95 % left (recommended)"): one per row, full width, the key at the right. */
+.jd-choices[data-outcomes] { flex-direction: column; align-items: stretch; gap: 8px; }
+.jd-choices[data-outcomes] .jd-pick { height: auto; min-height: 44px; padding: 10px 16px; justify-content: space-between; text-align: left; margin-right: 0; }
+.jd-choices[data-outcomes] .jd-pick .jd-choice-label { white-space: normal; }
+
+/* P-V4: ==text== / <mark> in documents — the accent (gold) highlight. */
+.judge-md-body mark { color: inherit; background: rgb(var(--accent) / .32); box-shadow: inset 0 -2px 0 rgb(var(--accent)); border-radius: 3px; padding: 0 .15em; }
+/* Document typography for markdown in cards and surfaces (Tailwind's preflight strips headings and bullets). */
+.judge-md-body > :first-child { margin-top: 0; }
+.judge-md-body h1, .judge-md-body h2, .judge-md-body h3, .judge-md-body h4 { margin: 1em 0 .4em; font-weight: 650; line-height: 1.3; }
+.judge-md-body h1 { font-size: 1.35em; }
+.judge-md-body h2 { font-size: 1.15em; }
+.judge-md-body h3, .judge-md-body h4 { font-size: 1em; }
+.judge-md-body p { margin: .5em 0; }
+.judge-md-body ul, .judge-md-body ol { margin: .4em 0; padding-left: 1.4em; }
+.judge-md-body ul { list-style: disc; }
+.judge-md-body ol { list-style: decimal; }
+.judge-md-body li { margin: .15em 0; }
+.judge-md-body code { font: .92em ui-monospace, monospace; padding: 0 .25em; border-radius: 4px; background: rgb(var(--fg) / .08); }
+.judge-text-body { margin: 0; white-space: pre-wrap; word-break: break-word; font: 12px/1.5 ui-monospace, monospace; }
+
+/* P-V5: full view — opened with judge.open({ size: 'large' }); centred, wide, media first. */
+.judge-pop.jd-card[data-size='large'] { width: min(1480px, 96vw); height: min(92vh, 100%); animation: jd-large-in .22s ease-out; }
+.judge-pop.jd-card[data-size='large'] .jd-headline { font-size: 21px; }
+@keyframes jd-large-in { from { opacity: 0; transform: scale(.96); } }
+
+/* P-V5: two documents side by side, each scrolling on its own. */
+.jd-docpair { align-items: stretch; justify-content: flex-start; width: 100%; }
+.jd-docpair-row { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.jd-doc { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; border: 2px solid rgb(var(--border)); border-radius: 10px; background: rgb(var(--bg-panel)); overflow: hidden; transition: border-color .25s ease, box-shadow .25s ease, opacity .35s ease, filter .35s ease; }
+.jd-doc-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 7px 12px; font-size: 12px; font-weight: 650; letter-spacing: .02em; color: rgb(var(--fg-muted)); border-bottom: 1px solid rgb(var(--border)); }
+.jd-doc-head .jd-chosen-check { margin-left: auto; }
+.jd-doc-image { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 10px; overflow: auto; }
+.jd-doc-image > img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+.jd-doc .judge-md { flex: 1; min-height: 0; overflow: auto; border: 0; border-radius: 0; }
+.jd-card[data-size='large'] .jd-doc .judge-md-body { font-size: 15px; line-height: 1.6; padding: 14px 18px; }
+@media (max-width: 640px) { .jd-docpair-row { grid-template-columns: 1fr; } }
+
+/* P-V6: the decision animates in — the chosen view and button gain a gold outline and a check, the rest fade. */
+.jd-chosen-check { display: none; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; color: rgb(var(--bg)); background: rgb(var(--accent)); }
+.jd-doc[data-choice-state='chosen'] { border-color: rgb(var(--accent)); box-shadow: 0 0 0 3px rgb(var(--accent) / .28); }
+.jd-doc[data-choice-state='chosen'] .jd-doc-head { color: rgb(var(--fg)); }
+.jd-doc[data-choice-state='chosen'] .jd-chosen-check,
+.jd-choice[data-chosen] .jd-chosen-check { display: inline-flex; animation: jd-check-in .3s cubic-bezier(.2, 1.4, .4, 1); }
+.jd-doc[data-choice-state='faded'] { opacity: .35; filter: saturate(.4); }
+.jd-choice[data-chosen] { opacity: 1; border-color: rgb(var(--accent)); box-shadow: 0 0 0 3px rgb(var(--accent) / .3); transition: box-shadow .25s ease, border-color .25s ease; }
+.jd-choice[data-chosen]:disabled { opacity: 1; }
+.jd-choice[data-faded], .jd-choice[data-faded]:disabled { opacity: .25; transition: opacity .35s ease; }
+.jd-confirm[data-over='pill'] { inset: auto; top: 50%; left: 75%; transform: translate(-50%, -50%); padding: 8px 16px; border-radius: 999px; font-size: 16px; border: 1px solid rgb(var(--accent)); background: rgb(var(--bg-panel) / .94); backdrop-filter: none; animation: jd-pill-in .25s ease-out; }
+@keyframes jd-check-in { from { opacity: 0; transform: scale(.3); } }
+.jd-confirm[data-over='pill'][data-on='before'] { left: 25%; }
+@keyframes jd-pill-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.94); } }
+@media (prefers-reduced-motion: reduce) {
+  .judge-pop.jd-card[data-size='large'], .jd-doc, .jd-choice[data-chosen], .jd-choice[data-faded], .jd-choice[data-faded]:disabled, .jd-confirm[data-over='pill'],
+  .jd-doc[data-choice-state='chosen'] .jd-chosen-check, .jd-choice[data-chosen] .jd-chosen-check { animation: none; transition: none; }
+}
+
+/* 225-r2: the decision deck is NON-MODAL. No dimming, no blur; the layer lets the pointer through, only the panel
+   takes it, so the review behind it stays usable while a decision is open. Centred until moved (useFloatingPanel). */
+.hw-pop-float-layer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 24px; pointer-events: none; }
+.hw-pop-float-layer > .hw-pop-floating { pointer-events: auto; position: relative; box-shadow: var(--elev-overlay), 0 0 0 1px rgb(var(--border-strong)); }
+.hw-pop-float-layer > .hw-pop-floating[data-dragging] { cursor: grabbing; user-select: none; }
+.hw-pop-floating .judge-head { cursor: grab; }
+.hw-pop-grip { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; height: 14px; color: rgb(var(--fg-faint)); cursor: grab; user-select: none; touch-action: none; }
+.hw-pop-grip:hover { color: rgb(var(--fg-muted)); background: rgb(var(--fg) / .04); }
+.hw-pop-grip-dots { font-size: 10px; line-height: 1; letter-spacing: 2px; }
+.hw-pop-grip-btn { position: absolute; right: 6px; top: 0; height: 14px; padding: 0 5px; border-radius: 4px; font-size: 10px; line-height: 1; color: rgb(var(--fg-muted)); }
+.hw-pop-grip-btn:hover { color: rgb(var(--fg)); background: rgb(var(--fg) / .08); }
+.hw-pop-grip-btn:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+/* A floating deck defaults to the anchored deck popover's size (760 px wide, like JudgeViewer's `width` for a deck), not the
+   old modal's 1040 px, so it can sit BESIDE the review; a resize is remembered per kind (useResizable), "large" keeps its own.
+   225-r3 (founder on 5fd29b72: "it should be smaller"): a card with no picture (an approval: a command, a question) sizes
+   to its content — 520 px wide, as tall as it needs, never over 78vh — instead of a fixed 700 px frame around empty space. */
+.hw-pop-float-layer > .judge-pop.jd-card.hw-pop-floating:not([data-resized]):not([data-size='large']) { width: min(760px, 100%); height: min(78vh, 700px); }
+.hw-pop-float-layer > .judge-pop.jd-card.hw-pop-floating:not([data-resized]):not([data-size='large']):not(:has(.jd-media img, .jd-media video, .jd-media canvas, .judge-slider)) { width: min(520px, 100%); height: auto; max-height: min(78vh, 700px); }
+.hw-pop-floating.jd-card:not(:has(.jd-media img, .jd-media video, .jd-media canvas, .judge-slider)) .jd-media { flex: 0 1 auto; }
+/* …and in that narrower frame the question wraps (two lines at most) instead of being cut: it names who asks and what. */
+.hw-pop-floating.jd-card:not([data-size='large']) .jd-headline { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* 343 (founder, 5 Oct: a tall board.png squeezed to the card's height): every picture sits in a zoom view. The view scrolls
+   (panning IS scrolling); the content is the picture drawn at its scale, centred by auto margins while it is smaller than the
+   view (auto margins, unlike justify-content, never clip the overflowing start). Until the picture's size is known the
+   content fills the view and the picture is drawn contain, as before. */
+.jd-zv { position: relative; flex: 1 1 auto; align-self: stretch; width: 100%; min-width: 0; min-height: 0; display: flex; overflow: auto; overscroll-behavior: contain; border-radius: 8px; outline: none; }
+.jd-zv-content { position: relative; flex: none; margin: auto; line-height: 0; }
+.jd-zv-content:not([data-sized]) { width: 100%; height: 100%; }
+.jd-zv-content > img { display: block; width: 100%; height: 100%; object-fit: contain; border: 1px solid rgb(var(--border)); border-radius: 8px; background: rgb(var(--bg-panel)); box-sizing: border-box; user-select: none; -webkit-user-drag: none; }
+.jd-zv[data-pan='drag'] { cursor: grab; }
+.jd-zv[data-pan] .jd-zv-content > img { border-radius: 0; }
+.jd-zv[data-panning] { cursor: grabbing; }
+.jd-zv[data-space] { cursor: grab; }
+/* The slider in a zoom view: its box IS the content (sized to the pictures), so both sides scale and pan as one. */
+.jd-zv-content > .jd-slider { width: 100%; height: 100%; }
+.jd-pair > .jd-zv { flex: 1; }
+.jd-zv[data-space] .judge-slider-drag { pointer-events: none; }
+/* The picture bar: − level + · Fit · Preview · Finder · Enlarge. */
+.jd-figure figcaption { max-width: 100%; flex-wrap: wrap; justify-content: center; }
+.jd-zbar { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid rgb(var(--border)); border-radius: 8px; background: rgb(var(--bg-panel)); }
+.jd-zbtn { min-width: 26px; height: 24px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 6px; font-size: 12px; line-height: 1; color: rgb(var(--fg-muted)); }
+.jd-zbtn:hover, .jd-zbtn:focus-visible { color: rgb(var(--fg)); background: rgb(var(--bg-elev)); outline: none; }
+.jd-zlevel { min-width: 52px; font-variant-numeric: tabular-nums; }
+.jd-zlevel[data-zoomed] { color: rgb(var(--accent)); }
+.jd-file-actions { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+.jd-doc-actions { position: absolute; top: 3px; right: 30px; z-index: 1; }
+.jd-doc-image { padding: 0; align-items: stretch; overflow: hidden; }
+.jd-doc-image > .jd-zv { border-radius: 0; }
+.jd-doc[data-active] .jd-doc-head { color: rgb(var(--fg)); }
+/* A document side zooms its text (Chromium's zoom property scales the layout, so lines rewrap). r3: the text sits in a zoom
+   view of its own (.jd-zv-text), which is the scroll box: the content is the text's flow from the top, at least as tall as
+   the view, never centred or sized. */
+.jd-zv-text > .jd-zv-content { width: 100%; height: auto; min-height: 100%; margin: 0; line-height: normal; display: flex; flex-direction: column; }
+.jd-zoom-text { flex: 1 0 auto; display: flex; flex-direction: column; }
+.jd-zoom-text > .judge-md { zoom: var(--jd-doc-zoom, 1); }
+.jd-zv-text .judge-md { flex: 1 0 auto; overflow: hidden; }
+.jd-doc > .jd-zv-text { border-radius: 0; }
+.jd-inline-text { display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.jd-inline-bar { flex: none; display: flex; justify-content: center; }
+.jd-attachment { display: flex; flex-direction: column; gap: 4px; flex: none; }
+/* r5 (verifier r4): the attachment's own zoom view is its scroll box, bounded so that view (not the Details body around it)
+   overflows: ↓ and a zoomed drag pan it, its bar stays in reach below it, a short document keeps its own height, and at either
+   end the wheel goes on to the Details body (several attachments stay reachable). */
+.jd-attachment > .jd-zv-text { flex: none; max-height: 24vh; overscroll-behavior: auto; }
+.jd-attachment-bar { align-self: flex-end; }
+.jd-attachment[data-active] .jd-zoom-text > .judge-md { box-shadow: 0 0 0 1px rgb(var(--accent) / .5); }
+/* The enlarged view: the stage is the pan area (the backdrop no longer closes on a stray click), the bar stays readable. */
+.jd-zoom { cursor: default; }
+.jd-zoom-stage > .jd-figure { width: 100%; }
+.jd-zoom .jd-zv-content > img { border: 0; }
+.jd-zoom figcaption { color: #fff; }
+
+/* 343: the answer box on every open card: one line until it holds more, Send beside it once there is text. */
+.jd-comment-row { display: flex; align-items: flex-end; gap: 8px; }
+.jd-comment-row .judge-comment { flex: 1; min-width: 0; }
+.jd-comment-row[data-mode='idle'] .judge-comment { min-height: 34px; field-sizing: content; max-height: 30vh; resize: none; }
+.jd-answer-send { flex: none; height: 34px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: rgb(var(--bg)); background: rgb(var(--accent)); }
+.jd-answer-send kbd { font: 600 11px/1 ui-monospace, monospace; opacity: .8; }
+
+/* 359 (founder, 7 Oct: "they'll show me 5 images and ask option a b c, hard to track which is which"): an option card shows
+   one tile per option: its own picture with the letter and label printed ON it, its note, and its pick under it. Pictures no
+   option takes are Context, apart. Compare (C) lays the options side by side at one scale. */
+.jd-options-area { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.jd-options { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 12px; }
+.jd-options[data-n='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.jd-card[data-size='large'] .jd-options[data-n='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 640px) { .jd-options, .jd-options[data-n='3'] { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; } }
+.jd-opt { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 2px solid rgb(var(--border)); border-radius: 12px; background: rgb(var(--bg-panel)); transition: border-color .25s ease, box-shadow .25s ease, opacity .35s ease, filter .35s ease; }
+.jd-opt[data-recommended] { border-color: rgb(var(--accent) / .7); }
+.jd-opt-pic { position: relative; flex: 1 1 auto; min-height: 96px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 8px; background: rgb(var(--bg-elev)); cursor: zoom-in; }
+.jd-opt-pic[data-none] { cursor: default; }
+.jd-opt-pic > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.jd-opt-pic:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.jd-opt-none { font-size: 12px; color: rgb(var(--fg-faint)); }
+/* The tag is printed on the picture: fixed light-on-dark in both themes, so it reads over any screenshot. */
+.jd-opt-tag { position: absolute; left: 6px; bottom: 6px; z-index: 1; max-width: calc(100% - 12px); display: inline-flex; align-items: center; gap: 7px; padding: 3px 9px 3px 3px; border-radius: 8px; color: #fff; background: rgb(0 0 0 / .74); box-shadow: 0 1px 4px rgb(0 0 0 / .35); font-size: 13px; font-weight: 650; line-height: 1.2; pointer-events: none; }
+.jd-opt-tag[data-context] { padding-left: 9px; font-weight: 600; }
+.jd-opt-letter { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 6px; font-size: 14px; font-weight: 800; color: #1a1300; background: rgb(var(--accent)); }
+.jd-opt-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jd-opt-rec { position: absolute; top: 6px; right: 6px; z-index: 1; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; color: #1a1300; background: rgb(var(--accent)); pointer-events: none; }
+.jd-opt-note { flex: none; margin: 0; font-size: 12px; line-height: 1.35; color: rgb(var(--fg-muted)); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.jd-opt[data-disabled] .jd-opt-note { color: rgb(var(--warn)); }
+.jd-opt > .jd-pick, .jd-compare-foot > .jd-pick { flex: none; width: 100%; height: 38px; margin: 0; font-size: 14px; justify-content: center; }
+.jd-opt[data-chosen] { border-color: rgb(var(--accent)); box-shadow: 0 0 0 3px rgb(var(--accent) / .28); }
+.jd-opt[data-faded] { opacity: .35; filter: saturate(.4); }
+.jd-opt-bar { flex: none; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.jd-context { min-width: 0; display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+.jd-context-word { flex: none; padding: 1px 7px; border: 1px solid rgb(var(--border-strong)); border-radius: 6px; font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: rgb(var(--fg-muted)); }
+.jd-context-thumb { opacity: 1; cursor: zoom-in; }
+.jd-compare-btn { margin-left: auto; flex: none; border: 1px solid rgb(var(--border)); }
+.jd-compare-btn kbd { font: 600 10px/1 ui-monospace, monospace; opacity: .7; }
+.jd-choices:empty { display: none; }
+.jd-zoom-tag { position: absolute; left: 22px; top: 16px; bottom: auto; font-size: 15px; }
+/* Compare: one row, every picture at the same scale (sized by the viewer), the tag always on it. */
+.jd-compare { position: fixed; inset: 0; z-index: 85; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 18px; background: rgb(var(--bg)); }
+.jd-compare-head { flex: none; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: rgb(var(--fg-muted)); }
+.jd-compare-head .jd-zoom-close { position: static; margin-left: auto; color: rgb(var(--fg)); background: rgb(var(--fg) / .08); }
+.jd-compare-row { flex: 1; min-height: 0; display: flex; gap: 16px; }
+.jd-compare-cell { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.jd-compare-pic { position: relative; display: block; max-width: 100%; max-height: 100%; width: 100%; height: 100%; border: 2px solid rgb(var(--border)); border-radius: 8px; overflow: hidden; background: rgb(var(--bg-elev)); cursor: zoom-in; box-sizing: content-box; }
+.jd-compare-cell[data-sized] > .jd-compare-pic { max-width: none; max-height: none; }
+.jd-compare-pic[data-none] { display: flex; align-items: center; justify-content: center; cursor: default; }
+.jd-compare-pic > img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.jd-compare-pic[data-chosen] { border-color: rgb(var(--accent)); box-shadow: 0 0 0 3px rgb(var(--accent) / .28); }
+.jd-compare-pic[data-faded] { opacity: .35; filter: saturate(.4); }
+.jd-compare-picks { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.jd-compare-picks[data-n='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.jd-compare-picks[data-n='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.jd-compare-foot { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .jd-opt { transition: none; } }
+
+/* 359-r2 (founder, 7 Oct: "Pick under image and ability to zoom in on image open it/zoom it"): the Pick sits flush under its
+   picture (no gap, the label on it), a zoom hint sits on the picture, and the opened picture keeps its Pick. */
+.jd-opt { gap: 0; }
+.jd-opt-pic { border-radius: 8px 8px 0 0; }
+.jd-opt > .jd-pick { border-radius: 0 0 8px 8px; border-top-width: 0; }
+.jd-opt > .jd-pick .jd-choice-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jd-opt > .jd-opt-note { margin-top: 6px; }
+.jd-opt-zoom { position: absolute; top: 6px; left: 6px; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; color: #fff; background: rgb(0 0 0 / .62); pointer-events: none; }
+.jd-opt-pic:hover .jd-opt-zoom, .jd-opt-pic:focus-visible .jd-opt-zoom { background: rgb(var(--accent)); color: #1a1300; }
+.jd-zoom-pick { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 2; min-width: 260px; max-width: min(560px, 60vw); }
+.jd-zoom-pick > .jd-pick { width: 100%; height: 42px; justify-content: center; background: rgb(var(--bg-elev)); }
+.jd-zoom-pick > .jd-pick[data-default] { border-color: rgb(var(--accent)); }
+.jd-compare-foot > .jd-opt-note { margin-top: 2px; }
+.jd-zoom[data-pick] { padding-bottom: 72px; }
+
+/* 474: a portal to body, independent of the card's anchor, transform or width. */
+.jd-fullscreen { position: fixed; inset: 0; z-index: 10000; background: #111318; color: #f5f5f5; display: flex; flex-direction: column; isolation: isolate; }
+.jd-fullscreen-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.jd-fullscreen-canvas { position: relative; flex: none; }
+.jd-fullscreen-canvas img { position: absolute; top: 0; left: 0; visibility: hidden; object-fit: scale-down; max-width: none; }
+.jd-fullscreen-canvas img[data-active='true'] { visibility: visible; }
+.jd-fullscreen-stage > .jd-figure { position: absolute; inset: 64px 0 110px; width: 100%; height: auto; }
+.jd-fullscreen-head, .jd-fullscreen-foot { position: relative; z-index: 1; padding: var(--space-inset); background: rgb(17 19 24 / .92); }
+.jd-fullscreen-head { display: flex; gap: var(--space-3); justify-content: space-between; align-items: start; }
+.jd-fullscreen-head p { margin: var(--space-1) 0 0; font-size: 13px; }
+.jd-fullscreen-head button { flex: none; }
+.jd-fullscreen-foot { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); }
+.jd-fullscreen-tabs { display: flex; gap: var(--space-2); overflow-x: auto; }
+.jd-fullscreen button { color: inherit; border: 1px solid #555963; border-radius: 6px; background: #252831; padding: var(--space-2) var(--space-3); cursor: pointer; }
+.jd-fullscreen button:disabled { opacity: .5; cursor: not-allowed; }
+.jd-fullscreen button:focus-visible { outline: 2px solid #a8c8ff; outline-offset: -3px; }
+.jd-fullscreen-tabs button { flex: 0 0 auto; max-width: 80vw; white-space: normal; }
+.jd-fullscreen-tabs button[aria-selected='true'] { border-color: #a8c8ff; background: #34415b; }
+.jd-fullscreen-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: flex-end; }
+.jd-fullscreen-actions > span { margin-right: auto; font-size: 12px; color: #bec3cd; }
+.jd-fullscreen-actions .jd-choice { min-width: 0; max-width: 100%; height: auto; }
+.jd-fullscreen-open { align-self: flex-end; margin: var(--space-2); }

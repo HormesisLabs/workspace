@@ -1,0 +1,373 @@
+{
+ "source": "main.log of 14 Nov (local UTC+2, converted to Z): every governor sample 10:40-11:34Z. Pressure per sample: critical from each 'memory RED' line; the 'memory clear' sample and the one before it warn (629 released after two warn+healthy-RAM samples); warn otherwise. After 11:34:06Z the main loop stalled (101 s at 11:51Z, 995 s at 12:07Z) and no sample was taken until the kernel panic.",
+ "samples": [
+  {
+   "at": "2026-11-14T10:40:18Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:40:48Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:41:18Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:41:49Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:42:19Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:42:49Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:43:19Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:43:49Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:44:19Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:44:49Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:45:19Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:45:49Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:46:19Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:46:49Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:47:19Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:47:49Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:49:19Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:49:49Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:50:20Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:51:03Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:51:27Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:51:59Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:52:38Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:53:04Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:53:43Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:54:12Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:54:25Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:54:52Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:55:22Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:55:54Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:56:22Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T10:57:00Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:57:27Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:57:52Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:58:30Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:58:54Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T10:59:29Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:00:00Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:00:50Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:00:54Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:01:24Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:01:55Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:02:44Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:02:55Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:03:24Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:03:56Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:04:28Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:05:06Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:05:26Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:05:58Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:06:27Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:06:58Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:07:24Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:07:55Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:08:31Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:09:00Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:09:29Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:10:12Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:11:02Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:12:59Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:13:38Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:14:19Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:14:42Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:15:37Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:16:36Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:17:27Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:17:46Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:18:30Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:18:52Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:19:09Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:20:24Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:20:57Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:21:45Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:22:30Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:23:18Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:23:51Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:24:51Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:26:25Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:26:49Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:29:39Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:30:27Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:31:08Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:31:39Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:32:06Z",
+   "pressure": "critical"
+  },
+  {
+   "at": "2026-11-14T11:32:58Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:33:27Z",
+   "pressure": "warn"
+  },
+  {
+   "at": "2026-11-14T11:34:06Z",
+   "pressure": "critical"
+  }
+ ],
+ "jetsam": [
+  "2026-11-14T10:55:31Z",
+  "2026-11-14T11:06:52Z",
+  "2026-11-14T11:18:21Z",
+  "2026-11-14T11:20:19Z",
+  "2026-11-14T11:24:01Z"
+ ],
+ "lastSampleAt": "2026-11-14T11:34:06Z",
+ "panicAt": "2026-11-14T12:46:37Z",
+ "brakeReleases629": [
+  "2026-11-14T10:53:04Z",
+  "2026-11-14T10:56:22Z",
+  "2026-11-14T11:06:27Z",
+  "2026-11-14T11:11:02Z",
+  "2026-11-14T11:16:36Z",
+  "2026-11-14T11:18:30Z",
+  "2026-11-14T11:22:30Z",
+  "2026-11-14T11:29:39Z",
+  "2026-11-14T11:33:27Z"
+ ]
+}

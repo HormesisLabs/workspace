@@ -1,0 +1,4 @@
+.accounts-button { flex: 0 0 auto; padding: 4px 6px; border-radius: 4px; font-size: 11px; color: rgb(var(--fg-muted)); text-decoration: underline; text-underline-offset: 3px; }
+.accounts-button:hover { background: rgb(var(--bg-elev)); }
+.accounts-button-dot { color: rgb(var(--accent)); font-size: 8px; vertical-align: 1px; }
+.accounts-button-auto { color: rgb(var(--accent)); }

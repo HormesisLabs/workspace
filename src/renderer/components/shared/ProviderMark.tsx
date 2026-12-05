@@ -1,0 +1,109 @@
+import type { ReactElement, ReactNode } from 'react'
+import { FEATURES } from '../../../shared/feature-flags'
+import claudeSpark from '../../assets/provider-marks/claude-spark-clay.svg?raw'
+import blossomBlack from '../../assets/provider-marks/openai-blossom-black.svg?raw'
+import blossomWhite from '../../assets/provider-marks/openai-blossom-white.svg?raw'
+import antigravityApp from '../../assets/provider-marks/antigravity-app.svg?raw'
+import './provider-mark.css'
+
+export type Provider = 'claude' | 'codex' | 'antigravity' | 'unknown'
+
+/** The provider of a pane kind / provenance field. Anything that is not an agent kind is `unknown`, never a guess. */
+export function toProvider(kind: string | null | undefined): Provider {
+  return kind === 'claude' || kind === 'codex' || (kind === 'antigravity' && FEATURES.antigravity) ? kind : 'unknown'
+}
+
+export const PROVIDER_NAME: Record<Provider, string> = { claude: 'Claude', codex: 'Codex', antigravity: 'Antigravity', unknown: 'Unknown provider' }
+
+// 24-unit grid. Distinct silhouettes so the mark reads without colour (196):
+// Claude a four-point spark (concave sides), Codex a solid diamond (straight sides),
+// unknown a hollow diamond. The shapes the pane frame used as ✦/◆ since before 196, drawn
+// as SVG so every font renders them the same.
+const SHAPE: Record<Provider, ReactElement> = {
+  claude: <path d="M12 1.5C12.9 8.4 15.6 11.1 22.5 12C15.6 12.9 12.9 15.6 12 22.5C11.1 15.6 8.4 12.9 1.5 12C8.4 11.1 11.1 8.4 12 1.5Z" fill="currentColor" />,
+  antigravity: <path d="M12 3L22 21H2Z" fill="none" stroke="currentColor" strokeWidth="2" />,
+  codex: <path d="M12 3L21 12L12 21L3 12Z" fill="currentColor" />,
+  unknown: <path d="M12 4.5L19.5 12L12 19.5L4.5 12Z" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinejoin="round" />,
+}
+
+/**
+ * 280: the providers' official marks, used only while `FEATURES.officialProviderMarks` is on (it needs both companies'
+ * written permission: docs/legal/PROVIDER-MARKS.md). The files are the press/brand-kit SVGs byte for byte, drawn as
+ * images so nothing can recolour, crop or restyle them (both owners forbid alterations). Claude's Spark comes in one
+ * colour (Clay) that reads on both themes; OpenAI's Blossom has no colour, only black or white, so it carries one
+ * file per theme. The Blossom file holds its own prescribed clear space (the flower is 2/3 of the canvas), so its
+ * box is 1.5em and the flower itself lands at the text size, like the Spark (provider-mark.css).
+ */
+type OfficialMark = { src: string; theme?: 'light' | 'dark' }
+let official: Record<'claude' | 'codex' | 'antigravity', ReadonlyArray<OfficialMark>> | null = null
+/**
+ * Built lazily, on the first call behind the switch (280-r3, verifier F1): with `officialProviderMarks` false nothing
+ * reaches this, so the bundler drops it and the three `?raw` imports with it — no byte of either owner's artwork is in a
+ * default build (`scripts/provider-marks-bundle.test.mjs` greps `dist/renderer` for it). The `@__PURE__` marks say the
+ * encodings have no side effect, so even a stray reference can't pin the artwork in.
+ */
+export function officialMarks(): Record<'claude' | 'codex' | 'antigravity', ReadonlyArray<OfficialMark>> {
+  return official ??= {
+    antigravity: [{ src: /* @__PURE__ */ svgData(antigravityApp) }],
+    claude: [{ src: /* @__PURE__ */ svgData(claudeSpark) }],
+    codex: [{ src: /* @__PURE__ */ svgData(blossomBlack), theme: 'light' }, { src: /* @__PURE__ */ svgData(blossomWhite), theme: 'dark' }],
+  }
+}
+
+/** The file's own bytes, base64: Vite's inlining would re-serialise the SVG (quotes, whitespace); this cannot. */
+function svgData(raw: string): string { return `data:image/svg+xml;base64,${btoa(raw)}` }
+
+/** Which marks draw: the official ones (when allowed), or the neutral glyphs. Unknown is always the ◇ glyph. */
+export function officialMarkFor(p: Provider): ReadonlyArray<OfficialMark> | null {
+  return FEATURES.officialProviderMarks && (p === 'claude' || p === 'codex' || p === 'antigravity') ? officialMarks()[p] : null
+}
+
+/**
+ * Which provider runs an agent: one small monochrome glyph, sized to the text beside it
+ * (1em: R-TYPE-ONE is one text size, so the mark follows it). Name in the tooltip and aria.
+ * The provider comes from the pane's kind or a provenance field, never from its title.
+ *
+ * In HTML the name rides on a wrapping span (`title` + `aria-label`), never as text: an SVG `<title>`
+ * is text content, and would put "Claude" into every name's copy-paste and text match. `inSvg` is for
+ * a mark drawn inside an SVG scene, where a span cannot live; there the SVG `<title>` is the tooltip.
+ *
+ * 227: the size is intrinsic — `width`/`height="1em"` attributes on the `<svg>`, not only CSS. Chromium ignores CSS
+ * width/height on an `<svg>` nested in another SVG (computed 10px, laid out at 100 % of the scene), so the `inSvg` mark
+ * of an off-screen packet's edge marker drew a ✦ the size of the whole map. An attribute-less `<svg>` defaults to
+ * 100 % × 100 %; with the attributes, no lost or overridden CSS rule can turn the mark into anything but 1em.
+ */
+export function ProviderMark({ provider, className, inSvg = false, label = false }: { provider: Provider | null | undefined; className?: string; inSvg?: boolean; label?: boolean }) {
+  const p = toProvider(provider)
+  const name = PROVIDER_NAME[p]
+  const cls = `provider-mark${className ? ` ${className}` : ''}`
+  const official = officialMarkFor(p)
+  if (official) {
+    // The Blossom's 1.5em box, centred on the 24-unit grid: the same flower size as the HTML mark.
+    const box = p === 'codex' ? { x: -6, y: -6, width: 36, height: 36 } : { x: 0, y: 0, width: 24, height: 24 }
+    const size = p === 'codex' ? '1.5em' : '1em'
+    if (inSvg) return <svg className={cls} data-provider-mark={p} data-official="" viewBox="0 0 24 24" width="1em" height="1em" overflow="visible" role="img" aria-label={name}><title>{name}</title>
+      {official.map(o => <image key={o.src} href={o.src} {...box} data-theme-only={o.theme} />)}</svg>
+    return <span className={cls} data-provider-mark={p} data-official="" role="img" aria-label={name} title={name}>
+      {/* Sized inline, like 227's width/height attributes: with every stylesheet lost, the Blossom file would lay out at 721 px. */}
+      {/* The light-theme file is `hidden` until the light theme's CSS shows it: with no stylesheet, only the default (dark) one draws. */}
+      {official.map(o => <img key={o.src} src={o.src} alt="" aria-hidden draggable={false} data-theme-only={o.theme} hidden={o.theme === 'light'} style={{ width: size, height: size }} />)}
+    </span>
+  }
+  if (inSvg) return <svg className={cls} data-provider-mark={p} viewBox="0 0 24 24" width="1em" height="1em" role="img" aria-label={name}><title>{name}</title>{SHAPE[p]}</svg>
+  const glyph = <span className={cls} data-provider-mark={p} role="img" aria-label={name} title={name}>
+    <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden focusable="false">{SHAPE[p]}</svg>
+  </span>
+  // 280: `label` spells the provider out beside a neutral glyph (plain text is what the Claude Code legal page allows
+  // without permission). Only where it costs no truncation (the dock header, measured), and never beside an official
+  // mark, which is recognisable on its own. aria-hidden: the mark already says the name to a screen reader.
+  return label && p !== 'unknown' ? <>{glyph}<span className="provider-mark-label" data-provider-label={p} aria-hidden>{name}</span></> : glyph
+}
+
+/** A sentence that names an agent ("Waiting for the agent: review"), with the mark placed just before that name.
+ *  The name must appear verbatim; if it doesn't, the mark leads the sentence. No provider (null): the text alone. */
+export function withProviderMark(text: string, name: string, provider: Provider | null | undefined): ReactNode {
+  if (provider == null) return text
+  const at = name ? text.indexOf(name) : -1
+  const mark = <ProviderMark provider={provider} className="pm-gap" />
+  return at < 0 ? <>{mark}{text}</> : <>{text.slice(0, at)}{mark}{text.slice(at)}</>
+}

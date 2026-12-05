@@ -1,0 +1,34 @@
+.account-details { display: flex; flex-direction: column; gap: 10px; font-size: 11px; color: rgb(var(--fg)); }
+.account-details-header { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.account-details-back { width: 24px; height: 24px; border-radius: 4px; color: rgb(var(--fg-muted)); }
+.account-details-back:hover { background: rgb(var(--bg-elev)); color: rgb(var(--fg)); }
+.account-details-default { width: 10px; font-size: 8px; color: rgb(var(--accent)); }
+.account-details-label { font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-details-rename { display: flex; flex: 1 1 auto; min-width: 0; }
+.account-details-identity[data-identity="signed-out"], .account-details-identity[data-identity="changed"] { color: rgb(var(--warn)); }
+.account-details-fp { font-family: ui-monospace, monospace; color: rgb(var(--fg-muted)); }
+.account-details-block { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid rgb(var(--border)); border-radius: 4px; }
+.account-details-window { display: grid; grid-template-columns: 22px 1fr 36px 64px; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.account-details-window-kind { color: rgb(var(--fg-muted)); }
+.account-details-meter { position: relative; height: 6px; border-radius: 3px; background: rgb(var(--border)); overflow: hidden; }
+.account-details-meter-fill { position: absolute; inset: 0 auto 0 0; background: rgb(var(--fg-muted)); }
+.account-details-window[data-level="low"] .account-details-meter-fill, .account-details-window[data-level="low"] .account-details-window-left { background-color: rgb(var(--warn)); }
+.account-details-window[data-level="low"] .account-details-window-left { background: none; color: rgb(var(--warn)); }
+.account-details-window[data-level="critical"] .account-details-meter-fill { background: rgb(var(--alert)); }
+.account-details-window[data-level="critical"] .account-details-window-left { color: rgb(var(--alert)); font-weight: 600; }
+.account-details-window-reset, .account-details-age, .account-details-empty, .account-details-legend, .account-details-move-at, .account-details-move-other { color: rgb(var(--fg-muted)); }
+.account-details-trend { width: 100%; height: 48px; }
+.account-details-trend path { fill: none; stroke-width: 1.5; }
+.account-details-trend-five { stroke: rgb(var(--accent)); }
+.account-details-trend-seven { stroke: rgb(var(--warn)); }
+.account-details-legend { display: flex; align-items: center; gap: 6px; }
+.account-details-legend i { display: inline-block; width: 10px; height: 2px; }
+.account-details-trend-five-key { background: rgb(var(--accent)); }
+.account-details-trend-seven-key { background: rgb(var(--warn)); }
+.account-details-project-name { font-size: 9px; text-transform: uppercase; letter-spacing: .15em; color: rgb(var(--fg-faint)); margin-top: 4px; }
+.account-details-agent, .account-details-move { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 24px; }
+.account-details-dot { display: inline-block; width: 8px; height: 8px; flex: 0 0 8px; }
+.account-details-agent-title { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-details-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.account-details-window[data-level="stale"] .account-details-window-left { color: rgb(var(--fg-muted)); }
+.account-details-window[data-level="stale"] .account-details-meter-fill { background: repeating-linear-gradient(135deg, rgb(var(--fg-muted) / .55) 0 3px, transparent 3px 6px); }

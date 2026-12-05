@@ -1,0 +1,136 @@
+/* hr-live-2 §6 — working is the loudest state on the board.
+   Accent is reserved for working and needs-you; an hourglass stays neutral (§1). Idle steps back: 85 % contrast. The
+   "no Idle prose" of §6 is superseded by R-FLOOR (founder, 24 Sep; fix-C): every card says its state in a word.
+   Motion is here only; the layout engine never changes. */
+
+/* The working card: a 2 px accent ring with a slow pulse (1.6 s, opacity .6 → 1) and a glow on the state glyph. */
+.home-arrange .home-agent-tile[data-work='working'] .home-map-halo {
+  /* §16 / §30.4: the accent RING is the selection signal, so a working card is loud by tint, glyph glow and pulse —
+     a hairline stroke, never a ring that reads as "selected" (founder on 157: "BirdBite looks selected"). */
+  stroke: rgb(var(--home-working) / .45); stroke-width: 1; fill: color-mix(in srgb, rgb(var(--home-working)) 10%, rgb(var(--bg-panel)));
+  animation: home-working-ring 1600ms ease-in-out 3;
+}
+/* 385 r2: the pulse says "this card just started working": three beats (4.8 s), then the tint rests (the keyframes end
+   on the resting fill), so an idle map draws no frames. Map motion: Full keeps the old endless pulse. */
+.home-arrange [data-map-motion='full'] .home-agent-tile[data-work='working'] .home-map-halo { animation-iteration-count: infinite; }
+/* 553 cut 2: in Subtle only a REAL start beats (`data-work-start`: out of a state held ≥ 60 s, lib/work-start.ts); a card
+   that flaps idle ↔ working shows the resting working tint at once. A hand-off heartbeat (packets.css) is not a start. */
+.home-arrange [data-map-motion='subtle'] .home-agent-tile[data-work='working']:not([data-work-start], [data-beat]) .home-map-halo { animation: none; }
+/* 553 cut 2: in Subtle a change out of a state held < 60 s snaps: no glyph (r, opacity) or halo (fill, stroke) transition. */
+.home-arrange [data-map-motion='subtle'] .home-agent-tile[data-motion-quiet] :is(circle, .home-map-halo) { transition: none; }
+.home-arrange .home-agent-tile[data-work='working'][data-selected='true'] .home-map-halo,
+.home-arrange .home-agent-tile[data-work='working'][data-multiselected='true'] .home-map-halo { animation: none; }
+/* 272: the pulse mixes the tint in and out of the opaque sheet. Pulsing fill-opacity made the card see-through. */
+@keyframes home-working-ring { 0%, 100% { fill: color-mix(in srgb, rgb(var(--home-working)) 10%, rgb(var(--bg-panel))); } 50% { fill: color-mix(in srgb, rgb(var(--home-working)) 5.5%, rgb(var(--bg-panel))); } }
+.home-arrange .home-agent-tile[data-work='working'] .home-tile-state .home-glyph { filter: drop-shadow(0 0 4px rgb(var(--home-working) / .9)); }
+.home-arrange .home-agent-tile[data-work='working'] .home-map-name { color: rgb(var(--fg)); }
+
+/* §18.4 (card-icons r5): glyph · word · subject · since — the glyph is never alone; names only as text; the hover has the full line.
+   The word never gives way (R-FLOOR): the subject is the part that ellipsises. */
+/* 317 (281 mock): the status word is 600 in EVERY state (state never moves a card's type: map-state-channels.test.ts); the state
+   colours it (state ink, index.css, below). */
+/* 332: one weight for every state, 550 (--card-weight-state): the word is T2, a step under the name's 600 (founder, 5 Oct: "Working reads
+   BIGGER than the agent name"); the 281 mock drew 600 Active / 500 Quiet, which state can't change (map-state-channels.test.ts). */
+.home-tile-state .home-tile-word { flex: none; white-space: nowrap; line-height: 1.4; font-weight: var(--card-weight-state); }
+/* r5b (founder on the r5 sheet: descenders cut at 2×): the ellipsis clip keeps 1.4 line-height so 'p' and the mono digits keep their ink. */
+.home-tile-state .home-tile-what { min-width: 0; max-width: 24ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgb(var(--fg-faint)); line-height: 1.4; }
+/* §17 (founder: "fonts seem the wrong aspect ratio" = the condensed mono digits): the time is the UI face, weight 500, tabular numerals. */
+.home-tile-state .home-tile-since { font-family: inherit; font-weight: 500; font-variant-numeric: tabular-nums; flex: none; color: rgb(var(--fg-muted)); }
+.home-tile-state :is(.home-tile-what, .home-tile-since)[data-sep]::before { content: '·'; margin-right: .35em; color: rgb(var(--fg-muted)); }
+
+/* Idle never outranks a working member: the working card carries the tint, border and glyph glow; an idle card's text
+   stays at full contrast (272, mock: names never fade; the old 85 % opacity took an idle name from 12:1 to 7.7:1). */
+
+/* A header count picked its agents: their rings pulse once (1.6 s). */
+.home-arrange .home-agent-tile[data-pulse-once] .home-map-halo { animation: home-pulse-once 1600ms ease-out 1; }
+@keyframes home-pulse-once {
+  0% { stroke: rgb(var(--home-working)); stroke-width: 2; stroke-opacity: 1; }
+  50% { stroke-width: 6; stroke-opacity: .35; }
+  100% { stroke-width: 3; stroke-opacity: 1; }
+}
+
+/* Header counts are controls (IconRow with onPick): a button that reads like the count it was. */
+.hi-row-controls .hi-count { appearance: none; background: none; border: 0; padding: 1px 3px; margin: -1px -3px; border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
+.hi-row-controls .hi-count:hover, .home-map-tally .home-map-tally-pick:hover { background: rgb(var(--fg) / .08); }
+.hi-row-controls .hi-count:focus-visible, .home-map-tally .home-map-tally-pick:focus-visible { outline: 1px solid rgb(var(--accent)); outline-offset: 1px; }
+.home-map-tally .home-map-tally-pick { appearance: none; background: none; border: 0; padding: 1px 3px; margin: -1px -3px; border-radius: 6px; color: inherit; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+.home-scope-tag { display: inline-flex; align-items: center; gap: 3px; }
+.home-scope-tag .hi { color: rgb(var(--home-working)); }
+
+/* A collapsed group with a working member (surfaced): the name reads at full contrast and the strip carries a thin accent
+   rule. It stays collapsed — status never changes its box (L2c). */
+.home-map-group-header[data-surfaced] .home-map-group-name { color: rgb(var(--fg)); }
+.home-map-group-header[data-surfaced] { position: relative; }
+.home-map-group-header[data-surfaced]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 1px; background: rgb(var(--home-working) / .45); pointer-events: none; }
+
+/* Reduced motion: the ring is static (2 px accent, no pulse); the one-shot pulse becomes a steady thick ring for the moment. */
+@media (prefers-reduced-motion: reduce) {
+  .home-arrange .home-agent-tile[data-work='working'] .home-map-halo { animation: none; stroke-opacity: 1; }
+  .home-arrange .home-agent-tile[data-pulse-once] .home-map-halo { animation: none; stroke: rgb(var(--home-working)); stroke-width: 3; }
+}
+
+/* R-TYPE-ONE / T3 / R-NAME (founder, 24 Sep: "all text sizes for items should be the same … it's the card that makes the
+   difference"; "zooming out never loses information"). A card's text is part of the card: one name size and one status
+   size for EVERY item, in the card's own units, so the camera scales it with the card and a name's share of its card
+   never changes with zoom. The screen clamps that stood here (`max(11.2px, 11.2px / --tile-screen)`, the lead's
+   `15px / --tile-screen` up to 26 px) grew the text INSIDE a shrinking card: at Mid the lead's name reached 26 px in a
+   258-wide box and was cut ("Hormesis Workpa…"), and the row budget shed the status down to a bare dot (case 37).
+   Hierarchy is the card's (size, tint, border, crown), never the font size. Sizes are pinned to `CARD_TYPE_PX`
+   (card-layout.ts) by a test. Where the one size is too small to read, the AGENT steps down a representation (Lane A,
+   R-FLOOR / K12); the text never counter-scales. */
+.home-arrange .home-tile-content .home-tile-state { font-size: var(--card-type-state); line-height: 1.4; gap: .35em; }
+.home-arrange .home-tile-content .home-tile-state .home-glyph-inline { width: var(--card-icon); height: var(--card-icon); }
+/* §17 addendum: the row ladder (card-layout.ts sets data-rows-*) now depends on the card's world size only, never zoom. */
+.home-arrange .home-tile-content[data-rows-status='glyph'] .home-tile-state :is(.home-tile-word, .home-tile-what, .home-tile-since), .home-arrange .home-tile-content[data-rows-status='glyph-small'] .home-tile-state :is(.home-tile-word, .home-tile-what, .home-tile-since) { display: none; }
+.home-arrange .home-tile-content .home-lead-inline { display: inline-flex; align-items: center; gap: .3em; margin-right: .4em; vertical-align: -0.1em; height: auto; }
+/* 272 (mock .st / .sub): one loud thing per card. The name is --fg; the state line is --fg-muted, its subject --fg-faint.
+   Needs-you and failed keep --fg: an agent that needs the human must not read quieter than one that is idle. */
+.home-arrange .home-tile-content .home-tile-state > span { color: rgb(var(--fg-muted)); }
+.home-arrange .home-tile-content .home-tile-state .home-tile-what { color: rgb(var(--fg-faint)); }
+/* 272 r2 (Elena's P2-1): --fg-faint clears AA on the PLAIN sheet only (4.61:1 light, 4.55:1 dark). Every state or selection
+   tint darkens/lifts the sheet under it (working 4.24 / 3.83, needs-you 3.92 / 3.35), so on a tinted card the subject steps
+   up to --fg-muted. The list is every rule that mixes a tint into the sheet (home-layout.css, home-compress.css). */
+.home-arrange .home-agent-tile:is([data-work='working'], [data-work='waiting'], [data-work='review'], [data-work='needs-you'], [data-work='failed'], [data-work='accepted'], [data-selected='true'], [data-multiselected='true'], [data-visual-selected='true'], [data-related='true'], [data-wait-depth]) :is(.home-tile-subject, .home-tile-content .home-tile-state .home-tile-what) { color: rgb(var(--fg-muted)); }
+.home-arrange .home-agent-tile:is([data-work='needs-you'], [data-work='failed']) .home-tile-content .home-tile-state > span { color: rgb(var(--fg)); }
+.home-arrange .home-agent-tile[data-work='working'] .home-tile-content .home-tile-state > .home-tile-word { color: rgb(var(--ink-working)); }
+.home-arrange .home-agent-tile[data-work='needs-you'] .home-tile-content .home-tile-state > .home-tile-word { color: rgb(var(--ink-needs)); }
+.home-arrange .home-agent-tile[data-work='failed'] .home-tile-content .home-tile-state > .home-tile-word { color: rgb(var(--ink-failed)); }
+.home-arrange .home-agent-tile[data-work='accepted'] .home-tile-content .home-tile-state > .home-tile-word { color: rgb(var(--ink-done)); }
+.home-arrange .home-tile-content > .home-map-name { font-size: var(--card-type-name); line-height: 1.3; }
+.home-arrange .home-tile-content[data-prominent='true'] > .home-map-name { font-weight: 600; } /* 317: 700 → 600, the same weight as every name (281 mock) */
+/* 473 D: the picked preview's raised rest sheet and neutral 1.5 px ring. Every work/selection/related
+   treatment retains its own ring; the complete consultant exclusion list keeps this role mark out of those states. */
+.home-arrange .home-agent-tile[data-role='lead']:not([data-work='working'], [data-work='monitoring'], [data-work='waiting'], [data-work='review'], [data-work='needs-you'], [data-work='failed'], [data-work='accepted'], [data-selected='true'], [data-multiselected='true'], [data-visual-selected='true'], [data-related='true'], [data-wait-depth], [data-task-assignee], [data-stalled]) .home-map-halo.home-worker-surface { fill: rgb(var(--bg-elev)); stroke: rgb(var(--border-strong)); stroke-width: 1.5; }
+
+/* 273 (card-zoom.ts): as you zoom out a card's TEXT grows inside its own rows (font size × `--k-*`, 1 at and above 100 %),
+   so it stays readable; nothing else in the card moves (r2 F2). The glyph, the counters, the badges and "since" keep their
+   world positions: the counters and "since" are one right-aligned group (281's tray), and the growing word and detail take
+   their room from the detail's ellipsis. The name ellipsises before it would reach the provider tag. */
+/* 332: ONE multiplier (card-zoom.ts `cardTextK`) over ONE type scale: name T1, word and subject T2, detail and since T3 (meta). */
+.home-arrange .home-tile-content[data-text-grow] :is(.home-map-name, .home-tile-asleep-name) > .home-card-name-text { font-size: calc(1em * var(--k-name, 1)); }
+.home-arrange .home-tile-content[data-text-grow] > .home-tile-subject { font-size: calc(var(--card-type-state) * var(--k-subject, 1)); }
+.home-arrange .home-tile-content[data-variant] .home-tile-state > .home-tile-word { font-size: calc(1em * var(--k-state, 1)); }
+.home-arrange .home-tile-content[data-variant] .home-tile-state > :is(.home-tile-what, .home-tile-since) { font-size: calc(var(--card-type-meta) * var(--k-state, 1)); }
+/* "since" is anchored with the counters at every zoom, so the text before it can grow without pushing it (r2 F2). */
+.home-arrange .home-tile-content[data-variant] .home-tile-state > .home-tile-since { margin-left: auto; }
+.home-arrange .home-tile-content[data-variant] .home-tile-state > .home-tile-since[data-sep]::before { content: none; }
+.home-arrange .home-tile-content[data-variant] .home-tile-state > .home-tile-since ~ :is(.home-work-badge, .home-tasks-chip) { margin-left: 0; }
+/* The run glyph is a badge too: anchored at the name row's trailing end (before the provider tag), not riding the growing name. */
+
+/* 473: founder-picked D. Ink crown + inverted tag; release320 geometry; state rings keep precedence. */
+.home-arrange .home-agent-tile[data-role='lead'] .home-map-name > .home-card-name-text:not([data-crown-hidden])::before {
+  content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; flex: none;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 10V3.2l3 2.6L6 1.6l2 4.2 3-2.6V10z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 10V3.2l3 2.6L6 1.6l2 4.2 3-2.6V10z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.home-arrange .home-agent-tile[data-role='lead'] .home-map-label.home-lead-tag { background: rgb(var(--fg)); color: rgb(var(--bg)); border-color: rgb(var(--fg)); }
+/* D's neutral project tile carries no role hue. */
+.home-arrange .home-agent-tile[data-role='lead'] .home-card-metadata .project-identity-icon { background: rgb(var(--fg) / .12); border-radius: 22%; }
+.home-arrange .home-agent-tile[data-role='lead'] .home-card-metadata .project-monogram { background: transparent; color: rgb(var(--fg)); }
+
+/* Founder-picked preview D: state tints mix into the raised lead sheet; rings retain their state precedence. */
+.home-arrange .home-agent-tile[data-role='lead'] .home-map-halo { --bg-panel: var(--bg-elev); }
+/* Raised-sheet text stays AA without changing global tokens or selection dimming. */
+.home-arrange .home-agent-tile[data-role='lead'] :is(.home-tile-subject, .home-tile-content .home-tile-state .home-tile-what) { color: rgb(var(--fg-muted)); }
+:root[data-theme='light'] .home-arrange .home-agent-tile[data-role='lead'][data-selection-dim='true'] .home-card-name-text { color: color-mix(in srgb, rgb(var(--fg)) 90%, black); }

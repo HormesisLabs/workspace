@@ -1,0 +1,50 @@
+/* HW#110 PCB traces: hierarchy (active / idle / historical), hover (whole trace lit, the rest at 40 %), packets. */
+/* 385 r4 (Ben J.): a trace's opacity eases only while the pointer or a selection is dimming the others. It used to ease
+   always, so a wire that merely grew OLD (active → historical at ten minutes: 1 → .5) animated on an idle map. Age
+   changes a trace at once; only what the human does eases. */
+.home-map-traces:is([data-trace-select='true'], [data-trace-hover='true']) .home-map-trace { transition: opacity 160ms ease; }
+.home-map-trace[data-activity='idle'] .home-map-link { stroke-width: 1; }
+.home-map-trace[data-activity='active'] .home-map-link { stroke: rgb(var(--accent)); stroke-width: 2; opacity: .95; }
+/* 385 r5 (Ben J. on r4): AGE sets a trace's opacity only while nothing is hovered or selected, which is exactly when a
+   trace has no transition (the rule above). While the layer is hovered or selected, opacity is the dim's or the picked
+   one's (below) at every zoom and every age. So the two never meet: no state in which growing old can ease. (r4 relied on
+   rule order; the far rule out-ranked the hovered one and a hovered wire turning historical at far zoom eased 1 → .2.) */
+.home-map-traces:not([data-trace-select='true'], [data-trace-hover='true']) .home-map-trace[data-activity='historical'] { opacity: .5; }
+.home-map-trace[data-activity='historical'] .home-map-link { stroke-width: 1; }
+.home-map-traces[data-trace-far='true']:not([data-trace-select='true'], [data-trace-hover='true']) .home-map-trace[data-activity='historical'] { opacity: .2; }
+/* pcb-routing r2 (founder, 170: "selected traces are too white/loud"): a picked or hovered trace keeps its own colour and
+   dash. Picked: +1 px and a 35 % same-colour glow (the --trace-pick filter); hovered: half of that. The rest at 40 %. */
+.home-map-traces:is([data-trace-select='true'], [data-trace-hover='true']) .home-map-trace:not([data-picked='true'], [data-hovered='true']) { opacity: .4; }
+.home-map-trace:is([data-picked='true'], [data-hovered='true']) { opacity: 1; }
+.home-map-trace[data-picked='true'] :is(.home-map-link, .home-flow-link) { filter: var(--trace-pick); }
+.home-map-trace[data-hovered='true']:not([data-picked='true']) :is(.home-map-link, .home-flow-link) { filter: var(--trace-hover); }
+.home-map-trace .home-map-link, .home-map-trace .home-flow-link { stroke-linejoin: round; stroke-linecap: round; }
+/* 385 the map looks like its trailer: a LIVE wire (a hand-off in the last 30 s, a coordinator waiting, a recipient at work:
+   map-motion.ts `traceLive`) carries a soft glow in its own accent. The glow is two wide translucent strokes under the
+   wire, screen-constant (non-scaling-stroke), not a blur filter: standing still it costs nothing, and zoomed out it stays
+   a clean line instead of a smear (below Far only the inner stroke is drawn). It fades in once; it never pulses. */
+.home-map-glows { pointer-events: none; }
+.home-map-glow { fill: none; stroke: rgb(var(--accent)); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.home-map-glow[data-ring='outer'] { stroke-width: 9; opacity: var(--trace-glow-outer, .07); }
+.home-map-glow[data-ring='inner'] { stroke-width: 5; opacity: var(--trace-glow-inner, .13); }
+:root[data-theme='light'] .home-map-glows { --trace-glow-outer: .1; --trace-glow-inner: .2; }
+.home-map-glows[data-trace-far='true'] .home-map-glow[data-ring='outer'] { display: none; }
+.home-map-glows[data-trace-far='true'] .home-map-glow[data-ring='inner'] { stroke-width: 3; }
+/* While something is picked or hovered the unrelated wires step back to 40 %; so does their glow. */
+.home-map-glows > g[data-dim='true'] { opacity: .4; }
+/* 553 cut 2: Subtle fades a glow in only when its wire lights after ≥ 60 s dark (`data-glow-start`, lib/work-start.ts). */
+[data-map-motion='subtle'] .home-map-glows > g[data-glow-start], [data-map-motion='full'] .home-map-glows > g { animation: home-glow-in 400ms ease-out 1; }
+@keyframes home-glow-in { from { opacity: 0; } to { opacity: 1; } }
+/* Map motion: off. Nothing on the map animates or eases: cards, wires, packets. States still change, at once. */
+[data-map-motion='off'], [data-map-motion='off'] * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .home-map-traces .home-map-trace { transition: none !important; } .home-map-glows > g { animation: none !important; } }
+/* 385 r4 (founder on the cards, 9 Oct: "I liked the old color a bit more, a more intense yellow"): the wire's colour never
+   changed; the soft halo round it dulled it. The halo is now Map motion: Full only; Subtle and Off draw the crisp wire. */
+[data-map-motion]:not([data-map-motion='full']) .home-map-glows { display: none; }
+/* Wire style: Rounded and Curved are the teaser's thin wire (1.4 px, its stroke); Rounded bends as far as going round the
+   cards allows, Curved is the teaser's free curve (trace-routing.ts `curvePoints`). */
+:is([data-wire-corners='rounded'], [data-wire-corners='curved']) .home-map-trace[data-activity='active'] .home-map-link { stroke-width: 1.4; }
+:is([data-wire-corners='rounded'], [data-wire-corners='curved']) .home-packet-trace { stroke-width: 1.4; }
+/* 580: a hovered card's wires that are not on the map at rest: a quiet preview under the cards, never a target. */
+.home-hover-wires { pointer-events: none; }
+.home-hover-wire { stroke: rgb(var(--fg-muted)); stroke-width: 1; stroke-dasharray: 4 5; opacity: .6; }

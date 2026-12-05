@@ -1,0 +1,48 @@
+/* Interrupted chip (status bar) and its card (D38). The chip is the interrupted
+   glyph with its count — icons, not sentences (GUIDELINES §18) — in the error
+   hue the state family gives "interrupted". The card is portalled and opens
+   upward like the Health panel, never over Claude's composer. */
+.interrupted-chip { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 24px; padding: 0 8px; border: 1px solid rgb(var(--err) / 0.6); border-radius: 999px; background: rgb(var(--bg-panel)); color: rgb(var(--err)); font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; }
+.interrupted-chip:hover { background: rgb(var(--bg-elev)); }
+.interrupted-chip:focus-visible, .interrupted-action:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.interrupted-chip-count { font-weight: 600; }
+/* 154: the automatic Continue at work — accent, not the error colour; the arrow turns slowly. */
+.interrupted-chip[data-continuing] { border-color: rgb(var(--accent) / 0.6); color: rgb(var(--accent)); }
+.interrupted-chip-spin { display: inline-block; font-size: 12px; animation: interrupted-spin 1.6s linear infinite; }
+@keyframes interrupted-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .interrupted-chip-spin { animation: none; } }
+.interrupted-glyph { color: rgb(var(--err)); flex-shrink: 0; }
+
+/* Trailing badge on a sidebar tab row and the Home tile: same glyph, 12 px. */
+.sidebar-interrupted-glyph { color: rgb(var(--err)); flex-shrink: 0; opacity: 0.9; }
+
+.interrupted-card { position: fixed; right: 8px; z-index: 1000; box-sizing: border-box; width: min(440px, calc(100vw - 16px)); max-height: min(560px, calc(100vh - 72px)); overflow: auto; padding: 10px 12px; border: 1px solid rgb(var(--border-strong)); border-radius: 8px; background: rgb(var(--bg-panel)); color: rgb(var(--fg)); box-shadow: 0 8px 30px #0005; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.interrupted-card-head { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid rgb(var(--border)); }
+.interrupted-card-title { flex: 1; min-width: 0; font-weight: 600; }
+.interrupted-empty, .interrupted-note { margin: 8px 0 2px; color: rgb(var(--fg-muted)); }
+.interrupted-note { font-size: 11px; }
+.interrupted-rows { list-style: none; margin: 0; padding: 0; }
+.interrupted-row { padding: 8px 0; border-bottom: 1px solid rgb(var(--border)); }
+.interrupted-row:last-child { border-bottom: 0; }
+.interrupted-row-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.interrupted-row-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.interrupted-row-step { color: rgb(var(--fg-muted)); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.interrupted-row-age { color: rgb(var(--fg-faint)); font-size: 11px; font-variant-numeric: tabular-nums; }
+.interrupted-row-reason { margin: 2px 0 0; color: rgb(var(--fg-muted)); font-size: 11px; }
+.interrupted-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.interrupted-parked { flex: 1 1 100%; padding: 4px 8px; border-radius: 4px; background: rgb(var(--warn) / 0.12); color: rgb(var(--warn)); font-size: 11px; }
+.interrupted-parked[data-refused] { background: rgb(var(--bg-elev)); color: rgb(var(--fg-muted)); }
+.interrupted-parked[data-queued] { background: rgb(var(--accent) / 0.12); color: rgb(var(--accent)); }
+.interrupted-action { padding: 3px 8px; border: 1px solid rgb(var(--border)); border-radius: 4px; background: rgb(var(--bg-elev)); color: rgb(var(--fg)); font-size: 11px; cursor: pointer; }
+.interrupted-action:hover { border-color: rgb(var(--border-strong)); }
+.interrupted-action:disabled { opacity: 0.5; cursor: default; }
+.interrupted-action[data-accent] { border-color: rgb(var(--accent)); color: rgb(var(--accent)); }
+.interrupted-action-quiet { background: transparent; border-color: transparent; color: rgb(var(--fg-muted)); }
+.interrupted-runs { margin-top: 8px; color: rgb(var(--fg-muted)); font-size: 11px; }
+.interrupted-runs summary { cursor: pointer; }
+.interrupted-runs ul { margin: 4px 0 0; padding-left: 16px; }
+
+@media (max-width: 800px) {
+  .interrupted-card { right: 8px; left: 8px; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .interrupted-card * { transition: none !important; } }

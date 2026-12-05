@@ -1,0 +1,15 @@
+Hormesis Workspace
+Copyright 2026 Hormesis Labs
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Hormesis, Hormesis Workspace, Hormesis Labs and the Hormesis sigil are
+trademarks of Hormesis Labs. See TRADEMARKS.md.
+
+Third-party components retain their own licences and attribution notices.
+Lucide icon geometry is licensed under ISC and Feather icon geometry under MIT.
+See THIRD_PARTY_LICENSES.txt in the public source snapshot and the licence
+files supplied with each dependency. Electron includes Chromium and Node.js
+notices in LICENSES.chromium.html; the macOS app carries it at
+Contents/Resources/LICENSES.chromium.html, with Electron's own licence at
+Contents/Resources/LICENSE.electron.txt.

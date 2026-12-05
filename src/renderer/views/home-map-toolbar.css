@@ -1,0 +1,116 @@
+/* Home map header: one fixed-height row at every width (the window's title bar — see HomeMapToolbar; 275: the shared
+   --hw-top-row-h, index.css). Nothing in it may wrap or change the row's height:
+   controls that do not fit move into "⋯", the selection count/cue has a reserved slot, the legend floats.
+   contain: inline-size keeps a long row from widening (or scrolling) the shell it sits in. */
+.home-map-shell > .home-map-toolbar { position: relative; z-index: 6; box-sizing: border-box; display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; height: var(--hw-top-row-h); min-height: var(--hw-top-row-h); max-height: var(--hw-top-row-h); padding: 0 var(--space-inset); white-space: nowrap; min-width: 0; contain: inline-size; }
+@container (max-width: 320px) { .home-map-shell > .home-map-toolbar { gap: var(--space-1); padding: 0 var(--space-2); } }
+.home-map-toolbar > .home-toolbar-item { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.home-map-toolbar .home-toolbar-item .home-search { width: 180px; max-width: none; }
+/* Width-only density steps: they depend on the map's width, never on selection. */
+@container (max-width: 1500px) { .home-map-toolbar > .home-toolbar-item .home-checked { display: none; } }
+.home-map-toolbar .home-toolbar-item .home-totals { flex-wrap: nowrap; }
+.home-map-toolbar .home-toolbar-item .home-layout-menu { flex-wrap: nowrap; }
+
+/* The selection slot: always present, inside the grab stretch (223), visually empty when unused. */
+.home-toolbar-selection { position: absolute; top: 50%; right: 0; transform: translateY(-50%); max-width: 100%; height: var(--hw-top-control-h); display: flex; align-items: center; justify-content: flex-end; gap: 8px; overflow: hidden; font-size: var(--hw-top-type); color: rgb(var(--fg-muted)); }
+.home-toolbar-selection > * { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.home-toolbar-selection .home-selection-cue { max-width: none; }
+.home-toolbar-selection .home-selection-cue > span { overflow: hidden; text-overflow: ellipsis; }
+.home-toolbar-selection .home-selection-cue > button { flex-shrink: 0; }
+@container (max-width: 700px) { .home-toolbar-selection .home-direction-key { display: none; } }
+
+/* 223: the reserved window-drag stretch. It takes every spare pixel of the row and never fewer than TOOLBAR_GRAB_MIN
+   (HomeMapToolbar.tsx): the overflow measure folds controls into "⋯" before this would shrink. */
+.home-map-toolbar > .home-toolbar-grab { position: relative; flex: 1 1 auto; min-width: 120px; align-self: stretch; }
+/* With the sidebar rail collapsed (macOS) the traffic lights sit over the map column's first ~44 px: that corner stays
+   empty and draggable, and the first control starts past the lights, where the expanded sidebar's title starts (96 px). */
+/* 376 r3 (review F1): the clearance exists only while the lights do. Full screen hides them, so the override is scoped to
+   the windowed state and the row's ordinary rules govern there: the panel inset, and --space-2 in a ≤ 320 px map. (r2
+   answered full screen with a hard-coded 8 px, which beat --space-inset: 8 left against 12 right.) */
+:root:not([data-fullscreen]) [data-traffic-lights] .home-map-shell > .home-map-toolbar { padding-left: 44px; }
+:root:not([data-fullscreen]) [data-traffic-lights] .home-connections-bar { padding-left: 44px; }
+/* 223: the four live counters (ResourceStrip) sit in the row after Scope, not on a board strip of their own. */
+.home-map-toolbar .rts-strip { height: var(--hw-top-control-h); margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+/* 275 r3 (#15): the counters are toolbar controls: the row's control height and type (their own 22 px / inherited 14 px). */
+.home-map-toolbar .rts-counter { box-sizing: border-box; height: var(--hw-top-control-h); padding: 0 8px; border-radius: 6px; font-size: var(--hw-top-type); }
+.home-map-toolbar .rts-num { font-size: var(--hw-top-type); }
+.home-map-toolbar .rts-strip::before { content: none; }
+.home-toolbar-overflow-row .rts-strip { height: auto; margin: 0; padding: 0; border: 0; background: none; }
+.home-toolbar-overflow-row .rts-strip::before { content: none; }
+
+/* "⋯" overflow menu: portalled and fixed, so a narrow map never clips it. */
+.home-toolbar-more { position: relative; flex: 0 0 auto; }
+.home-map-toolbar .home-toolbar-more-button { min-width: 30px; height: var(--hw-top-control-h); padding: 0 6px; border-radius: 4px; font-size: var(--hw-top-type); line-height: 1; }
+.home-map-toolbar .home-toolbar-more-button[aria-expanded='true'] { color: rgb(var(--fg)); background: rgb(var(--fg) / .08); }
+.home-toolbar-overflow { position: fixed; z-index: 60; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; width: max-content; min-width: 220px; max-width: min(340px, calc(100vw - 16px)); padding: 6px; border: 1px solid rgb(var(--border)); border-radius: 8px; background: rgb(var(--bg-panel)); box-shadow: var(--elev-overlay); color: rgb(var(--fg)); font-size: 13px; white-space: normal; }
+/* 432 (founder, 14 Oct: "some of the items here have bad alignment"): every row of the menu is one 32 px line whose
+   first word or icon starts at the same left edge (OVERFLOW_INK_PX = the row's 8 px inset). A row's own button is the
+   whole row (hover fills it), with no box of its own; the counters and the past-runs / tasks chips lose their borders here.
+   Find on map keeps its field box because it is a text field, and that box is the row itself (edge to edge, its icon on
+   the shared edge); the Messages select keeps its own box. An icon-only control says its name in the menu
+   ([data-menu-label], shown here only; the toolbar row keeps the icon). */
+.home-toolbar-overflow-row { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; padding: 0 8px; }
+/* The divider is drawn in the 2 px gap above the row, so it adds nothing to the row's height. */
+.home-toolbar-overflow-row + .home-toolbar-overflow-row { box-shadow: 0 -1.5px 0 -.5px rgb(var(--border) / .6); }
+.home-toolbar-overflow-row .home-totals { flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
+.home-toolbar-overflow-row .home-totals strong { font-size: 13px; font-weight: 650; }
+.home-toolbar-overflow-row .home-totals > span { gap: 4px; }
+/* The status item is two lines (totals, then agents · time): each is a row of its own height, with the row divider. */
+.home-toolbar-overflow-row[data-toolbar-overflow-item='search'] { flex-direction: column; align-items: stretch; gap: 0; }
+.home-toolbar-overflow-row[data-toolbar-overflow-item='search'] > * { display: flex; align-items: center; min-height: 32px; }
+.home-toolbar-overflow-row[data-toolbar-overflow-item='search'] > * + * { margin: 2px -8px 0; padding: 0 8px; box-shadow: 0 -1.5px 0 -.5px rgb(var(--border) / .6); }
+.home-toolbar-overflow-row [aria-pressed='true'] { outline: 1px solid rgb(var(--accent)); outline-offset: -1px; border-radius: 4px; }
+.home-toolbar-overflow-row button:focus-visible, .home-map-toolbar button:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; border-radius: 4px; }
+.home-toolbar-overflow-row button { color: rgb(var(--fg-muted)); }
+.home-toolbar-overflow-row button:hover { color: rgb(var(--fg)); background: rgb(var(--fg) / .05); }
+.home-toolbar-overflow-row > button, .home-toolbar-overflow-row > .home-layout-menu { flex: 1 1 auto; margin: 0 -8px; }
+.home-toolbar-overflow-row > button, .home-toolbar-overflow-row > .home-layout-menu > button { box-sizing: border-box; display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: 4px; background: none; font-size: 13px; line-height: 1; text-align: left; }
+.home-toolbar-overflow-row > button > .hi, .home-toolbar-overflow-row > button > svg { flex: none; order: -1; }
+.home-toolbar-overflow-row [data-menu-label]::before { content: attr(data-menu-label); }
+.home-toolbar-overflow-row .rts-strip { margin-left: -8px; }
+.home-toolbar-overflow-row .rts-counter { height: 32px; padding: 0 7px; border-color: transparent; }
+/* 432b (PM, after 432): in the menu each counter is a row of its own, icon + name + " · N" like the cross-project row
+   ([data-menu-label] = its title cut at the dash). The toolbar row keeps icon + number. */
+.home-toolbar-overflow-row[data-toolbar-overflow-item='counts'] > .rts-strip { flex: 1 1 auto; margin: 0 -8px; }
+.home-toolbar-overflow-row .rts-counters { flex: 1 1 auto; flex-direction: column; align-items: stretch; gap: 2px; }
+.home-toolbar-overflow-row .rts-counters > .rts-counter { justify-content: flex-start; gap: 6px; width: 100%; border-radius: 4px; font-size: 13px; line-height: 1; text-align: left; }
+.home-toolbar-overflow-row .rts-counters > .rts-counter + .rts-counter { box-shadow: 0 -1.5px 0 -.5px rgb(var(--border) / .6); }
+.home-toolbar-overflow-row .rts-counter > .hi { flex: none; order: -1; }
+/* 485 A v2: a counter's glyph is drawn at its ink size by a scale (home-icons.css --hi-optical); in the menu the glyphs are the
+   rows' left column, so each grows or shrinks from its left edge and its ink keeps the shared edge. */
+.home-toolbar-overflow-row .hi { transform-origin: left center; }
+.home-toolbar-overflow-row .rts-counter .rts-num { min-width: 0; font: inherit; text-align: left; }
+.home-toolbar-overflow-row .rts-counter:not([data-lit]) { background: none; }
+.home-toolbar-overflow-row > .home-find { flex: 1 1 auto; width: auto; height: 32px; margin: 0 -8px; padding: 0 8px 0 7px; border-radius: 4px; }
+.home-toolbar-overflow .home-layout-popover { left: 0; right: auto; }
+.home-toolbar-overflow-row .home-layout-menu { flex-wrap: wrap; }
+.home-toolbar-overflow-row .home-search { width: 100%; min-width: 0; max-width: none; }
+
+/* The legend floats over the map below the header, so opening it never costs the map a row. */
+.home-map-legend-panel { position: absolute; top: calc(100% + 6px); left: 8px; z-index: 25; display: flex; flex-direction: column; gap: 6px; max-width: calc(100% - 16px); padding: 8px 10px; border: 1px solid rgb(var(--border)); border-radius: 8px; background: rgb(var(--bg-panel) / .96); box-shadow: var(--elev-overlay); white-space: normal; }
+.home-map-legend-panel .home-map-legend { display: flex; flex-wrap: wrap; padding: 0; gap: 6px 12px; }
+.home-map-legend-panel .home-message-rate-key { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: rgb(var(--fg-muted)); }
+@media (pointer: coarse) { .home-map-toolbar .home-toolbar-more-button { min-height: 32px; } }
+/* §14: with judge cards pending, "N need you" is a button to the decisions. */
+.home-totals .home-totals-decide { display: inline-flex; align-items: baseline; gap: 4px; padding: 0 6px; margin: 0 -6px; border-radius: 6px; font: inherit; color: rgb(var(--fg-muted)); cursor: pointer; }
+.home-totals .home-totals-decide:hover { background: rgb(var(--alert) / .14); color: rgb(var(--fg)); }
+.home-totals .home-totals-decide:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+
+/* §16: one toolbar grid. Every control is a 28 px row on one baseline; 12 px between groups, 8 px inside one;
+   carets and icons centred on the text line; a 1 px divider between the right-hand groups (view | layout | inspect | more). */
+.home-map-toolbar .home-toolbar-item > button, .home-map-toolbar .home-toolbar-item .home-layout-menu > button, .home-map-toolbar .home-toolbar-more-button { display: inline-flex; align-items: center; gap: 5px; height: var(--hw-top-control-h); padding: 0 8px; border-radius: 6px; font-size: var(--hw-top-type); line-height: 1; white-space: nowrap; }
+.home-map-toolbar .home-toolbar-item > button > .hi, .home-map-toolbar .home-layout-menu .hi { flex: none; }
+.home-map-toolbar .home-layout-caret { display: inline-flex; align-items: center; margin: 0; font-size: 9px; line-height: 1; opacity: .8; }
+.home-map-toolbar .home-toolbar-item[data-toolbar-group='view'] + .home-toolbar-item[data-toolbar-group='layout'], .home-map-toolbar .home-toolbar-item[data-toolbar-group='layout'] + .home-toolbar-item[data-toolbar-group='inspect'] { margin-left: 4px; padding-left: 12px; border-left: 1px solid rgb(var(--border)); }
+.home-map-toolbar .home-toolbar-divider { flex: none; width: 1px; height: 16px; margin: 0 4px; background: rgb(var(--border)); }
+.home-map-toolbar .home-toolbar-more-button { font-size: var(--hw-top-type); }
+/* The scope chip (§16): what Arrange and Reset act on. Neutral for the map, accent-tinted for a selection. */
+.home-layout-scope { box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; height: var(--hw-top-control-h); padding: 0 8px; border-radius: 14px; font-size: var(--hw-top-type); line-height: 1; color: rgb(var(--fg-muted)); border: 1px solid rgb(var(--border)); white-space: nowrap; max-width: 150px; }
+.home-layout-scope b { font-weight: 600; color: rgb(var(--fg)); overflow: hidden; text-overflow: ellipsis; }
+.home-layout-scope[data-scope='one'], .home-layout-scope[data-scope='many'] { border-color: rgb(var(--accent) / .6); background: rgb(var(--accent) / .1); }
+.home-map-toolbar .home-layout-menu { gap: 8px; }
+/* 266 A6 (founder, 151.png): the row sat flush against the window's top edge. 275 (founder, 158/159.png): A6's 6 px of
+   top-only padding left the controls low (9.5 px above, 3.5 below) and the row 6 px taller than the dock header beside it.
+   The air is now the shared row height, split evenly (controls centred, no vertical padding); the doubled class outranks
+   `.home-arrange .home-map-toolbar`'s padding. The traffic-lights inset on the left (223) is untouched. */
+.home-map-shell > .home-map-toolbar.home-map-toolbar { height: var(--hw-top-row-h); min-height: var(--hw-top-row-h); max-height: var(--hw-top-row-h); padding-top: 0; padding-bottom: 0; }

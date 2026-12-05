@@ -1,0 +1,72 @@
+/* Run badge on an owner's card, its pop-out, and the node run glyph (Addendum 12, GUIDELINES §3.9).
+   Tokens only. The pop-out is portaled to <body>, so nothing here depends on .home-arrange. */
+
+.home-run-badge {
+  display: inline-flex; align-self: flex-start; flex: none; align-items: center; gap: 4px; height: 18px; max-width: 100%;
+  padding: 0 5px; border-radius: 9px; border: 1px solid rgb(var(--border));
+  background: rgb(var(--bg-elev) / .85); color: rgb(var(--fg-muted));
+  font-size: 10px; line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.home-run-badge:hover, .home-run-badge[aria-expanded='true'] { color: rgb(var(--fg)); border-color: rgb(var(--fg-muted) / .6); }
+.home-run-badge:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+.home-run-badge[data-needs-you] { border-color: rgb(var(--warn) / .7); }
+.home-run-badge-count { color: rgb(var(--fg-muted)); }
+
+.home-run-needs {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 14px; height: 14px; padding: 0 3px;
+  border-radius: 7px; background: rgb(var(--warn)); color: rgb(var(--bg)); font-size: 9px; font-weight: 600;
+}
+
+/* Mini pipeline: 8 px squares joined by 4 px lines; 12 px with names in the pop-out. */
+.home-run-pipeline { display: inline-flex; align-items: center; }
+.home-run-step-slot { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.home-run-pipeline > * + * { margin-left: 4px; position: relative; }
+.home-run-pipeline > * + *::after {
+  content: ''; position: absolute; left: -4px; top: 3.5px; width: 4px; height: 1px; background: rgb(var(--fg-faint));
+}
+.home-run-step {
+  position: relative; display: block; box-sizing: border-box; width: 8px; height: 8px; border-radius: 1.5px;
+  border: 1px solid rgb(var(--fg-faint));
+}
+.home-run-step[data-step='running'] { border-color: rgb(var(--accent)); }
+.home-run-step[data-step='running']::after { content: ''; position: absolute; inset: 1.5px; background: rgb(var(--accent)); border-radius: .5px; }
+.home-run-step[data-step='verify'] { border-color: rgb(var(--fg-muted)); background: linear-gradient(90deg, rgb(var(--fg-muted)) 50%, transparent 50%); }
+.home-run-step[data-step='passed'] { border-color: rgb(var(--ok)); background: rgb(var(--ok)); }
+.home-run-step[data-step='failed'] { border-color: rgb(var(--err)); background: rgb(var(--err)); }
+.home-run-step[data-step='held'] { border-color: rgb(var(--warn)); background: rgb(var(--warn)); transform: rotate(45deg) scale(.85); }
+.home-run-step[data-step='waiting'] { border-style: dashed; border-color: rgb(var(--fg-muted)); }
+.home-run-step-sliver { width: 3px; height: 8px; border-radius: 1px; background: rgb(var(--fg-faint)); }
+
+.home-run-pipeline[data-names] > * + *::after { top: 5.5px; }
+.home-run-pipeline[data-names] > * + * { margin-left: 8px; }
+.home-run-pipeline[data-names] > * + *::after { left: -8px; width: 8px; }
+.home-run-pipeline[data-names] .home-run-step { width: 12px; height: 12px; }
+.home-run-pipeline[data-names] .home-run-step-sliver { height: 12px; }
+.home-run-step-name { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: rgb(var(--fg-muted)); }
+
+/* Pop-out: screen layer, above the map and the dock. */
+.home-run-popout {
+  position: fixed; z-index: 60; width: 320px; max-height: min(60vh, 480px); overflow: auto;
+  padding: 6px; border-radius: 10px; border: 1px solid rgb(var(--border));
+  background: rgb(var(--bg-panel)); color: rgb(var(--fg)); box-shadow: var(--elev-overlay);
+}
+.home-run-popout ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.home-run-detail { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px; border-radius: 8px; border: 1px solid rgb(var(--border) / .7); }
+.home-run-detail[data-needs-you] { border-color: rgb(var(--warn) / .7); }
+.home-run-detail-head { display: flex; align-items: center; gap: 6px; width: 100%; font-size: 12px; }
+.home-run-detail-head strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.home-run-owner {
+  display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 9px;
+  background: rgb(var(--bg-elev)); color: rgb(var(--fg-muted)); font-size: 8px; font-weight: 600;
+}
+.home-run-time { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 11px; color: rgb(var(--fg-muted)); font-variant-numeric: tabular-nums; }
+.home-run-time[data-longer] { color: rgb(var(--warn)); }
+.home-run-timer { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+
+/* Node agents: a small graph mark AFTER their name (281, ALIGN-BRIEF #3). */
+/* The name shares the card's one left edge with the icon row, subject and status; an empty slot before it indented it 16 px. */
+.home-run-glyph { display: inline-flex; align-items: center; margin-left: 4px; vertical-align: -1px; color: rgb(var(--fg-muted)); }
+/* C3 (fix-C r2): the slot is a fixed 12 px, filled or empty, so a run step ending moves nothing (RUN_GLYPH_SLOT = 12 + 4). */
+.home-run-glyph { flex: none; width: 12px; height: 12px; justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) { .home-run-badge { transition: none; } }

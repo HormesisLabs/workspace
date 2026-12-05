@@ -1,0 +1,8 @@
+/* 725: the fresh-start chip, top right of the pane (the inbox chip holds the bottom). */
+.fresh-chip { position: absolute; top: 8px; right: 14px; z-index: 10; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 28px); padding: 3px 4px 3px 10px; border: 1px solid rgb(var(--warn) / 0.5); border-radius: 999px; background: rgb(var(--bg-elev) / 0.94); color: rgb(var(--fg)); font-size: 11px; line-height: 16px; }
+.fresh-chip[data-phase='failed'] { border-color: rgb(var(--alert) / 0.6); }
+.fresh-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.fresh-chip button { flex: none; padding: 0 8px; border-radius: 999px; border: 1px solid rgb(var(--border)); color: rgb(var(--fg-muted)); }
+.fresh-chip .fresh-chip-go { border-color: rgb(var(--accent) / 0.5); color: rgb(var(--accent)); }
+.fresh-chip .fresh-chip-auto[aria-pressed='true'] { color: rgb(var(--accent)); }
+.fresh-chip button:focus-visible { outline: 1px solid rgb(var(--accent)); }

@@ -1,0 +1,22 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`245-r3: collapse keeps the old document byte-identical to 240 1`] = `
+{
+  "bytes": "034d554d910e180f51f22a7e454ca005170e912b3bc5f863fb71c2877dd0b9d2",
+  "writes": 1,
+}
+`;
+
+exports[`245-r3: membership keeps the old document byte-identical to 240 1`] = `
+{
+  "bytes": "8d95a23c88cb0495c72034a906ba634f3f3664af779c3b3e39756fa3eee3df60",
+  "writes": 1,
+}
+`;
+
+exports[`245-r3: membership then collapse keeps the old document byte-identical to 240 1`] = `
+{
+  "bytes": "cb77b3926e3f9de386cf7a893125f754dd7e3e68735acabb863a44186e6c1e9a",
+  "writes": 2,
+}
+`;

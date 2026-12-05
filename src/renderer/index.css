@@ -1,0 +1,1053 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Design tokens (from VISUAL_IDENTITY.md) ──────────────────────────────
+   Tokens are RGB triples (no commas) so `rgb(var(--bg))` and
+   `rgb(var(--bg) / 0.5)` both work. Themes switch via the `data-theme`
+   attribute on <html>; without one we render warm-dark.
+   The warm-light variant is "linen + ink" — same brand character,
+   inverted value, the amber accent darkens just enough to read on cream.
+*/
+
+/* 275: the window's top row. The sidebar header (and its resize column's drag cap), the Home map toolbar, the dock
+   header (the terminal's name bar) and the terminal view's tab strip are ONE row: this height, no vertical padding,
+   contents centred, so their bottom edges and centre lines agree.
+   Any of them that needs more or less room changes this, never its own number. Theme-independent. */
+/* 376 (founder, 8 Oct: "like some sort of standard padding no?"): ONE inset from a panel's edge to its first content,
+   and one spacing scale. A panel edge (the sidebar, a toolbar's start and end, a pane header, the dock, the Needs-you
+   list) starts its content at --space-inset; nothing sits closer than --space-2 to a panel edge. Theme-independent. */
+:root { --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-inset: var(--space-3); }
+:root { --hw-top-row-h: 38px; } /* 376: fitted to the macOS traffic lights (y 12 + 14 / 2 = 19 = half of this); shared/title-bar.ts TOP_ROW_H */
+.hw-top-row { box-sizing: border-box; height: var(--hw-top-row-h); padding-top: 0; padding-bottom: 0; }
+/* 376: the row's bottom rule is drawn, not laid out. A 1 px border-bottom shrank the content box to 43 px, so the
+   toolbar's and dock's chips centred at 21.5 while the sidebar's (no border) centred at 22 and the traffic lights at 19.
+   An inset shadow keeps every region's content centred on the row's centre line (22 = TOP_ROW_H / 2,
+   shared/title-bar.ts, where main also puts the lights' centre), and one rule runs across all of them. */
+.hw-top-rule { box-shadow: inset 0 -1px 0 rgb(var(--border)); }
+.hw-top-rule-strong { box-shadow: inset 0 -1px 0 rgb(var(--border-strong)); }
+/* 376 (founder: "on both sides it's not continuing the line from left side to right side"): the top row is ONE bar. Home
+   used to sit 12 px inside its column on both sides (the section's px-3), so the toolbar's fill and rule stopped short of
+   the sidebar and of the dock, and the sidebar's drag cap and the dock header had no fill at all. On the map the section
+   gives its side padding up (the toolbar keeps the panel inset for its own content, and the map runs edge to edge), and
+   the cap and the dock header take the bar's fill. */
+.hormesis-home:has(> .home-overview) { padding-left: 0; padding-right: 0; padding-bottom: 0; }
+.home-overview > :not(.home-map-shell) { margin-left: var(--space-inset); margin-right: var(--space-inset); }
+.hw-top-cap, .home-dock-header { background: rgb(var(--bg-panel)); }
+/* 424: the docked terminal belongs to the selected agent, so its header carries the selected mark: the sidebar row's
+   3 px rail in --selection (the map ring's colour). A background layer: nothing in the header moves and its fit (dockHeaderFit) is unchanged. */
+.home-dock-header { background-image: linear-gradient(rgb(var(--selection)), rgb(var(--selection))); background-repeat: no-repeat; background-position: left center; background-size: 3px 100%; }
+/* 376 (founder: "It should have the vertical line separator on both sides, now it's only on the right side"): the dock's
+   left border divides the toolbar from the dock header; on the left the cap overlaps the sidebar's right border by 1 px
+   (-ml-px, so the drag strip has no dead pixel) and, once filled, painted over it. The cap redraws that divider on its
+   first pixel, the sidebar border's own x, so the bar has a divider on both sides. */
+.hw-top-cap.hw-top-rule { box-shadow: inset 1px 0 0 rgb(var(--border)), inset 0 -1px 0 rgb(var(--border)); }
+/* 376: the expanded sidebar's header (SidebarHeader.tsx). macOS clears the traffic lights (96 px, Tahoe); full screen
+   hides them, so the inset goes back to the plain 12 px every other platform uses. */
+.sidebar-head { padding-left: var(--space-inset); padding-right: var(--space-inset); container: sidebar-head / inline-size; }
+.sidebar-head[data-mac] { padding-left: 96px; }
+:root[data-fullscreen] .sidebar-head[data-mac] { padding-left: var(--space-inset); }
+/* 376: the other panel edges on the inset (was: tab strip 6, pane strip 8 / 6, dock header 12 as Tailwind px-3). */
+.tab-strip, .pane-strip, .home-dock-header { padding-left: var(--space-inset); padding-right: var(--space-inset); }
+.sidebar-head-toggle { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: var(--hw-top-control-h); height: var(--hw-top-control-h); border-radius: 6px; color: rgb(var(--fg-faint)); transition: color 160ms ease, background-color 160ms ease; }
+.sidebar-head-toggle:hover { color: rgb(var(--fg)); background: rgb(var(--bg-elev)); }
+:root[data-fullscreen] .rail-lights-spacer { display: none; }
+/* 376 r3 (review F2): the collapsed rail's header. Windowed on macOS it sits under the lights spacer and keeps 44 px.
+   With nothing above it (full screen, or no traffic lights at all: [data-top]) it is the top row's first piece, beside
+   the toolbar: the row's height, so its control centres on the row's line, and the row's rule. */
+.rail-head { flex-shrink: 0; height: 44px; }
+:root[data-fullscreen] .rail-head, .rail-head[data-top] { box-sizing: border-box; height: var(--hw-top-row-h); box-shadow: inset 0 -1px 0 rgb(var(--border)); }
+/* 275 r3 (audit 286 #15): inside the map toolbar every control (scope chip, counters, drawer chips, Find, buttons, "⋯")
+   is one height, centred in the row (8 px above and below), and every piece of text is one size. */
+:root { --hw-top-control-h: 28px; --hw-top-type: 12px; }
+/* 275 r3 (audit 286 #17): Home's dock header names the docked pane; the pane's floating name badge does not repeat it
+   (the strip is dropped in TerminalSplitTree). Elsewhere (split terminal view) the badge stays. */
+[data-docked] .terminal-pane-identity { display: none; }
+
+:root,
+:root[data-theme='dark'] {
+  --bg: 15 15 14;             /* warm near-black */
+  --bg-panel: 24 24 22;
+  --bg-elev: 32 32 30;
+  /* TIER 1 — the tab on screen. Rail AND fill AND weight, together: the rail
+     is what you find in a peripheral scan of one narrow column, and the fill
+     is what says "this row" when you are already looking at the list. Running
+     them apart (rail only) tested worse in use — the row itself never looked
+     picked, which is the ordinary selected-row idiom every list has.
+     Accent over --bg-panel at 10%, a HUE shift rather than a luminance one for
+     the reason given below. Measured: 1.236:1 vs --bg-panel — comfortably
+     above Tier 2's 1.096:1, so the two fills are told apart by depth as well
+     as by the rail's presence. */
+  --bg-selected: 47 41 33;
+  /* TIER 2: each project's last-active tab — "where you'd land if you came back
+     here". A hint, not a state, so it is the fill and NOTHING else: no accent
+     rail, no weight, no icon emphasis. Those belong to the one tab on screen —
+     which also carries a fill, one step deeper (above). Two fills at different
+     depths, with the rail and the weight on top of the deeper one: the pair is
+     ordered, not competing. NOT a slightly-lighter grey: --bg-elev on
+     --bg-panel is 1.089:1 — 8/255, at the threshold of visibility — which is
+     why this is a HUE shift (accent over --bg-panel at 6%) rather than a
+     luminance one.
+     Measured: 1.096:1 vs --bg-panel — near the background on purpose: you find
+     it when you look for it and your eye skips it when you don't; several are
+     on screen at once (one per expanded project). Deliberately close to
+     --bg-elev (hover, 1.089:1): both are quiet not-the-selection states, and
+     hover is wherever the cursor is. */
+  --bg-selected-weak: 35 32 28;
+  /* Sidebar SECTION HEADER band (VS Code's sideBarSectionHeader.background).
+     The headers used to sit on --bg-panel, the same colour as the rows, so they
+     read as items rather than bands. This should WHISPER: an earlier 1.288:1
+     banded across the sidebar and competed with the content. At 1.102:1 the
+     uppercase label, letter-spacing and padding carry most of the separation
+     and the band only has to hint at it. The label stays at --fg-muted
+     (6.21:1 here); --fg-faint measured 3.53:1 on the louder band, under the AA
+     floor, and that must not regress. */
+  --bg-section: 33 33 31;
+  --fg: 248 242 232;          /* warm cream */
+  --fg-muted: 165 160 152;
+  /* Lifted from 110 105 98, which measured 3.27:1 on --bg-panel — below the
+     WCAG AA 4.5:1 floor for body text. It carries sidebar icons, counts and
+     secondary labels, so the old value was the single biggest reason the left
+     panel read as murky. Now ~4.5:1 while keeping the warm cast. */
+  --fg-faint: 134 128 119;
+  --accent: 212 165 116;      /* warm gold */
+  --border: 45 43 40;
+  --border-strong: 60 58 53;
+  --ok: 122 159 107;
+  --warn: 201 154 78;
+  --alert: 184 98 92;
+  --err: 184 98 92;
+  /* Convenience alias used in a few legacy spots. Same value as --alert. */
+
+  /* RAISED SURFACE. A thing that sits ABOVE the canvas — a badge, a pill, a
+     popover's own field. NOT an alias of --bg-elev: --bg-elev is the hover step,
+     and in light it goes DARKER than --bg, which is the wrong direction for
+     something that must read as lifted. Raised is always lighter than --bg.
+     3 call sites in home/badges.css asked for this token before it existed and
+     silently fell back to --bg, so every dependency badge painted on the canvas. */
+  --bg-raise: 32 32 30;
+
+  /* SHADOW COLOUR, as a triple like every other token here, so an elevation can
+     spend it at whatever alpha it needs. Dark casts neutral black. */
+  --shadow: 0 0 0;
+  /* THE THREE ELEVATIONS, and there are only three (137/139 mocks, MAP-GRAMMAR §7):
+       contact — a card sits ON its container. No blur, no spread, 1 px of edge.
+       raised  — the one map object with real depth (the lead card).
+       overlay — anything that leaves the plane: menu, toast, popover, badge list.
+     A row, a container and the canvas never take one. The alphas are per theme,
+     not one value reused, because the same shadow over cream is a different
+     amount of contrast than over near-black. */
+  --elev-contact: 0 1px 0 rgb(var(--shadow) / .25);
+  --elev-raised: 0 1px 0 rgb(var(--shadow) / .25), 0 10px 28px -14px rgb(var(--shadow) / .7);
+  /* 272: the same raised depth as `filter` layers, for SVG cards (a rect takes no box-shadow; drop-shadow has no
+     spread, so the -14px spread is folded into a smaller blur and offset). Leads only: one raised object per map. */
+  --elev-raised-drop: drop-shadow(0 1px 0 rgb(var(--shadow) / .25)) drop-shadow(0 4px 5px rgb(var(--shadow) / .3));
+  --elev-overlay: 0 10px 28px -6px rgb(var(--shadow) / .28);
+  /* 317 STATE INK: the colour an active card's status WORD is written in (281 mock: working gold, needs warn, failed alert,
+     done ok). Each is `color-mix(in srgb, fg k%, state)` with the smallest k that measures ≥ 4.9:1 on its own state tint AND
+     ≥ 4.5:1 under a selection tint (accent 12 % on top; founder floor 4.5:1). Dark: working k 0 (6.74 / 5.38), needs 1
+     (5.69 / 4.52), failed 26 (5.67 / 4.54), done 5 on its 7 % ok tint (5.70 / 4.56). state-ink.317.test.ts re-measures them. */
+  --ink-working: 212 165 116;
+  --ink-needs: 201 155 80;
+  --ink-failed: 201 135 128;
+  --ink-done: 128 163 113;
+}
+
+:root[data-theme='light'] {
+  --bg: 248 242 232;          /* warm cream */
+  --bg-panel: 240 232 216;
+  --bg-elev: 232 223 200;
+  /* TIER 1 — see the dark theme. Accent at 25% over the panel; cream needs
+     roughly double dark's alpha for the same perceived step (gold on cream
+     shifts hue far more than luminance). Measured: 1.240:1 vs --bg-panel,
+     matching dark's Tier-1 step. */
+  --bg-selected: 225 208 183;
+  /* TIER 2 — see the dark theme for what it means.
+     Accent at 12% over the panel: cream needs roughly double dark's 6% alpha
+     for the same perceived step (gold on cream shifts hue far more than
+     luminance). Measured: 1.110:1 vs --bg-panel. */
+  --bg-selected-weak: 233 220 200;
+  /* 1.118:1 against --bg-panel; --fg-muted on it is 5.30:1. */
+  --bg-section: 228 220 205;
+  --fg: 42 40 37;             /* warm charcoal — NOT pure black */
+  --fg-muted: 90 87 79;
+  /* Darkened from 138 132 120 (3.06:1 on --bg-panel) to clear AA. Light theme
+     needs the opposite direction from dark — faint means DARKER on cream. */
+  --fg-faint: 108 103 94;
+  --accent: 181 135 84;       /* darker gold for contrast on cream */
+  --border: 212 200 168;      /* warm tan */
+  --border-strong: 184 168 132;
+  --ok: 107 128 64;
+  --warn: 178 132 62;
+  --alert: 168 80 80;
+  --err: 168 80 80;
+
+  /* Raised is LIGHTER than --bg on cream — the opposite direction from --bg-elev
+     (232 223 200), which is the hover step and goes darker. See the dark block. */
+  --bg-raise: 252 248 240;
+
+  /* Light casts a WARM shadow, not a grey one: a neutral black over cream reads
+     as dirt. Re-picked, not inverted — and at roughly a third of dark's alpha,
+     because a dark cast on a light ground carries much further. */
+  --shadow: 90 70 40;
+  --elev-contact: 0 1px 0 rgb(var(--shadow) / .08);
+  --elev-raised: 0 1px 0 rgb(var(--shadow) / .08), 0 10px 26px -16px rgb(var(--shadow) / .35);
+  --elev-raised-drop: drop-shadow(0 1px 0 rgb(var(--shadow) / .08)) drop-shadow(0 4px 5px rgb(var(--shadow) / .14));
+  --elev-overlay: 0 10px 26px -6px rgb(var(--shadow) / .18);
+  /* 317 STATE INK, light (rule in the dark block). The raw state colours on cream measured 2.41 (accent) and 2.45 (warn) on
+     their tints, so fg goes in: working k 49 (4.99 tint / 4.57 selected), needs 49 (4.98 / 4.55), failed 22 (5.02 / 4.58),
+     done 34 on its 7 % ok tint (5.02 / 4.57). */
+  --ink-working: 113 88 61;
+  --ink-needs: 111 87 50;
+  --ink-failed: 140 71 71;
+  --ink-done: 85 98 55;
+}
+
+/* 424 (founder's pick on card 608b0c82: "Gold ring, others dimmed") · THE SELECTED MARK. One colour for the map ring and
+   its tick, the sidebar rail, the Work row's rail and the docked terminal's header: the accent on dark, the darker ring
+   brown on cream (the accent itself is 2.6:1 there). --selection-dim is how far everything unselected steps back while
+   something is selected: .52 on dark (his pick was "50 %"; at .5 a WORKING card's name on its tinted sheet measured 4.45:1,
+   at .52 it is 4.71:1 and an idle one 5.10:1), .7 on cream, where .5 left an idle name at 2.87:1 (.7: 4.97:1 idle, 4.69:1
+   working). --selection-dim-rested (r2) is the gentler step for a card that is already stepped back (asleep, no agent:
+   muted text on a sheet at .55), so the two do not stack: .8 on dark (name 4.87:1; at .5 it was 2.66:1), .9 on cream
+   (4.80:1). A needs-you card is never dimmed (home-layout.css). Every figure is measured in Chromium under the app's CSS by
+   home/selection-mark.424.test.tsx, for every card state. */
+:root { --selection: var(--accent); --selection-dim: .52; --selection-dim-rested: .8; }
+:root[data-theme='light'] { --selection: 122 71 25; --selection-dim: .7; --selection-dim-rested: .9; }
+
+/* 317 · the card-system finish (281 mock, DESIGN.md §3–§4) as tokens. Paint only: no slot, size or position reads
+   these, so zoom and Arrange are untouched. */
+:root {
+  --card-radius: 10px;          /* agent card corners (was rx 9) */
+  --chip-h: 18px;               /* every counter on a card: one height, one radius, one skin */
+  --chip-radius: 5px;
+  --chip-pad-x: 5px;
+  --chip-gap: 3px;
+  --chip-count-px: var(--card-type-meta);
+  --chip-icon-px: var(--card-icon);
+}
+
+/* 332 (founder, 5 Oct: "the state word reads BIGGER than the agent name"; "icons are inconsistent in size") · ONE card type
+   scale and ONE icon box per tier. World px at 100 %; every card text is drawn at size × the card's one text multiplier
+   (`--k-name` on the name row, `--k-state` on the status row: card-zoom.ts `cardTextK`, the same k unless the status row
+   steps its own down to keep every element), so name > state ≥ subject ≥ meta at every zoom. Mirrored by CARD_TYPE_PX
+   (card-layout.ts). Icons are world px too and only the camera scales them: a card is one picture (273). */
+:root {
+  --card-type-name: 12px;       /* T1 · the agent's name, lead and worker alike (R-TYPE-ONE), 600, fg */
+  --card-type-state: 11px;      /* T2 · the state word (550, state ink) and the subject (400, muted) */
+  --card-type-meta: 10.5px;     /* T3 · detail, since, every count, the provider letters */
+  --card-type-label: 9.5px;     /* caps label (LEAD), 650, .08em */
+  --card-weight-state: 550;     /* one weight for every state: state never moves type (map-state-channels.test.ts) */
+  --card-icon: 12px;            /* every icon on a card row: status glyph, counters, ⧗/✋, surfaces, run glyph */
+  --card-identity: 20px;        /* the lead's project tile (281 mock .proj) */
+}
+
+@layer base {
+  body {
+    background-color: rgb(var(--bg));
+    color: rgb(var(--fg));
+    @apply m-0 overflow-hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    /* Window drag is opt-in via .draggable-region; default is no-drag so that
+       terminals and other interactive content receive their own mouse events. */
+    -webkit-app-region: no-drag;
+  }
+
+  .draggable-region {
+    -webkit-app-region: drag;
+    user-select: none;
+  }
+  /* Interactive descendants inside a drag region must opt back into clicks.
+     Tabs use role="tab"; menu rows use role="menuitem".
+
+     ONLY WIDGET ROLES BELONG IN THIS LIST. Every selector here names something
+     you click, and it opts out its whole BOX. A container or landmark role
+     (region, group, toolbar, navigation, list…) describes an AREA, so listing
+     one kills dragging across however much of the window that area covers —
+     which is the opposite of the "keep future widgets responsive" intent this
+     list was written for. `[role="region"]` was in here for exactly that
+     reason and was removed; `[data-no-drag]` is the deliberate escape hatch
+     for anything that needs the opt-out without a widget role.
+     Enforced by src/renderer/drag-region.test.ts. */
+  .draggable-region button,
+  .draggable-region input,
+  .draggable-region textarea,
+  .draggable-region select,
+  .draggable-region a,
+  .draggable-region [role="button"],
+  .draggable-region [role="tab"],
+  .draggable-region [role="menuitem"],
+  .draggable-region [role="menuitemcheckbox"],
+  .draggable-region [role="menuitemradio"],
+  .draggable-region [role="checkbox"],
+  .draggable-region [role="radio"],
+  .draggable-region [role="switch"],
+  .draggable-region [role="slider"],
+  .draggable-region [role="combobox"],
+  .draggable-region [role="textbox"],
+  .draggable-region [role="separator"][tabindex],
+  .draggable-region [contenteditable]:not([contenteditable="false"]),
+  .draggable-region [draggable="true"],
+  .draggable-region summary,
+  .draggable-region label,
+  /* Opt-outs also work on the region itself and on overlapping siblings or
+     portalled overlays. Restricting these to descendants left .no-drag resize
+     handles unprotected. Do not use pointer-events:none as an opt-out. */
+  .no-drag,
+  [data-no-drag],
+  .no-drag .draggable-region,
+  [data-no-drag] .draggable-region {
+    -webkit-app-region: no-drag;
+  }
+
+  .draggable-region input,
+  .draggable-region textarea,
+  .draggable-region [contenteditable]:not([contenteditable="false"]) {
+    user-select: text;
+  }
+
+  /* ── Scrollbars ─────────────────────────────────────────────────────
+     Warm-tinted, thin, only visible when needed. Matches the rest of the
+     chrome — no native gray bars. */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--fg-muted) / 0.12);
+    border-radius: 4px;
+    border: 1px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--accent) / 0.35);
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background: rgb(var(--accent) / 0.55);
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* xterm's internal scrollbar (.xterm-viewport) — match the global look.
+     `scrollbar-gutter: stable` reserves the 8px column even when there's no
+     overflow, so FitAddon's cell-width math (which subtracts viewport
+     scrollBarWidth) is consistent across the no-scrollback → has-scrollback
+     transition. Without this, a fresh pane sizes for 0px gutter, then loses
+     its rightmost column the moment the scrollbar appears. */
+  .xterm .xterm-viewport {
+    scrollbar-gutter: stable;
+  }
+  .xterm .xterm-viewport::-webkit-scrollbar {
+    width: 8px;
+  }
+  .xterm .xterm-viewport::-webkit-scrollbar-thumb {
+    background: rgb(var(--fg-muted) / 0.14);
+    border-radius: 4px;
+  }
+  .xterm .xterm-viewport::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--accent) / 0.35);
+  }
+
+  /* Hide the scrollbar entirely where we want a flush flow (e.g. tab strip) */
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  /* "Unseen output" boundary — an xterm decoration anchored to the last line
+     the user had seen before switching away. Everything below it arrived
+     while they weren't looking, so the seam is drawn at the BOTTOM edge of
+     that row. A 1px line that fades toward the edges (via the ::before
+     gradient) reads as a quiet seam rather than a hard rule; pointer-events
+     off so it never blocks selection (jumping is the button's job). */
+  .hw-unseen-divider {
+    pointer-events: none;
+  }
+  .hw-unseen-divider::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(
+      to right,
+      transparent,
+      rgb(var(--accent) / 0.45) 12%,
+      rgb(var(--accent) / 0.45) 88%,
+      transparent
+    );
+  }
+  .hw-unseen-divider::after {
+    content: 'new';
+    position: absolute;
+    right: 8px;
+    bottom: -6px;
+    font-size: 8px;
+    line-height: 1;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(var(--accent) / 0.85);
+    background: rgb(var(--bg));
+    padding: 1px 5px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+}
+
+/* ── Issue body markdown ─────────────────────────────────────────────── */
+.issue-body h1,
+.issue-body h2,
+.issue-body h3,
+.issue-body h4,
+.issue-body h5,
+.issue-body h6 {
+  font-weight: 600;
+  color: rgb(var(--fg));
+  margin-top: 0.75em;
+  margin-bottom: 0.25em;
+  line-height: 1.3;
+}
+.issue-body h1 { font-size: 1.15em; }
+.issue-body h2 { font-size: 1.05em; }
+.issue-body h3 { font-size: 1em; }
+.issue-body p {
+  margin: 0.4em 0;
+}
+.issue-body strong {
+  font-weight: 600;
+  color: rgb(var(--fg));
+}
+.issue-body em {
+  font-style: italic;
+}
+.issue-body del {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+/* P-V4: ==text== / <mark> in markdown documents — the accent (gold) highlight. */
+.issue-body mark {
+  color: inherit;
+  background: rgb(var(--accent) / 0.32);
+  box-shadow: inset 0 -2px 0 rgb(var(--accent));
+  border-radius: 3px;
+  padding: 0 0.15em;
+}
+.issue-body code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9em;
+  background: rgb(var(--bg-elev));
+  padding: 0.15em 0.35em;
+  border-radius: 3px;
+}
+.issue-body pre {
+  background: rgb(var(--bg-elev));
+  border-radius: 4px;
+  padding: 0.5em 0.75em;
+  margin: 0.5em 0;
+  overflow-x: auto;
+}
+.issue-body pre code {
+  background: none;
+  padding: 0;
+  font-size: 0.85em;
+  line-height: 1.5;
+}
+.issue-body ul,
+.issue-body ol {
+  padding-left: 1.25em;
+  margin: 0.3em 0;
+}
+.issue-body ul {
+  list-style-type: disc;
+}
+.issue-body ol {
+  list-style-type: decimal;
+}
+.issue-body li {
+  margin: 0.15em 0;
+}
+.issue-body a {
+  color: rgb(var(--accent));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.issue-body a:hover {
+  opacity: 0.8;
+}
+.graph-node-status {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+/* Indeterminate work, not a fabricated completion percentage. Only transform
+   and opacity animate on cards; no React timer or layout-changing frames. */
+.graph-activity-card[data-activity='working'] {
+  background: linear-gradient(110deg, rgb(var(--accent) / 0.13), transparent 75%), rgb(var(--bg-panel));
+}
+.graph-activity-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  width: 100%;
+  pointer-events: none;
+}
+.graph-activity-card[data-activity='working']::after {
+  background: linear-gradient(90deg, transparent, rgb(var(--accent)), transparent);
+  animation: graph-work-fill 2.2s ease-in-out infinite;
+}
+.graph-activity-card[data-activity='attention']::after { background: rgb(var(--accent)); }
+.graph-activity-card[data-activity='passed']::after { background: #82a88c; }
+.graph-activity-card[data-activity='failed']::after { background: #bc8276; }
+.graph-activity-card[data-animate='false']::after { animation-play-state: paused; }
+.graph-edge-flow { animation: graph-edge-travel 1.1s linear infinite; }
+@keyframes graph-work-fill {
+  from { transform: translateX(-80%); opacity: 0.5; }
+  50% { opacity: 1; }
+  to { transform: translateX(80%); opacity: 0.5; }
+}
+@keyframes graph-edge-travel { to { stroke-dashoffset: -36; } }
+@media (prefers-reduced-motion: reduce) {
+  .graph-activity-card::after, .graph-edge-flow { animation: none !important; }
+}
+
+.graph-node-working::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: graph-working-pulse 2.4s ease-out infinite;
+}
+
+@keyframes graph-working-pulse {
+  from { transform: scale(0.65); opacity: 0.65; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-node-working::after { animation: none; opacity: 0.45; }
+}
+
+/* 553 cut 4: a hidden window animates nothing (lib/doc-visibility.ts: visibilityState 'hidden', never blur). */
+:root[data-doc-hidden] *, :root[data-doc-hidden] *::before, :root[data-doc-hidden] *::after { animation-play-state: paused !important; }
+/* A countdown drawn for a wall-clock timer keeps time with it (Codex r1 P2): the report arrival's bar ends when its
+   setTimeout does (reports/ArrivalLane.tsx), hidden or not. Hover still pauses both (reports.css). */
+:root[data-doc-hidden] .rp-card[data-arrival]:not(:hover) .rp-timer { animation-play-state: running !important; }
+/* 553 cut 4: Tailwind's pulse and ping loop for ever and ignored Reduce motion; with it on they hold still (the dot and
+   its colour still say the state). Spinners (`animate-spin`) keep turning: they say "busy now". */
+@media (prefers-reduced-motion: reduce) { .animate-pulse, .animate-ping { animation: none !important; } }
+
+/* Home: work and decisions first; the agent inventory is a disclosure. */
+.hormesis-home { container-type: inline-size; }
+.home-overview-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding: 8px 0 16px; border-bottom: 1px solid rgb(var(--border)); }
+.home-totals { display: flex; gap: 28px; }
+.home-totals > span { color: rgb(var(--fg-muted)); display: flex; align-items: baseline; gap: 8px; }
+.home-totals strong { font-size: 26px; line-height: 1.2; font-weight: 500; color: rgb(var(--fg)); font-variant-numeric: tabular-nums; }
+.home-totals [data-attention='true'] strong { color: rgb(var(--accent)); }
+.home-section-heading { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+.home-work-columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; }
+.home-worker { min-width: 0; border-left: 2px solid transparent; }
+.home-worker[data-state='awaiting'], .home-worker[data-state='blocked'] { border-left-color: rgb(var(--accent)); background: rgb(var(--accent) / .045); }
+.home-worker-summary { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 8px; transition: background 120ms; }
+.home-worker-summary:hover, .home-worker-summary[aria-expanded='true'] { background: rgb(var(--fg) / .04); }
+.home-worker-summary:active { background: rgb(var(--fg) / .07); }
+.hormesis-home button:focus-visible, .hormesis-home input:focus-visible, .hormesis-home summary:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.home-worker-copy { flex: 1; min-width: 0; }
+.home-worker-title { display: block; font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-evidence-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.5; color: rgb(var(--fg-muted)); margin-top: 3px; }
+.home-worker-state { flex-shrink: 0; font-size: 12px; color: rgb(var(--fg-muted)); }
+.home-worker[data-state='awaiting'] .home-worker-state, .home-worker[data-state='blocked'] .home-worker-state { color: rgb(var(--accent)); }
+.home-state-dot { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--fg-muted)); flex-shrink: 0; }
+.home-worker[data-state='working'] .home-state-dot { background: rgb(var(--accent)); }
+.home-worker-detail { margin: 0 8px 12px 26px; padding: 12px 0; border-top: 1px solid rgb(var(--border)); max-height: 320px; overflow: auto; }
+.home-evidence-label { color: rgb(var(--fg-muted)); font-size: 12px; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.home-inline-action { color: rgb(var(--accent)); font-size: 13px; padding: 3px 0; }
+.home-inline-action:hover { text-decoration: underline; }
+@container (max-width: 760px) { .home-work-columns { grid-template-columns: minmax(0, 1fr); } .home-totals { gap: 16px; } }
+@media (prefers-reduced-motion: no-preference) { .home-worker[data-state='working'] .home-state-dot { animation: home-working 1.6s ease-in-out infinite; } }
+@keyframes home-working { 50% { opacity: .4; } }
+.sidebar-home.sidebar-home { position: relative; font-size: 15px; font-weight: 650; min-height: 40px; margin-bottom: 6px; color: rgb(var(--fg)); }
+.sidebar-home[aria-current='page']::before { content: ''; position: absolute; left: 2px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: rgb(var(--accent)); }
+.sidebar-home[aria-current='page'] svg { color: rgb(var(--accent)); stroke-width: 2.2; }
+.sidebar-home.sidebar-home-rail { min-height: 36px; }
+.home-map-shell { position: relative; display: flex; flex-direction: column; flex: 1 0 max(520px, 64vh); min-height: 520px; border-top: 1px solid rgb(var(--border)); overflow: hidden; }
+.home-map-toolbar { display: flex; gap: 12px; align-items: center; height: 36px; flex-shrink: 0; font-weight: 500; }
+.home-map-toolbar button { padding: 3px 6px; color: rgb(var(--fg-muted)); }
+.home-map-toolbar button:hover { color: rgb(var(--fg)); background: rgb(var(--fg) / .05); }
+/* The canvas grid. 1 px, as both mocks draw it: at the founder's saved zoom a .7 px dot
+   rendered .55 device px and antialiased away, so light mode had no grid at all. */
+.home-map-surface { position: relative; flex: 1; min-height: 340px; background-image: radial-gradient(rgb(var(--fg) / .07) 1px, transparent 1px); background-size: 24px 24px; }
+.home-map-surface > svg { position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; }
+.home-map-surface > svg[data-panning="true"], .home-map-surface > svg[data-panning="true"] * { cursor: grabbing; }
+.home-map-empty { display: flex; flex-direction: column; height: 100%; min-height: 300px; align-items: center; justify-content: center; gap: 8px; color: rgb(var(--fg-muted)); }
+.home-map-project { fill: rgb(var(--fg-muted)); font-size: 14px; font-weight: 500; }
+.home-map-link { stroke: rgb(var(--fg-faint)); stroke-width: 1.5; opacity: .6; }
+.home-map-link[data-moving='true'] { stroke: rgb(var(--accent)); opacity: 1; }
+.home-map-agent { cursor: pointer; outline: none; }
+.home-map-halo { fill: transparent; stroke: transparent; transition: fill 120ms, stroke 120ms; }
+.home-map-orbit { fill: rgb(var(--bg)); stroke: rgb(var(--fg-faint)); stroke-width: 1.5; }
+.home-map-core { fill: rgb(var(--fg-muted)); }
+.home-map-name { font-size: 15px; font-weight: 600; fill: rgb(var(--fg)); }
+/* 317: the name is the card's one loud thing; its " — Role" suffix steps back (281 mock; fg-muted, not faint: faint is 3.83:1 on a working tint). */
+.home-map-state { font-size: 12px; fill: rgb(var(--fg-muted)); }
+.home-map-agent[data-state='working'] .home-map-core, .home-map-agent[data-state='awaiting'] .home-map-core, .home-map-agent[data-state='blocked'] .home-map-core { fill: rgb(var(--accent)); }
+.home-map-agent[data-state='working'] .home-map-orbit { stroke: rgb(var(--accent)); stroke-dasharray: 24 12; }
+.home-map-agent[data-state='awaiting'] .home-map-orbit, .home-map-agent[data-state='blocked'] .home-map-orbit { stroke: rgb(var(--accent)); stroke-width: 3; }
+.home-map-agent[data-selected='true'] .home-map-halo, .home-map-agent:focus-visible .home-map-halo { fill: rgb(var(--accent) / .12); stroke: rgb(var(--accent)); stroke-width: 2; }
+.home-map-agent:hover .home-map-halo { fill: rgb(var(--accent) / .1); }
+.home-map-agent[data-selected='true'] .home-map-name { fill: rgb(var(--accent)); }
+.home-map-inspector { position: absolute; left: 12px; right: 12px; bottom: 16px; max-height: 35%; overflow: auto; background: rgb(var(--bg-panel) / .97); border: 1px solid rgb(var(--border)); border-radius: 8px; padding: 10px 12px; box-shadow: 0 4px 16px #0002; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 6px; }
+.home-map-inspector header { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.home-map-inspector header > div { min-width: 0; }
+.home-map-inspector header span { display: block; color: rgb(var(--fg-muted)); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-map-inspector header strong { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-map-inspector header button { order: -1; flex-shrink: 0; width: 24px; height: 24px; border-radius: 4px; color: rgb(var(--fg-muted)); }
+.home-map-inspector button:hover { background: rgb(var(--bg-elev)); color: rgb(var(--fg)); }
+.home-map-inspector > p, .home-map-inspector > details { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.5; }
+.home-map-inspector-actions { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 12px; font-size: 12px; }
+.home-map-inspector-actions button { white-space: nowrap; }
+.home-map-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 11px; color: rgb(var(--fg-muted)); padding: 8px 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-map-agent[data-state='working'] .home-map-orbit { animation: home-orbit 3s linear infinite; }
+  /* 385: steady dashes. This marched for ever (home-flow … infinite) for as long as the recipient worked: a loop with no
+     event behind it (founder, 19 Sep: no looping dots). What moves on a wire is one pulse per hand-off (PacketLayer). */
+  .home-map-link[data-moving='true'] { stroke-dasharray: 6 8; }
+}
+@keyframes home-orbit { to { stroke-dashoffset: -72; } }
+.home-map-agent circle { transition: r 600ms ease, opacity 600ms ease, fill 150ms, stroke 150ms; }
+@media (prefers-reduced-motion: reduce) { .home-map-agent, .home-map-agent circle { transition: none !important; } }
+.home-map-evidence { fill: rgb(var(--fg)); font-size: 13px; }
+.home-map-evidence-time { fill: rgb(var(--fg-muted)); font-size: 11px; }
+
+/* ── Home: containment, run cards, groups, messages (WS-016) ─────────────── */
+.home-map-region { fill: rgb(var(--fg) / .018); stroke: rgb(var(--border)); stroke-width: 1; }
+.home-map-run-region { fill: rgb(var(--accent) / .025); stroke: rgb(var(--accent) / .28); stroke-width: 1; stroke-dasharray: 4 4; }
+/* 15 / 700: the top rung of the map's type ramp (MAP-GRAMMAR §4). The height is NOT
+   touched — it is a layout input; only the type inside it changes. */
+.home-map-project-header { display: flex; align-items: center; height: 32px; font-size: 15px; font-weight: 700; color: rgb(var(--fg)); min-width: 0; }
+.home-map-project-header .project-identity { max-width: 100%; }
+.home-map-group-header { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 6px; border-radius: 6px; font-size: 12px; color: rgb(var(--fg-muted)); text-align: left; min-width: 0; }
+.home-map-group-header:hover { background: rgb(var(--fg) / .045); color: rgb(var(--fg)); }
+.home-map-group-header:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 1px; }
+.home-map-chevron { width: 10px; flex-shrink: 0; }
+/* Weight and colour take the mock's group rung; the SIZE deliberately does not.
+   A group title is pinned to a constant 11 screen px by groupTitleScale (--hs counter-
+   scales it), while a project title is NOT floor-pinned — its growth law is capped by the
+   free gap above the project box, which on the founder's packed layout is nothing. Raising
+   this to the mock's 12.5 makes the GROUP title bigger than the PROJECT title on his own
+   fixture (measured 12.54 vs 11.77 screen px) and inverts the ramp. See CARD-map-polish-p2. */
+.home-map-group-name { font-weight: 650; font-size: 11px; flex: 0 0 auto; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-map-group-counts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Retired count (auto-retire): the strip's last item, kept whole; under width pressure the activity row truncates as before. */
+.home-map-group-counts > .hi-count { flex: none; }
+/* 335 r4: the paired link after a pair's name (an icon only; its tooltip names the partner). */
+.home-card-paired { flex: none; margin-left: 4px; color: rgb(var(--fg-muted)); vertical-align: -1px; }
+.home-run-card { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; gap: 5px; padding: 9px 11px; border-radius: 10px; border: 1px solid rgb(var(--border)); background: rgb(var(--bg-panel)); cursor: pointer; overflow: hidden; font-size: 12px; color: rgb(var(--fg)); }
+.home-run-card:hover { border-color: rgb(var(--fg-faint)); }
+.home-run-card:focus-visible, .home-run-card[data-selected='true'] { outline: 2px solid rgb(var(--accent)); outline-offset: -1px; }
+.home-run-card-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.home-run-card-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-run-card-state { flex-shrink: 0; font-size: 11px; color: rgb(var(--fg-muted)); }
+.home-run-card[data-state='working'] .home-run-card-state { color: rgb(var(--fg)); }
+.home-run-card[data-state='needs-you'] { border-color: rgb(var(--accent)); }
+.home-run-card[data-state='needs-you'] .home-run-card-state, .home-run-card[data-state='failed'] .home-run-card-state { color: rgb(var(--accent)); font-weight: 600; }
+.home-run-card[data-state='interrupted'] .home-run-card-state, .home-run-card[data-state='scheduling'] .home-run-card-state { font-style: italic; }
+.home-run-card-meta { display: flex; align-items: center; gap: 8px; min-width: 0; color: rgb(var(--fg-muted)); font-size: 11px; }
+.home-run-card-meta .project-identity { flex: 1; }
+.home-run-card-progress { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.home-run-card-focus { color: rgb(var(--fg-muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-run-card-focus[data-kind='blocker'] { color: rgb(var(--accent)); }
+.home-map-link[data-kind='manages'] { stroke: rgb(var(--fg-muted)); stroke-width: 2.25; opacity: .85; }
+.home-map-link[data-kind='message'] { stroke: rgb(var(--fg-muted)); stroke-width: 1.75; transition: opacity 600ms ease; }
+.home-map-link[data-kind='message'][data-cross='true'] { stroke: rgb(var(--accent) / .8); }
+.home-map-message { cursor: pointer; outline: none; }
+.home-map-message:focus-visible .home-map-link { stroke: rgb(var(--accent)); stroke-width: 3; opacity: 1 !important; }
+.home-map-hit { stroke: transparent; stroke-width: 14; }
+.home-map-link-count { font-size: 11px; fill: rgb(var(--fg-muted)); font-variant-numeric: tabular-nums; }
+.home-map-agent[data-kind='external'] .home-map-orbit { stroke: rgb(var(--fg-faint)); }
+.home-map-toolbar .home-map-legend { padding: 0; gap: 12px; }
+.home-map-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.home-map-legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid rgb(var(--fg-muted)); }
+.home-map-legend .home-legend-structure { border-top-style: dashed; border-top-width: 1.5px; }
+.home-map-legend .home-legend-message { border-top: 2px dotted rgb(var(--accent) / .8); }
+.home-map-select { margin-left: 4px; background: transparent; border: 1px solid rgb(var(--border)); border-radius: 4px; padding: 1px 4px; color: rgb(var(--fg)); }
+/* 275 r4 (VERDICT-r3 G1, audit #15): the "Messages" window select is a toolbar control like its neighbours — the shared
+   control height and type (it was a 21 px box among 28 px controls, seen only where the toolbar has room for it). */
+.home-map-toolbar .home-map-select { box-sizing: border-box; height: var(--hw-top-control-h); padding: 0 6px; border-radius: 6px; font-size: var(--hw-top-type); }
+/* 485 A5 (AUDIT.md): two skins on the top row, the counters (boxed) and text buttons (bare, --fg-muted, --fg on hover). The
+   window select was a third, a boxed value beside its muted label: it is a text button like Legend and Layout ▾. */
+.home-map-toolbar .home-map-select { border: 0; background: none; color: rgb(var(--fg-muted)); cursor: pointer; }
+.home-map-toolbar .home-map-select:hover { color: rgb(var(--fg)); background: rgb(var(--fg) / .06); }
+.home-map-inspector-projects { display: flex !important; align-items: center; gap: 6px; min-width: 0; }
+.home-thread { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.home-thread li { border-left: 2px solid rgb(var(--border)); padding-left: 8px; }
+.home-thread li[data-direction='in'] { border-left-color: rgb(var(--accent) / .5); }
+.home-thread summary { cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { .home-map-link[data-kind='message'] { transition: none; } }
+.home-open-request { display: flex; flex-direction: column; gap: 2px; width: 100%; min-width: 0; padding: 8px 6px; text-align: left; border-radius: 6px; font-size: 13px; }
+.home-open-request:hover { background: rgb(var(--fg) / .04); }
+.home-open-request-ends { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.home-open-request-ends > .truncate { min-width: 0; max-width: 32%; }
+.home-open-request-meta { font-size: 11px; color: rgb(var(--fg-muted)); }
+
+.home-handoff-flight text { fill: rgb(var(--fg)); font-size: 12px; }
+.home-handoff-flight rect { fill: rgb(var(--bg-panel)); stroke: rgb(var(--accent)); }
+.home-handoff-flight circle { fill: rgb(var(--accent)); }
+.home-handoff-flight .home-handoff-arrival { fill: none; stroke: rgb(var(--accent)); stroke-width: 2; opacity: 0; animation: home-handoff-arrive .8s 2.4s ease-out; }
+@keyframes home-handoff-arrive { from { opacity: .9; r: 25; } to { opacity: 0; r: 52; } }
+.home-map-inspector header .project-identity { display: inline-flex; font-size: 11px; }
+.home-map-inspector header .project-identity span { display: inline-flex; white-space: nowrap; }
+.home-map-inspector header .home-map-inspector-projects { flex-wrap: nowrap; overflow: hidden; }
+
+/* ── Home operations console ─────────────────────────────────────────────
+   State colour always travels with a shape (see StateGlyph): amber disc =
+   working, rose diamond = needs you, cream half-disc = in review, sage check =
+   accepted, rose cross = failed, faint dashed ring = not started, muted ring =
+   idle, dotted ring = not yet reported. Role is the outline: rounded square =
+   lead, circle = worker. Theme tokens only. */
+.hormesis-home {
+  --home-working: var(--accent); --home-accepted: var(--ok); --home-needs: var(--alert); --home-failed: var(--err);
+  --home-review: var(--fg); --home-pending: var(--fg-faint); --home-idle: var(--fg-muted);
+}
+.home-glyph { fill: none; stroke: none; }
+.home-glyph[data-work='working'] { fill: rgb(var(--home-working)); }
+/* 416: monitoring, its own mark: the working colour as a ring with a clock hand, never the filled working dot. */
+.home-glyph[data-work='monitoring'] .home-glyph-ring { fill: none; stroke: rgb(var(--home-working)); stroke-width: 1.6; }
+.home-glyph[data-work='monitoring'] .home-glyph-mark { fill: none; stroke: rgb(var(--home-working)); stroke-width: 1.6; stroke-linecap: round; }
+.home-glyph[data-work='monitoring'] .home-glyph-dot { fill: rgb(var(--home-working)); stroke: none; }
+.home-glyph[data-work='needs-you'] > circle { fill: rgb(var(--home-needs)); }
+.home-glyph[data-work='needs-you'] .home-glyph-mark { fill: none; stroke: rgb(var(--bg)); stroke-width: 1.3; stroke-linecap: round; }
+.home-glyph[data-work='review'] path { fill: rgb(var(--home-review)); }
+.home-glyph[data-work='review'] .home-glyph-ring { fill: none; stroke: rgb(var(--home-review)); stroke-width: 1.6; }
+.home-glyph[data-work='accepted'] > circle { fill: rgb(var(--home-accepted)); }
+.home-glyph[data-work='failed'] .home-glyph-ring { fill: none; stroke: rgb(var(--home-failed)); stroke-width: 1.6; }
+.home-glyph[data-work='failed'] .home-glyph-mark { fill: none; stroke: rgb(var(--home-failed)); stroke-width: 1.8; stroke-linecap: round; }
+.home-glyph[data-work='failed'] .home-glyph-dot { fill: rgb(var(--home-failed)); stroke: none; }
+.home-glyph .home-glyph-mark { fill: none; stroke: rgb(var(--bg)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.home-glyph[data-work='pending'] { stroke: rgb(var(--home-pending)); stroke-width: 1.6; }
+.home-glyph[data-work='idle'] { stroke: rgb(var(--home-idle)); stroke-width: 1.8; opacity: .6; }
+/* 270 ☾ asleep: a filled crescent in the muted tone — a different SHAPE from the idle ring, not only a different shade. */
+.home-glyph[data-work='asleep'] { fill: rgb(var(--fg-muted)); }
+.home-glyph[data-work='unknown'] > circle { stroke: rgb(var(--home-pending)); stroke-width: 1.6; }
+.home-glyph[data-work='unknown'] .home-glyph-dot { fill: rgb(var(--home-pending)); stroke: none; }
+.home-glyph-inline { display: inline-block; flex-shrink: 0; vertical-align: -1px; overflow: visible; }
+
+/* Orbits: colour and weight by work state; outline shape by role. */
+.home-map-agent[data-work] .home-map-orbit { stroke: rgb(var(--fg-faint)); stroke-dasharray: none; stroke-width: 1.5; fill: rgb(var(--bg)); }
+.home-map-agent[data-work='working'] .home-map-orbit { stroke: rgb(var(--home-working)); stroke-dasharray: 24 12; }
+.home-map-agent[data-work='needs-you'] .home-map-orbit { stroke: rgb(var(--home-needs)); stroke-width: 3; }
+.home-map-agent[data-work='failed'] .home-map-orbit { stroke: rgb(var(--home-failed)); stroke-width: 2.5; }
+.home-map-agent[data-work='review'] .home-map-orbit { stroke: rgb(var(--home-review) / .7); stroke-dasharray: 6 4; }
+.home-map-agent[data-work='accepted'] .home-map-orbit { stroke: rgb(var(--home-accepted)); }
+.home-map-agent[data-work='pending'] .home-map-orbit { stroke-dasharray: 3 5; }
+.home-map-agent[data-work='unknown'] .home-map-orbit { stroke-dasharray: 1 4; }
+.home-map-agent[data-lead='true'] .home-map-orbit { stroke-width: 2.5; fill: rgb(var(--accent) / .06); }
+.home-map-agent[data-lead='true'] .home-map-name { font-weight: 700; }
+/* The five `.home-map-state[data-work=…]` rules that stood here are gone. `data-work` has
+   never been on `.home-map-state` — the single producer (HomeActivityMap's tile status div)
+   puts it on the tile's <g>, so the selector matched 0 elements in the whole app. They were
+   written for an SVG <text class="home-map-state" data-work> that no longer exists, and they
+   made the state model read as if it spent a text colour and a font weight on top of the card
+   surface and the glyph. It never did. State rides the surface pair and the glyph (MAP-GRAMMAR
+   §5); the live rules that do that are in home-layout.css. map-state-channels.test.ts fails if
+   one comes back without a producer. */
+@media (prefers-reduced-motion: no-preference) {
+  .home-map-agent[data-work='working'] .home-map-orbit { animation: home-orbit 6s linear infinite; }
+}
+
+/* One-shot pulses for recorded arrivals and state changes only. */
+.home-map-pulse { fill: none; stroke: rgb(var(--accent)); stroke-width: 2; opacity: 0; pointer-events: none; }
+.home-map-pulse[data-kind='arrival'] { stroke: rgb(var(--fg)); }
+.home-run-card-pulse { position: absolute; inset: 0; border-radius: 10px; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 2px rgb(var(--accent)); }
+@media (prefers-reduced-motion: no-preference) {
+  .home-map-pulse { animation: home-pulse 1.4s ease-out 1 forwards; transform-box: fill-box; transform-origin: center; }
+  .home-run-card-pulse { animation: home-card-pulse 1.6s ease-out 1 forwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* A static marker instead of motion, removed on the next state change. */
+  .home-map-pulse { opacity: .6; stroke-dasharray: 2 4; }
+  .home-run-card-pulse { opacity: .8; }
+}
+@keyframes home-pulse { 0% { opacity: .85; transform: scale(.85); } 100% { opacity: 0; transform: scale(1.45); } }
+@keyframes home-card-pulse { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Run cards and their boundaries. */
+.home-run-card { position: relative; gap: 4px; border-left-width: 3px; }
+.home-run-card[data-state='working'] { border-left-color: rgb(var(--home-working)); }
+.home-run-card[data-state='needs-you'] { border-color: rgb(var(--home-needs)); border-left-color: rgb(var(--home-needs)); }
+.home-run-card[data-state='failed'] { border-left-color: rgb(var(--home-failed)); }
+.home-run-card[data-state='completed'] { border-left-color: rgb(var(--home-accepted)); }
+.home-run-card[data-state='scheduling'], .home-run-card[data-state='stopped'], .home-run-card[data-state='interrupted'] { border-left-style: dashed; border-left-color: rgb(var(--fg-faint)); }
+.home-run-card[data-state='needs-you'] .home-run-card-state, .home-run-card[data-state='failed'] .home-run-card-state { color: rgb(var(--home-needs)); }
+.home-run-card[data-state='completed'] .home-run-card-state { color: rgb(var(--home-accepted)); }
+.home-run-card[data-state='working'] .home-run-card-state { color: rgb(var(--home-working)); }
+.home-run-card[data-depth='1'], .home-run-card[data-depth='2'], .home-run-card[data-depth='3'] { background: rgb(var(--bg-elev, var(--bg-panel))); }
+.home-run-card-nest { color: rgb(var(--fg-muted)); flex-shrink: 0; }
+.home-run-card[data-far='true'] { justify-content: center; gap: 12px; }
+.home-run-card[data-far='true'] .home-run-card-name { font-size: 22px; }
+.home-run-card[data-far='true'] .home-stage-bar { height: 16px; }
+.home-run-card-progress, .home-run-card-lead { color: rgb(var(--fg-muted)); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.home-run-card-meta { gap: 6px; }
+.home-run-card-meta .project-identity { flex: 0 1 auto; min-width: 0; }
+.home-run-card-time { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.home-run-card-eta::before { content: '·'; margin-right: 6px; }
+.home-run-card-eta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-run-card-eta[data-kind='range'] { color: rgb(var(--fg)); }
+.home-run-card-focus[data-kind='blocker'] { color: rgb(var(--home-needs)); }
+.home-run-card-lead[data-recorded='true'] { color: rgb(var(--fg)); }
+.home-run-card-lead[data-recorded='false'] { font-style: italic; }
+.home-run-card-lead[data-recorded='false']::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border: 1px dashed rgb(var(--fg-faint)); border-radius: 2px; vertical-align: -1px; }
+.home-map-run-region { fill: rgb(var(--fg) / .015); stroke: rgb(var(--fg-faint) / .6); stroke-dasharray: 5 4; }
+.home-map-run-boundary[data-state='working'] .home-map-run-region { stroke: rgb(var(--home-working) / .55); fill: rgb(var(--home-working) / .03); }
+.home-map-run-boundary[data-state='needs-you'] .home-map-run-region { stroke: rgb(var(--home-needs) / .7); fill: rgb(var(--home-needs) / .03); }
+.home-map-run-boundary[data-state='completed'] .home-map-run-region { stroke: rgb(var(--home-accepted) / .55); }
+.home-map-run-boundary[data-depth='1'] .home-map-run-region, .home-map-run-boundary[data-depth='2'] .home-map-run-region { stroke-dasharray: 2 3; }
+.home-map-region-label { font-size: 11px; fill: rgb(var(--fg-muted)); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Stage bars: a segment per stage; gate tick after reviewed stages; notch for retries. */
+.home-stage-bar { display: flex; gap: 2px; height: 8px; min-width: 0; flex-shrink: 0; }
+.home-stage { position: relative; flex: 1 1 0; min-width: 3px; border-radius: 2px; background: rgb(var(--fg) / .08); box-shadow: inset 0 0 0 1px rgb(var(--fg-faint) / .35); }
+.home-stage[data-work='accepted'] { background: rgb(var(--home-accepted)); box-shadow: none; }
+.home-stage[data-work='working'] { background: repeating-linear-gradient(135deg, rgb(var(--home-working)) 0 4px, rgb(var(--home-working) / .45) 4px 7px); box-shadow: none; }
+.home-stage[data-work='review'] { background: linear-gradient(90deg, rgb(var(--home-review) / .85) 50%, rgb(var(--home-review) / .2) 50%); box-shadow: none; }
+.home-stage[data-work='needs-you'] { background: rgb(var(--home-needs)); box-shadow: none; }
+.home-stage[data-work='failed'] { background: repeating-linear-gradient(45deg, rgb(var(--home-failed)) 0 3px, transparent 3px 5px); box-shadow: inset 0 0 0 1px rgb(var(--home-failed)); }
+.home-stage[data-work='idle'], .home-stage[data-work='unknown'] { background: rgb(var(--fg-faint) / .35); }
+.home-stage[data-retry='true']::after { content: ''; position: absolute; top: -3px; left: 2px; width: 4px; height: 4px; border-radius: 50%; background: rgb(var(--home-needs)); }
+.home-stage-gate { position: absolute; right: -2px; top: -2px; bottom: -2px; width: 2px; border-radius: 1px; background: rgb(var(--fg-faint)); }
+.home-stage-gate[data-work='accepted'] { background: rgb(var(--home-accepted)); }
+.home-stage-gate[data-work='working'], .home-stage-gate[data-work='review'] { background: rgb(var(--home-review)); }
+.home-stage-subgraph { background: transparent; box-shadow: inset 0 0 0 1px rgb(var(--fg-muted)); border-radius: 4px; flex: .6 1 0; }
+.home-stage-subgraph[data-sub='active'] { box-shadow: inset 0 0 0 1.5px rgb(var(--home-working)); }
+.home-stage-subgraph[data-sub='completed'] { background: rgb(var(--home-accepted) / .5); }
+.home-stage-subgraph[data-sub='failed'] { box-shadow: inset 0 0 0 1.5px rgb(var(--home-failed)); }
+.home-stage-list { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; }
+.home-stage-list li { display: inline-flex; align-items: center; gap: 5px; }
+
+/* Per-agent bars. */
+.home-agent-bar-track { fill: rgb(var(--fg) / .07); }
+.home-agent-bar-seg { fill: rgb(var(--fg-faint) / .4); }
+.home-agent-bar-seg[data-work='accepted'] { fill: rgb(var(--home-accepted)); }
+.home-agent-bar-seg[data-work='working'] { fill: rgb(var(--home-working)); }
+.home-agent-bar-seg[data-work='review'] { fill: rgb(var(--home-review) / .8); }
+.home-agent-bar-seg[data-work='needs-you'], .home-agent-bar-seg[data-work='failed'] { fill: rgb(var(--home-needs)); }
+.home-agent-bar-stripe { fill: rgb(var(--home-working) / .35); stroke: rgb(var(--home-working) / .6); stroke-width: 1; stroke-dasharray: 3 3; }
+
+/* Leads: role badge, visible waiting, downstream tally. */
+.home-lead-plate { box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 5px 8px; border-radius: 8px; border: 1px solid rgb(var(--border)); background: rgb(var(--bg-panel) / .92); font-size: 11px; color: rgb(var(--fg-muted)); overflow: hidden; }
+.home-lead-plate[data-waiting='true'] { border-color: rgb(var(--accent) / .55); }
+.home-lead-plate-top { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.home-lead-badge { flex-shrink: 0; padding: 0 6px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: rgb(var(--bg)); background: rgb(var(--accent)); }
+.home-lead-wait { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: rgb(var(--fg)); }
+.home-lead-plate[data-waiting='false'] .home-lead-wait { color: rgb(var(--fg-muted)); }
+.home-hourglass { display: inline-block; width: 8px; height: 10px; flex-shrink: 0; background: rgb(var(--accent)); clip-path: polygon(0 0, 100% 0, 55% 50%, 100% 100%, 0 100%, 45% 50%); }
+.home-lead-tally { display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+.home-lead-tally > span { display: inline-flex; align-items: center; gap: 3px; }
+.home-lead-target { overflow: hidden; text-overflow: ellipsis; }
+.home-map-link[data-kind='manages'][data-waiting='true'] { stroke: rgb(var(--accent)); stroke-width: 3; opacity: .95; stroke-dasharray: 10 5; }
+.home-map-wait-badge circle { fill: rgb(var(--bg-panel)); stroke: rgb(var(--accent)); stroke-width: 1.5; }
+.home-map-wait-badge path { fill: rgb(var(--accent)); }
+.home-map-link[data-kind='message'][data-open='true'] { stroke: rgb(var(--accent)); stroke-dasharray: 6 4; }
+.home-map-legend .home-legend-lead { width: 10px; height: 10px; border: 2px solid rgb(var(--fg-muted)); border-radius: 3px; }
+.home-map-legend .home-legend-manages { border-top: 3px dashed rgb(var(--accent)); }
+.home-map-legend > span { font-size: 11px; }
+
+/* Project tallies read at far zoom. */
+.home-map-project-header { gap: 12px; }
+.home-map-tally { display: inline-flex; align-items: center; gap: .7em; font-size: .8em; font-weight: 500; color: rgb(var(--fg-muted)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.home-map-tally > span { display: inline-flex; align-items: center; gap: .25em; }
+.home-map-tally > span[data-work='needs-you'], .home-map-tally > span[data-work='failed'] { color: rgb(var(--home-needs)); font-weight: 700; }
+.home-totals [data-work] strong { display: inline-flex; align-items: center; gap: 6px; }
+.home-run-card { line-height: 15px; }
+.home-map-link[data-kind='manages'][data-nested='true'] { stroke-dasharray: none; stroke-width: 1.5; stroke: rgb(var(--fg-muted)); }
+.home-map-link[data-kind='manages'][data-nested='true'][data-waiting='true'] { stroke: rgb(var(--accent)); stroke-width: 2.5; stroke-dasharray: 8 4; }
+.home-run-outcome { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 12px; font-size: 12px; color: rgb(var(--fg-muted)); overflow: hidden; }
+.home-run-outcome-top, .home-run-outcome-next { display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.home-run-outcome-top strong { color: rgb(var(--fg)); font-size: 14px; font-weight: 650; flex-shrink: 1; min-width: 60px; overflow: hidden; text-overflow: ellipsis; }
+.home-run-outcome-top .home-stage-bar { width: 140px; flex-shrink: 0; }
+.home-run-outcome-count { color: rgb(var(--fg)); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.home-run-outcome-top > span:not(.home-run-outcome-count) { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+.home-run-outcome-blocker { display: inline-flex; align-items: center; gap: 5px; color: rgb(var(--home-needs)); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.home-run-outcome-step { overflow: hidden; text-overflow: ellipsis; }
+/* Chiefs: persistent role mark in cream, never the amber/rose/sage state colours. */
+.home-map-lead-crest { fill: none; stroke: rgb(var(--fg) / .8); stroke-width: 1.5; pointer-events: none; }
+.home-map-lead-tag rect { fill: rgb(var(--fg)); }
+.home-map-lead-tag text { fill: rgb(var(--bg)); font-size: 9.5px; font-weight: 800; letter-spacing: .08em; }
+.home-map-agent[data-chief='true'] .home-map-name { fill: rgb(var(--fg)); font-weight: 750; }
+.home-map-agent[data-chief='true'][data-selected='true'] .home-map-name { fill: rgb(var(--accent)); }
+.home-map-agent[data-chief='true'] { opacity: 1 !important; }
+.home-lead-badge { color: rgb(var(--bg)); background: rgb(var(--fg)); }
+/* Awaiting an answer from a recorded lead or unrecorded responder: hollow warm diamond, not the rose "needs you". */
+.home-glyph[data-work='waiting'] { fill: none; stroke: rgb(var(--fg-muted)); stroke-width: 1.5; stroke-linejoin: round; }
+.home-map-agent[data-work='waiting'] .home-map-orbit { stroke: rgb(var(--warn)); stroke-dasharray: 4 3; stroke-width: 2; }
+.home-stage[data-work='waiting'] { background: rgb(var(--warn) / .18); box-shadow: inset 0 0 0 1.5px rgb(var(--warn)); }
+.home-agent-bar-seg[data-work='waiting'] { fill: rgb(var(--warn) / .5); }
+.home-run-card[data-state='waiting'] { border-left-color: rgb(var(--warn)); }
+.home-run-card[data-state='waiting'] .home-run-card-state, .home-run-card[data-state='waiting'] .home-run-card-focus { color: rgb(var(--warn)); }
+.home-map-run-boundary[data-state='waiting'] .home-map-run-region { stroke: rgb(var(--warn) / .6); }
+/* Contacts: panes you work with directly keep a faint persistent ring; delegated workers read quieter. */
+.home-map-agent[data-contact='direct'] .home-map-halo { stroke: rgb(var(--fg) / .22); stroke-width: 1; }
+.home-map-agent[data-contact='delegated'] .home-map-name { font-weight: 500; fill: rgb(var(--fg-muted)); }
+.home-map-agent[data-contact='delegated'][data-chief='true'] .home-map-name { fill: rgb(var(--fg)); font-weight: 750; }
+.home-run-outcome { gap: 3px; }
+.home-run-outcome-top .home-stage-bar { width: auto; flex: 1 1 120px; max-width: 220px; }
+.home-run-outcome-next { flex-wrap: nowrap; }
+.home-notify-mode { display: inline-flex; border: 1px solid rgb(var(--border)); border-radius: 6px; overflow: hidden; }
+.home-notify-mode button { padding: 2px 8px; font-size: 12px; color: rgb(var(--fg-muted)); }
+.home-notify-mode button[aria-pressed='true'] { background: rgb(var(--fg) / .1); color: rgb(var(--fg)); font-weight: 600; }
+/* One compact toolbar: status, search, legend, message window and zoom. */
+.home-map-shell { border-top: none; flex: 1 1 auto; min-height: 480px; }
+.home-map-toolbar { flex-wrap: nowrap; gap: 8px; font-weight: 400; padding: 0; border-bottom: 0; box-shadow: inset 0 -1px 0 rgb(var(--border)); } /* 376: the row's rule, drawn (see .hw-top-rule) */
+.home-map-toolbar .home-totals { gap: 12px; font-size: var(--hw-top-type); }
+.home-map-toolbar .home-totals strong { font-size: var(--hw-top-type); font-weight: 650; }
+.home-map-toolbar .home-totals > span { gap: 4px; }
+.home-search { width: 220px; max-width: 40%; height: 26px; padding: 0 8px; font-size: 12px; border-radius: 6px; border: 1px solid rgb(var(--border)); background: transparent; color: rgb(var(--fg)); }
+.home-checked { font-size: var(--hw-top-type); color: rgb(var(--fg-muted)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.home-connections-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 34px; }
+/* The map owns the viewport; open requests and history sit below it, reachable by scrolling. */
+.home-map-shell { flex: 1 0 max(480px, calc(100vh - 110px)); }
+
+/* ── Sidebar brand = Home ────────────────────────────────────────────────
+   The Sigil never animates; its button does. Hover lifts a warm glow, press
+   settles, selection draws the accent marker once. Sized to content so the
+   header around it stays draggable. */
+.home-brand { position: relative; display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 30px; padding: 0 8px 0 6px; border-radius: 8px; color: rgb(var(--fg)); -webkit-app-region: no-drag; transition: background-color 160ms ease, box-shadow 160ms ease, transform 120ms ease; }
+.home-brand[data-variant='rail'] { width: 32px; height: 32px; padding: 0; justify-content: center; }
+.home-brand-mark { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 22px; color: rgb(var(--accent)); }
+.home-brand-mark::before { content: ''; position: absolute; inset: -5px -7px; border-radius: 999px; background: radial-gradient(closest-side, rgb(var(--accent) / .32), transparent); opacity: 0; transform: scale(.6); transition: opacity 220ms ease, transform 260ms cubic-bezier(.2, .9, .3, 1.3); pointer-events: none; }
+.home-brand-mark > svg { position: relative; }
+.home-brand-name { font-size: 13px; font-weight: 650; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-brand:hover { background: rgb(var(--fg) / .05); }
+.home-brand:hover .home-brand-mark::before { opacity: .7; transform: scale(1); }
+.home-brand:active { transform: scale(.96); background: rgb(var(--fg) / .08); }
+.home-brand:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.home-brand[data-selected='true'] { background: rgb(var(--accent) / .12); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .35); }
+.home-brand[data-selected='true'] .home-brand-mark::before { opacity: 1; transform: scale(1); }
+.home-brand[data-selected='true'] .home-brand-name { color: rgb(var(--accent)); }
+/* 376 (founder: keep the gold, the glow and the colour; fix the alignment): the expanded title is one of the top row's
+   controls, so it takes the row's control height (was 30 beside 28 px chips) and centres on the row's line, where main
+   now also centres the traffic lights (shared/title-bar.ts). Its look is unchanged. */
+.home-brand[data-variant='expanded'] { height: var(--hw-top-control-h); }
+.home-brand::after { content: ''; position: absolute; left: -6px; top: 50%; width: 3px; height: 0; border-radius: 3px; background: rgb(var(--accent)); transform: translateY(-50%); transition: height 220ms cubic-bezier(.2, .9, .3, 1.2); }
+.home-brand[data-variant='rail']::after { left: -4px; }
+.home-brand[data-selected='true']::after { height: 18px; }
+/* 729: the name shows whole or not at all, never "Hormesi…". The header's content box must hold the brand at full width
+   (6 + Sigil 20 + 8 + "Hormesis Workspace" 137.7 in SF 13 px / 650 + 8 = 179.7) and the 28 px toggle: 207.7 px. Under
+   that the Sigil stands alone, as in the collapsed rail; label and tooltip still name it. The content box already nets
+   out the macOS traffic-light inset, so one rule serves every platform and full screen. */
+@container sidebar-head (width < 208px) {
+  .home-brand-name { display: none; }
+  .home-brand[data-variant='expanded'] { padding: 0 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-brand, .home-brand-mark::before, .home-brand::after { transition: none; }
+  .home-brand:active { transform: none; }
+}
+
+/* Integration: reserve readable lines for the recorded blocker and next work. */
+.home-run-outcome-blocker { flex-shrink: 0; white-space: normal; line-height: 1.3; }
+.home-run-outcome-next { flex-wrap: wrap; white-space: normal; overflow: visible; column-gap: 12px; row-gap: 2px; }
+.home-run-outcome-top > span { min-width: 0; }
+.home-run-outcome-step { white-space: normal; }
+
+.home-run-outcome { background: rgb(var(--bg)); border-radius: 8px; }
+/* Native-tool density: the key floats (home-map-toolbar.css), never costing the map a toolbar row; secondary lists stay folded. */
+.home-map-shell { container-type: inline-size; }
+.home-section-summary { cursor: pointer; font-size: 12px; font-weight: 600; color: rgb(var(--fg-muted)); padding: 2px 0; }
+.home-section-summary:hover { color: rgb(var(--fg)); }
+/* Transition-specific one-shot pulses: each colour/shape answers "what just happened". */
+.home-map-pulse[data-kind='accepted'] { stroke: rgb(var(--ok)); stroke-width: 3; }
+.home-map-pulse[data-kind='resolved'] { stroke: rgb(var(--fg)); stroke-dasharray: 3 3; }
+.home-map-pulse[data-kind='attention'] { stroke: rgb(var(--alert)); stroke-width: 3; }
+.home-run-card[data-pulse='accepted'] .home-run-card-pulse { box-shadow: inset 0 0 0 2px rgb(var(--ok)); }
+.home-run-card[data-pulse='attention'] .home-run-card-pulse { box-shadow: inset 0 0 0 2px rgb(var(--alert)); }
+.home-run-card[data-pulse='resolved'] .home-run-card-pulse { box-shadow: inset 0 0 0 2px rgb(var(--fg) / .7); }
+@media (prefers-reduced-motion: no-preference) {
+  .home-map-pulse[data-kind='attention'] { animation-duration: 1s; }
+  .home-map-pulse[data-kind='accepted'] { animation-duration: 1.8s; }
+}
+
+/* ── Opening transitions (app-owned panes only) ──────────────────────────
+   Compositor-only (opacity/transform), short, entrance-only; controls are live
+   from the first frame (no pointer-events gating). Sizes of terminals and
+   panels change at once, never per frame. Reduced motion: none. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Inspectors rise from the map's bottom edge they are anchored to. */
+  .home-map-inspector { animation: home-rise 180ms cubic-bezier(.2, .8, .2, 1) both; }
+  /* Newly shown map content (arrivals, expanded run nodes, subgraphs) fades in place; no movement, so the camera and layout stay put. */
+  .home-map-agent, .home-run-card, .home-run-outcome { animation: home-fade-in 220ms ease-out both; }
+  /* Message log slides in from the toolbar that opened it. */
+  .home-connections-bar, .home-connections-bar ~ div { animation: home-rise 180ms cubic-bezier(.2, .8, .2, 1) both; }
+  /* Preview dock content eases in from its right edge on open. */
+  .preview-dock-content[data-open='true'] { animation: home-from-right 200ms cubic-bezier(.2, .8, .2, 1) both; }
+}
+@keyframes home-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes home-fade-in { from { opacity: 0; } }
+@keyframes home-from-right { from { opacity: 0; transform: translateX(16px); } }
+
+/* Pane archive — an archived pane holds no process but keeps its place. Dimmed,
+   never red: archived is a resting state, not a failure. */
+.pane-archived { background: rgb(var(--bg)); }
+.pane-archived > :not([role='alert']) { opacity: .8; }
+.pane-archived:hover > :not([role='alert']) { opacity: 1; }
+.sidebar-row-archived { opacity: .6; }
+.sidebar-row-archived:hover { opacity: .9; }
+/* 270: an asleep agent row: the moon carries the state, so the name dims less. */
+.sidebar-row-archived[data-asleep] { opacity: .75; }
+.sidebar-row-archived[data-asleep]:hover { opacity: 1; }
+.sidebar-archive-glyph { stroke-width: 2; color: rgb(var(--fg-muted)); }
+.sidebar-keep-alive { flex-shrink: 0; color: rgb(var(--accent)); opacity: .8; }
+
+/* 192: a pane parked on an ask says on whom and for how long (WaitingBadge.tsx). Amber: the same family as Needs you. */
+.waiting-badge { flex-shrink: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; line-height: 14px; padding: 0 5px; border-radius: 7px; color: rgb(var(--warn)); background: rgb(var(--warn) / .12); }
+.waiting-badge[data-who='founder'], .waiting-badge[data-who='board'] { font-weight: 600; }
+
+/* Startup scheduler: a pane queued for restore (PaneRestoring.tsx). */
+.pane-restoring { background: rgb(var(--bg)); }
+.pane-restoring-glyph { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgb(var(--fg-faint) / .6); border-top-color: rgb(var(--accent)); animation: pane-restoring-spin 1.1s linear infinite; }
+@keyframes pane-restoring-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pane-restoring-glyph { animation: none; border-top-color: rgb(var(--fg-faint)); } }
+
+/* F4-r2: where a secondary instance (e.g. a demo) replaces shared-config actions with one line. */
+.instance-secondary-note {
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgb(var(--fg-muted));
+  font-style: italic;
+}
+
+/* 222c: an item of an agent component that a gallery image selects (views/Dynamic.tsx). Outlined, never re-laid out. */
+.dyn-spec-item { margin: -4px -6px; padding: 4px 6px; border-radius: 7px; cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: background-color .15s, box-shadow .15s; }
+.dyn-spec-item:hover { background: rgb(var(--fg) / .04); }
+.dyn-spec-item[data-selected] { background: rgb(var(--accent) / .10); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .55); }
+@media (prefers-reduced-motion: reduce) { .dyn-spec-item { transition: none; } }
+
+/* 709: the queued tally's hover: who waits, who holds the slots and why, one-click Sleep / Restart. */
+.queue-explain { border-top: 1px solid rgb(var(--border)); padding: 6px 10px 8px; font-size: 11px; max-height: 320px; overflow-y: auto; }
+.queue-explain-head { font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: rgb(var(--fg-faint)); margin: 4px 0 2px; }
+.queue-explain-title { color: rgb(var(--fg)); font-weight: 500; margin: 6px 0 2px; }
+.queue-explain-row { display: flex; align-items: baseline; gap: 6px; padding: 1px 0; min-width: 0; }
+.queue-explain-name { flex: 0 1 38%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgb(var(--fg)); }
+.queue-explain-why { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgb(var(--fg-faint)); }
+.queue-explain-btn { flex: none; border: 1px solid rgb(var(--border-strong)); border-radius: 3px; padding: 0 6px; font-size: 10px; color: rgb(var(--fg-muted)); background: transparent; cursor: pointer; }
+.queue-explain-btn, .queue-explain-btn-slot { box-sizing: border-box; width: 52px; text-align: center; }
+.queue-explain-btn-slot { flex: none; }
+.queue-explain-btn:hover:not(:disabled) { color: rgb(var(--fg)); background: rgb(var(--bg-panel)); }
+.queue-explain-btn:disabled { opacity: .5; cursor: default; }
+@media (max-width: 640px) { .queue-explain-why { display: none; } }

@@ -1,0 +1,45 @@
+/*
+ * The map's type ramp (MAP-GRAMMAR §4, from tmp/next137 and tmp/next139).
+ *
+ * Two rungs the map had lost:
+ *
+ * 1. A LEVEL STEP. A project title and a group title both measured 11.0 px on the
+ *    founder's saved layout, and the group's was --fg-muted, so the only thing
+ *    saying one contains the other was a colour that working.css flips back when a
+ *    group is surfaced. The mocks step 15/700 → 12.5/650, both in --fg, and the
+ *    counts beside them stay muted. Size and weight rank; colour does not have to.
+ *
+ * 2. A LABEL TIER. Uppercase is a LABEL and never a title: ≤ 11 px, weight 650,
+ *    letter-spacing .05–.1em, always --fg-faint. The mocks use it three times (the
+ *    TASKS header in a lead card, a group label on the canvas, a section eyebrow);
+ *    the map defined it nowhere, so every distinction the mocks draw with case, the
+ *    map was drawing by shrinking a title instead — which is rung 1's cause as well
+ *    as its symptom.
+ *
+ * Sizes here are WORLD px and ride the header scale (--hs) where a header owns them;
+ * nothing in this file changes a rect.
+ */
+
+/* The label tier. One class, so the TASKS header (tasks-in-lead lane), a group label
+   and any future eyebrow cannot drift apart. `--hs` keeps it on the header scale when
+   it sits in a header; it is 1 everywhere else. */
+.home-arrange .home-map-label {
+  font-size: calc(10px * var(--hs, 1));
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: rgb(var(--fg-faint));
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* A group's NAME is a title, so it takes --fg. The header row keeps --fg-muted as its
+   default, which is what the glyph, the chevron and the counts should be — exactly the
+   mock's split (.strip is --fg, .strip .stat is --fg-muted). */
+.home-arrange .home-map-group-header[data-container-header] .home-map-group-name { color: rgb(var(--fg)); }
+/* 317 (281 mock + MAP-TARGET): a group's label is a caption in fg-muted (≥ 5.4:1 on the ground); hover brings back fg.
+   r2 (VERDICT-268): NOT caps. Caps + .08em measured 1.27–1.49× the mixed-case width, and a group name's size comes from the
+   header ramp (--header-font, header-row.css), not from `collapsedTitleScale`'s fit, so caps cut short names ("Other agents",
+   "Infrastructure") that fit before (GAPS 18 r2: a short name is never cut). Uppercase stays a LABEL (rung 2), never a title. */
+.home-arrange .home-map-group-header[data-container-header][data-level='group'] .home-map-group-name { color: rgb(var(--fg-muted)); }
+.home-arrange .home-map-group-header[data-container-header][data-level='group']:hover .home-map-group-name { color: rgb(var(--fg)); }

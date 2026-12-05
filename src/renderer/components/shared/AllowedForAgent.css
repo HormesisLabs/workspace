@@ -1,0 +1,11 @@
+/* 441 r2: the pane's "Allowed for this agent" list (pane menu, agent details). */
+.allowed-for-agent { padding: 4px 10px 6px; max-width: 320px; }
+.allowed-for-agent-title { font-size: 9px; color: rgb(var(--fg-faint)); margin-bottom: 4px; }
+.allowed-for-agent-empty { margin: 0; font-size: 11px; color: rgb(var(--fg-muted)); }
+.allowed-for-agent ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.allowed-for-agent li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'rule remove' 'uses remove'; column-gap: 8px; align-items: center; }
+.allowed-for-agent-rule { grid-area: rule; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px/1.4 ui-monospace, SFMono-Regular, monospace; color: rgb(var(--fg)); }
+.allowed-for-agent-uses { grid-area: uses; font-size: 10px; color: rgb(var(--fg-faint)); }
+.allowed-for-agent-remove { grid-area: remove; font-size: 11px; padding: 2px 8px; border-radius: 6px; border: 1px solid rgb(var(--border-strong)); color: rgb(var(--fg-muted)); background: transparent; }
+.allowed-for-agent-remove:hover:not(:disabled) { color: rgb(var(--err)); border-color: rgb(var(--err) / .6); }
+.allowed-for-agent-remove:disabled { opacity: .5; }
