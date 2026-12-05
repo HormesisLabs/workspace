@@ -80,7 +80,7 @@
     "@vitest/ui": "^4.1.6",
     "@xterm/headless": "^5.5.0",
     "autoprefixer": "^10.4.20",
-    "electron": "^42.7.1",
+    "electron": "^42.11.18",
     "electron-builder": "^26.15.3",
     "electron-vite": "^2.3.0",
     "esbuild": "0.19.12",
