@@ -20,7 +20,7 @@ import { clockIn, periodOfIn } from './tz'
 import { createMonitorDelivery } from './delivery'
 import { registerToastActionPrefix } from '../toast-actions'
 import { MONITOR_INCIDENT_ACTION } from '../../../shared/monitor-incident'
-import { execFile } from 'child_process'
+import { endOrphan, ownedAlive, processStart } from './orphan-process'
 import { createMonitorScheduler, dueOccurrence, occurrencesBetween, reapOrphans, type OrphanProcess, type OrphanStore } from './scheduler'
 
 /**
@@ -55,24 +55,16 @@ function loadState(): MonitorsState {
 
 /** Process groups of runs in flight, persisted so a crash's orphans are reaped at the next boot (never a PID guessed). */
 type OrphanRow = OrphanProcess & { cmd: string; lstart?: string }
-/** The process's start time as ps reports it: with the pgid it identifies THIS process, not a reused PID. */
-const startOf = (pid: number) => new Promise<string | null>((resolve) => execFile('ps', ['-o', 'lstart=', '-p', String(pid)], (err, out) => resolve(err ? null : out.trim() || null)))
 const orphansPath = () => join(dir(), 'inflight.json')
 const readOrphans = (): OrphanRow[] => { try { const v = JSON.parse(readFileSync(orphansPath(), 'utf8')); return Array.isArray(v) ? v : [] } catch { return [] } }
 const writeOrphans = (rows: OrphanRow[]) => { const p = orphansPath(); writeFileSync(`${p}.tmp`, JSON.stringify(rows), 'utf8'); renameSync(`${p}.tmp`, p) }
 const orphanStore: OrphanStore = {
   list: () => readOrphans(),
-  // Alive AND the same process: identical start time and still this monitor's snapshot script (a reused PID is neither).
   isOwnedAlive: async (run) => {
     const row = readOrphans().find((r) => r.runId === run.runId)
-    if (!row?.lstart) return false // never signal a group whose identity was not recorded
-    try { process.kill(run.pgid, 0) } catch { return false }
-    if ((await startOf(run.pgid)) !== row.lstart) return false
-    return new Promise<boolean>((resolve) => execFile('ps', ['-o', 'command=', '-p', String(run.pgid)], (err, out) => resolve(!err && out.includes(row.cmd))))
+    return row ? ownedAlive(row) : false
   },
-  killGroup: async (pgid) => {
-    try { process.kill(-pgid, 'SIGKILL') } catch (err) { if ((err as NodeJS.ErrnoException).code !== 'ESRCH') throw err }
-  },
+  killGroup: async (pgid) => endOrphan(pgid),
   forget: async (runId) => { writeOrphans(readOrphans().filter((r) => r.runId !== runId)) },
 }
 
@@ -114,7 +106,7 @@ function ports(): MonitorsPorts {
       try {
         return await runMonitor({ ...i, loginEnv: loginEnv(), takeSecrets: monitorSecretsFrom(secretsStore(), i.projectId, i.manifest.name), onSpawn: (pgid) => {
           writeOrphans([...readOrphans(), { runId, pgid, cmd }])
-          void startOf(pgid).then((lstart) => { if (lstart) writeOrphans(readOrphans().map((r) => (r.runId === runId ? { ...r, lstart } : r))) })
+          void processStart(pgid).then((lstart) => { if (lstart) writeOrphans(readOrphans().map((r) => (r.runId === runId ? { ...r, lstart } : r))) })
         } })
       } finally { void orphanStore.forget(runId) }
     },

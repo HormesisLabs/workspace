@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { Domain } from './types'
-import { bestDomainForCwd } from './cwd-domain'
+import { bestDomainForCwd, pathKey } from './cwd-domain'
 
 const d = (id: string, projectPath: string | null): Domain =>
   ({ id, projectPath } as Domain)
@@ -36,5 +36,13 @@ describe('bestDomainForCwd', () => {
   it('ignores grouping folders (no projectPath) and handles empty cwd', () => {
     expect(bestDomainForCwd(null, domains)).toBeNull()
     expect(bestDomainForCwd('', domains)).toBeNull()
+  })
+})
+
+describe('pathKey', () => {
+  it('folds separators and the trailing one everywhere, case for a Windows path only', () => {
+    expect(pathKey('D:\\Work\\Proj\\')).toBe('d:/work/proj')
+    expect(pathKey('\\\\SRV\\Share')).toBe('//srv/share')
+    expect(pathKey('/w/Proj/')).toBe('/w/Proj')
   })
 })

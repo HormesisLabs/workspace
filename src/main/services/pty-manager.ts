@@ -38,7 +38,7 @@ import { agentAdmissionHoldNow, effectiveLiveAgentBudget } from './memory-budget
 import { spawn, IPty } from 'node-pty'
 import { randomUUID } from 'crypto'
 import { existsSync, mkdtempSync, realpathSync } from 'fs'
-import { join, dirname } from 'path'
+import { join } from 'path'
 import { homedir, tmpdir } from 'os'
 import { BrowserWindow, app } from 'electron'
 import { IPC } from '../../shared/ipc-channels'
@@ -71,6 +71,7 @@ import { COMPOSER_SETTLE_MS, ComposerTracker, type ComposerHold, type ComposerVi
 import { trackComposerLine } from './accounts/login-intercept'
 import { claudeConfigDir, claudeMcpJsonPath } from './claude-paths'
 import { findClaudeCodeBinDirWin } from './claude-bin-dir-win'
+import { pickGitBashPath } from './git-bash-path'
 import { carryClaudeDefaults } from './accounts/provision'
 import { antigravityTrustedFolder, claudeStartFolder, codexRestrictedFolders, prepareFolderTrust } from './accounts/folder-trust'
 import {
@@ -182,6 +183,12 @@ export const SPAWN_DEFAULT_ROWS = 24
  *  degenerate sizes a pane reports mid-layout-transition. */
 export function validGeometry(n: number | undefined): n is number {
   return typeof n === 'number' && Number.isFinite(n) && n >= 2
+}
+
+/** The program an SSH pane runs. node-pty on Windows only finds a file it is given with its extension: a bare `ssh`
+ *  throws "File not found: " before anything is spawned, so every SSH pane failed there. */
+export function sshProgram(platform: NodeJS.Platform = process.platform): string {
+  return platform === 'win32' ? 'ssh.exe' : 'ssh'
 }
 
 /**
@@ -332,36 +339,21 @@ export function gitBashPath(): string | null {
 
 function detectGitBashPath(): string | null {
   if (process.platform !== 'win32') return null
-  // Respect an explicit, valid override from the environment.
-  const override = process.env.CLAUDE_CODE_GIT_BASH_PATH
-  if (override && existsSync(override)) return override
-
-  const candidates: string[] = []
-  const pathVar = process.env.PATH ?? process.env.Path ?? ''
-  for (const dir of pathVar.split(';')) {
-    if (!dir) continue
-    // git.exe usually sits at <GitRoot>\cmd, <GitRoot>\bin, or
-    // <GitRoot>\mingw64\bin — derive the root and prefer <root>\bin\bash.exe.
-    if (existsSync(join(dir, 'git.exe'))) {
-      candidates.push(join(dirname(dir), 'bin', 'bash.exe'))
-      candidates.push(join(dirname(dirname(dir)), 'bin', 'bash.exe'))
-    }
-    // A bash.exe already on PATH is a fallback (often usr\bin\bash.exe).
-    if (existsSync(join(dir, 'bash.exe'))) candidates.push(join(dir, 'bash.exe'))
-  }
-  // Common install roots.
-  const commonRoots = ['C:\\Program Files\\Git', 'C:\\Program Files (x86)\\Git']
-  if (process.env.LOCALAPPDATA) commonRoots.push(join(process.env.LOCALAPPDATA, 'Programs', 'Git'))
-  for (const root of commonRoots) candidates.push(join(root, 'bin', 'bash.exe'))
-
-  for (const c of candidates) {
-    if (existsSync(c)) {
-      getLogger('pty').info(`gitBashPath: using ${c}`)
-      return c
-    }
-  }
-  getLogger('pty').warn('gitBashPath: no Git bash.exe found')
-  return null
+  // Selection lives in git-bash-path.ts: an inherited override is respected
+  // unless it is WSL's launcher, and a bare bash.exe on PATH is tried last
+  // (System32's WSL launcher used to win on a normal Explorer launch).
+  const { path, skipped } = pickGitBashPath({
+    pathVar: process.env.PATH ?? process.env.Path ?? '',
+    override: process.env.CLAUDE_CODE_GIT_BASH_PATH,
+    systemRoot: process.env.SystemRoot ?? process.env.windir,
+    localAppData: process.env.LOCALAPPDATA,
+    exists: existsSync,
+  })
+  const log = getLogger('pty')
+  if (skipped.length) log.info(`gitBashPath: skipped WSL launcher ${skipped.join(', ')}`)
+  if (path) log.info(`gitBashPath: using ${path}`)
+  else log.warn('gitBashPath: no Git bash.exe found')
+  return path
 }
 
 function cleanChildEnv(source: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
@@ -2235,7 +2227,7 @@ export class PTYManager {
     const defaultShell = process.platform === 'win32'
       ? (process.env.COMSPEC ?? 'powershell.exe')
       : (process.env.SHELL ?? '/bin/zsh')
-    const cmd = isSSH ? 'ssh' : (opts.shell ?? defaultShell)
+    const cmd = isSSH ? sshProgram() : (opts.shell ?? defaultShell)
     // Login + interactive (`-l`) for zsh/bash/sh: sources /etc/zprofile +
     // ~/.zprofile, which on macOS Apple Silicon is where Homebrew's
     // `brew shellenv` lives. Without this, `/opt/homebrew/bin` never makes

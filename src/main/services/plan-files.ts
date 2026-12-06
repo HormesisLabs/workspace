@@ -1,5 +1,5 @@
 import { readFile, writeFile, access, mkdir } from 'fs/promises'
-import { dirname, basename, resolve } from 'path'
+import nodePath, { dirname, type win32 } from 'path'
 import { homedir } from 'os'
 
 /**
@@ -10,15 +10,21 @@ import { homedir } from 'os'
  */
 const HOME = homedir()
 
-function isSafePath(path: string): boolean {
+/** The rules above, for one platform's paths. Parents are compared by path, not by text: `HOME + '/'` never matched a
+ *  Windows path, so every plan read came back empty and every save was refused there. */
+export function planPathAllowed(path: string, home: string, api: Pick<typeof win32, 'resolve' | 'relative' | 'isAbsolute' | 'basename' | 'sep'> = nodePath): boolean {
   // Reject relative paths, sneaky `..`, and anything outside the user's home.
-  const resolved = resolve(path)
-  if (!resolved.startsWith(HOME + '/') && resolved !== HOME) return false
-  if (resolved.includes('/..')) return false
+  const resolved = api.resolve(path)
+  const rel = api.relative(api.resolve(home), resolved)
+  if (rel === '' || api.isAbsolute(rel)) return false
+  if (rel.split(api.sep).some((part) => part.startsWith('..'))) return false
   // Plan files MUST be named PLAN.md (case-insensitive). This stops the
   // renderer from accidentally clobbering, say, a CLAUDE.md or .zshrc.
-  if (basename(resolved).toLowerCase() !== 'plan.md') return false
-  return true
+  return api.basename(resolved).toLowerCase() === 'plan.md'
+}
+
+function isSafePath(path: string): boolean {
+  return planPathAllowed(path, HOME)
 }
 
 export async function loadPlanFile(path: string): Promise<string | null> {

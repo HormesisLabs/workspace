@@ -1,4 +1,5 @@
 import { spawn } from 'child_process'
+import { realpathSync } from 'fs'
 import { createRequire } from 'module'
 import { describe, expect, it, vi } from 'vitest'
 import { hermeticEnv } from '../../shared/hermetic-env'
@@ -215,7 +216,8 @@ describe.runIf(process.platform === 'win32' && process.arch === 'x64')('Windows:
     const bornAbout = Date.now() - process.uptime() * 1000
     expect(Math.abs(self.createdAt! - bornAbout)).toBeLessThan(5_000)
     expect(self.name.toLowerCase()).toMatch(/\.exe$/)
-    expect(self.executablePath?.toLowerCase()).toBe(process.execPath.toLowerCase())
+    // The kernel names the real file; process.execPath may go through a link (nvm-windows makes one of nodejs).
+    expect(self.executablePath?.toLowerCase()).toBe(realpathSync.native(process.execPath).toLowerCase())
     expect(rows.length).toBeGreaterThan(20)
   })
 

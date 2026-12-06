@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { HomeIcon } from '../../components/icons/HomeIcon'
+import { kbd } from '../../lib/platform'
 
 export const UNDO_TOAST_MS = 5_000
 
@@ -25,7 +26,7 @@ export function UndoToast({ message, onUndo, onDismiss, lifetimeMs = UNDO_TOAST_
     onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHeld(false) }}>
     <HomeIcon id="delivered" size={12} tone="ok" />
     <span>{message}</span>
-    {onUndo && <button className="home-undo-btn" aria-label="Undo" onClick={onUndo}>Undo <kbd aria-hidden>⌘Z</kbd></button>}
+    {onUndo && <button className="home-undo-btn" aria-label="Undo" onClick={onUndo}>Undo <kbd aria-hidden>{kbd('⌘Z')}</kbd></button>}
     <button className="home-undo-x" aria-label="Dismiss" onClick={onDismiss}><HomeIcon id="failed" size={12} tone="muted" /></button>
   </div>
 }

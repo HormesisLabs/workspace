@@ -63,6 +63,14 @@ describe('projectForCwd', () => {
     expect(projectForCwd('/w/BirdBiter', projects)).toBeNull()
     expect(projectForCwd(null, projects)).toBeNull()
   })
+
+  it('counts a Windows subfolder, worktree and case variant to its project', () => {
+    const win = [{ id: 'a', name: 'A', path: 'D:\\Work\\A' }, { id: 'sub', name: 'Sub', path: 'D:\\Work\\A\\sub' }]
+    expect(projectForCwd('D:\\Work\\A\\src', win)).toBe('a')
+    expect(projectForCwd('d:\\work\\a\\.claude\\worktrees\\x', win)).toBe('a')
+    expect(projectForCwd('D:/Work/A/sub/x', win)).toBe('sub')
+    expect(projectForCwd('D:\\Work\\AB', win)).toBeNull()
+  })
 })
 
 describe('buildResourceLedger', () => {

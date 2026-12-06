@@ -8,7 +8,7 @@
  */
 
 import { appendFileSync, existsSync } from 'fs'
-import { join } from 'path'
+import { isAbsolute, join } from 'path'
 import { app } from 'electron'
 import { eq } from 'drizzle-orm'
 import { domains, getDb } from './database'
@@ -144,7 +144,7 @@ function announce(v: Vacancy, line: string): void {
   const lane = v.laneId ? lanes().get(v.laneId) : undefined
   const claim = v.scope === 'workspace' ? roles().get(v.role) : undefined
   const root = lane ? projectByName(lane.project)?.path ?? null : projectPathOf(claim?.projectId ?? null)
-  const explicit = claim?.announce && !claim.announce.startsWith('/') && root ? join(root, claim.announce) : claim?.announce ?? null
+  const explicit = claim?.announce && !isAbsolute(claim.announce) && root ? join(root, claim.announce) : claim?.announce ?? null
   const file = explicit ?? (root ? join(root, 'tmp', 'orchestrator-inbox', 'INBOX.md') : null)
   if (file && existsSync(file)) {
     try { appendFileSync(file, `\n${line}\n`) } catch (err) { logger.warn(`inbox write failed: ${err}`) }

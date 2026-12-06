@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { HomeIcon } from '../../components/icons/HomeIcon'
 import { FIND_COPY } from './home-copy'
+import { kbd } from '../../lib/platform'
 
 export interface FindBarHandle { focus: () => void }
 
@@ -47,7 +48,7 @@ export const FindBar = forwardRef<FindBarHandle, {
         if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && matches) { e.preventDefault(); onStep(e.key === 'ArrowDown' ? 1 : -1) }
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClear(); input.current?.blur() }
       }} />
-    <span className="home-find-n" aria-live="polite">{active ? (matches ? (current >= 0 ? FIND_COPY.at(current + 1, matches) : FIND_COPY.count(matches)) : FIND_COPY.none) : <kbd>⌘F</kbd>}</span>
+    <span className="home-find-n" aria-live="polite">{active ? (matches ? (current >= 0 ? FIND_COPY.at(current + 1, matches) : FIND_COPY.count(matches)) : FIND_COPY.none) : <kbd>{kbd('⌘F')}</kbd>}</span>
     {shown && <ul ref={list} className="home-find-results" id="home-find-results" role="listbox" aria-label={FIND_COPY.results}>
       {rows.map((r, i) => <li key={r.key} id={`home-find-row-${first + i}`} role="option" aria-selected={first + i === current} className="home-find-row" data-current={first + i === current || undefined}
         // A press on a row must not blur the field first (the list would close under the pointer).

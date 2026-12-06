@@ -350,18 +350,7 @@ function ActiveAgentsPillInner({ domains, onSelectDomain, openTrigger, closeTrig
   // Bucket external processes by best-match domain via cwd prefix
   const externalsByDomain = new Map<string, ExternalProcess[]>()
   for (const p of externalOnly) {
-    const cwd = p.cwd ?? ''
-    let bestDomain: Domain | null = null
-    let bestLen = 0
-    for (const d of domains) {
-      if (!d.projectPath) continue
-      if (cwd === d.projectPath || cwd.startsWith(d.projectPath + '/')) {
-        if (d.projectPath.length > bestLen) {
-          bestDomain = d
-          bestLen = d.projectPath.length
-        }
-      }
-    }
+    const bestDomain = bestDomainForCwd(p.cwd, domains)
     const key = bestDomain?.id ?? '__unmatched__'
     const arr = externalsByDomain.get(key) ?? []
     arr.push(p)
@@ -435,17 +424,7 @@ function ActiveAgentsPillInner({ domains, onSelectDomain, openTrigger, closeTrig
     }
     const cwd = proc.cwd ?? '~'
     // Find a domain by cwd to spawn under
-    let bestDomain: Domain | null = null
-    let bestLen = 0
-    for (const d of domains) {
-      if (!d.projectPath) continue
-      if (cwd === d.projectPath || cwd.startsWith(d.projectPath + '/')) {
-        if (d.projectPath.length > bestLen) {
-          bestDomain = d
-          bestLen = d.projectPath.length
-        }
-      }
-    }
+    const bestDomain = bestDomainForCwd(proc.cwd, domains)
     try {
       const sessionId = await window.workspace.createTerminal({
         cwd,

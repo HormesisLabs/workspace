@@ -1,8 +1,9 @@
-import { spawn } from 'child_process'
+import { execFile, spawn } from 'child_process'
 import { createHash } from 'crypto'
 import { checkOutput, type SourceManifest, type SourceRun } from '../../../shared/widgets'
 import { StringDecoder } from 'string_decoder'
 import { redactSecrets, StreamRedactor } from '../secrets/redactor'
+import { interpreterCommand, MISSING_INTERPRETER } from './interpreter'
 
 /**
  * The sandboxed script runner (map-widgets lane 2). A source runs as ONE child
@@ -60,6 +61,18 @@ export interface RunInput {
   spawnImpl?: typeof spawn
 }
 
+/**
+ * Kill the script and everything it started. macOS/Linux: the process group (`detached` made the child its leader).
+ * Windows has no process groups: `taskkill /T` walks the tree by parent pid; if it cannot run, the direct child still goes.
+ */
+export function killTree(child: { pid?: number; kill(signal?: NodeJS.Signals): boolean }, platform: NodeJS.Platform = process.platform, run: typeof execFile = execFile): void {
+  if (platform === 'win32' && child.pid) {
+    run('taskkill', ['/T', '/F', '/PID', String(child.pid)], { windowsHide: true }, (err) => { if (err) { try { child.kill() } catch { /* gone */ } } })
+    return
+  }
+  try { if (child.pid) process.kill(-child.pid, 'SIGKILL') } catch { try { child.kill('SIGKILL') } catch { /* gone */ } }
+}
+
 /** One child process, the widget/monitor primitive: no shell, own process group, minimal env, timeout + output cap kill the group. */
 export interface ProcessInput {
   interpreter: string
@@ -92,9 +105,11 @@ export function runProcess(input: ProcessInput): Promise<ProcessResult> {
   const done = (ok: boolean, bytes: number, stdout: string, error?: string, stderr = ''): ProcessResult =>
     ({ ok, startedAt: started, durationMs: now() - started, bytes, stdout: input.vaultRedaction ? redactSecrets(stdout) : stdout, ...(error ? { error } : {}), stderrTail: redact(stderr.slice(-800), input.redactValues) })
   return new Promise((resolve) => {
+    const program = interpreterCommand(input.interpreter, input.env.PATH ?? '')
+    if (!program) return resolve(done(false, 0, '', `could not start ${input.interpreter}: ${MISSING_INTERPRETER[input.interpreter] ?? 'not found'}`))
     let child
     try {
-      child = (input.spawnImpl ?? spawn)(input.interpreter, [input.scriptPath], { cwd: input.cwd, env: input.env, shell: false, detached: true, stdio: [input.stdin === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] })
+      child = (input.spawnImpl ?? spawn)(program.file, [...program.args, input.scriptPath], { cwd: input.cwd, env: input.env, shell: false, detached: true, windowsHide: true, stdio: [input.stdin === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] })
     } catch (err) {
       return resolve(done(false, 0, '', `could not start ${input.interpreter}: ${err instanceof Error ? err.message : String(err)}`))
     }
@@ -111,7 +126,7 @@ export function runProcess(input: ProcessInput): Promise<ProcessResult> {
     const kill = (why: string) => {
       if (killedFor) return
       killedFor = why
-      try { if (child.pid) process.kill(-child.pid, 'SIGKILL') } catch { try { child.kill('SIGKILL') } catch { /* gone */ } }
+      killTree(child)
     }
     const timer = setTimeout(() => kill('timeout'), input.timeoutSec * 1000)
     child.stdout?.on('data', (b: Buffer) => { bytes += b.length; if (bytes > cap) kill('output too large'); else out.push(b) })

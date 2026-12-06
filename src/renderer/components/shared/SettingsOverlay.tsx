@@ -55,6 +55,7 @@ import {
   MAX_ROWS as RECENT_MAX_ROWS,
 } from '../sidebar/RecentAgents'
 import { ReportsSettings } from '../reports/ReportsSettings'
+import { kbd } from '../../lib/platform'
 
 /**
  * Settings overlay (⌘,). Three sections:
@@ -1084,7 +1085,7 @@ function WorkspaceTab() {
 
       <Field
         label="Show asleep agents on the map"
-        hint="Off: an asleep agent leaves the map for its project's moon chip, and nothing on the map moves when it does. Double-clicking it in that list, picking it in ⌘K or messaging it wakes it in its place; a single click there previews it and Find on map shows it, without waking it. A group's own Show on map overrides this. Leads, agents that need you and agents with open work are always on the map."
+        hint={`Off: an asleep agent leaves the map for its project's moon chip, and nothing on the map moves when it does. Double-clicking it in that list, picking it in ${kbd('⌘K')} or messaging it wakes it in its place; a single click there previews it and Find on map shows it, without waking it. A group's own Show on map overrides this. Leads, agents that need you and agents with open work are always on the map.`}
       >
         <Toggle checked={asleepOnMap} onChange={(v) => useAsleepPrefs.getState().setOnMap(v)} label={asleepOnMap ? 'On' : 'Off'} />
       </Field>
@@ -1164,7 +1165,7 @@ function WorkspaceTab() {
 
       <Field
         label="Archive asleep agents after"
-        hint="An agent asleep this long with nothing open moves out of the sidebar's list into its project's Archived section. It resumes when you open it, pick it in ⌘K or message it. Leads and anything still owed work are never archived."
+        hint={`An agent asleep this long with nothing open moves out of the sidebar's list into its project's Archived section. It resumes when you open it, pick it in ${kbd('⌘K')} or message it. Leads and anything still owed work are never archived.`}
       >
         <div className="flex items-center gap-2">
           <input

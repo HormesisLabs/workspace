@@ -1814,11 +1814,12 @@ export function registerIpcHandlers(): void {
       return { ok: true, used: app }
     }
     if (process.platform === 'win32') {
-      // `wt -d <cwd>` opens Windows Terminal at the given path. If not
-      // installed, cmd /K cd <cwd> opens cmd.exe. wt.exe is in PATH on
-      // Win11 by default; gracefully fall back on Win10.
-      execFile('wt', ['-d', cwd], (err) => {
-        if (err) execFile('cmd', ['/K', `cd /d "${cwd}"`], () => undefined)
+      // Windows Terminal at the given path; a console window of its own where
+      // it is not installed (Win10). See external-terminal.ts.
+      const { windowsTerminalLaunches } = await import('../services/external-terminal')
+      const { primary, fallback } = windowsTerminalLaunches(cwd, process.env.COMSPEC)
+      execFile(primary.file, primary.args, { cwd: primary.cwd }, (err) => {
+        if (err) execFile(fallback.file, fallback.args, { cwd: fallback.cwd, windowsHide: true, windowsVerbatimArguments: fallback.verbatim }, () => undefined)
       })
       return { ok: true, used: 'Windows Terminal' }
     }

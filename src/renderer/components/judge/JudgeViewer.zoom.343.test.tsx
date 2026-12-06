@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { JudgeArtifact, JudgeCard } from '../../../shared/judge'
 import { JudgeViewer, previewTarget } from './JudgeViewer'
+import { fileManager } from '../../lib/platform'
 
 /**
  * 343 (founder, 5 Oct): a judge card in large view showed a very tall board.png squeezed to the card's height — unreadable,
@@ -232,7 +233,7 @@ describe('343: Open in Preview and Reveal in Finder', () => {
     expect(previews).toEqual(['/ud/judge/c343/01-board.png', '/ud/judge/c343/01-board.png'])
     expect(onClose).not.toHaveBeenCalled()
     expect(dialog()).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Reveal in Finder' }))
+    fireEvent.click(screen.getByRole('button', { name: `Reveal in ${fileManager}` }))
     expect(reveal).toHaveBeenCalledWith('/ud/judge/c343/01-board.png')
   })
 
@@ -259,7 +260,7 @@ describe('343: Open in Preview and Reveal in Finder', () => {
     const opens = within(details).getAllByRole('button', { name: /Open in Preview/ })
     opens.forEach(b => fireEvent.click(b))
     expect(previews).toEqual(['/ud/judge/c343/02-PLAN.md', '/ud/judge/c343/03-data.csv'])
-    within(details).getAllByRole('button', { name: 'Reveal in Finder' }).forEach(b => fireEvent.click(b))
+    within(details).getAllByRole('button', { name: `Reveal in ${fileManager}` }).forEach(b => fireEvent.click(b))
     expect(reveal.mock.calls.map(c => c[0])).toEqual(['/ud/judge/c343/02-PLAN.md', '/ud/judge/c343/03-data.csv'])
   })
 })
@@ -391,7 +392,7 @@ describe('343-r2 (Codex verifier): tall pairs and document attachments', () => {
     expect(previews).toEqual(['/ud/judge/c343/02-PLAN.md', '/ud/judge/c343/01-board.png'])
     fireEvent.click(within(attachment).getByRole('button', { name: 'Zoom in' }))
     expect(text().style.getPropertyValue('--jd-doc-zoom')).toBe('1.25')
-    fireEvent.click(within(attachment).getByRole('button', { name: 'Reveal in Finder' }))
+    fireEvent.click(within(attachment).getByRole('button', { name: `Reveal in ${fileManager}` }))
     expect(reveal).toHaveBeenCalledWith('/ud/judge/c343/02-PLAN.md')
   })
 })

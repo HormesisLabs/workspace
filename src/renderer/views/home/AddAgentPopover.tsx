@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { HomeIcon, ProviderTile } from '../../components/icons/HomeIcon'
 import type { MapSpawnProvider } from './map-spawn'
+import { kbd } from '../../lib/platform'
 
 export interface AddAgentChoice { provider: MapSpawnProvider; name: string; brief: string }
 
@@ -55,7 +56,7 @@ export function AddAgentPopover({ at, surface, where, onSpawn, onCancel }: {
     {/* PM ruling 25 Sep: a spawn is a real process, never an undo step — said before it happens. */}
     <p className="map-add-note">Starts a real agent · Undo won't stop it; stop it from its card</p>
     <div className="map-add-foot">
-      <span><kbd>Esc</kbd> cancel · <kbd>⇧↵</kbd> new line</span>
+      <span><kbd>Esc</kbd> cancel · <kbd>{kbd('⇧↵')}</kbd> new line</span>
       <button type="button" className="map-add-go" disabled={busy} onClick={() => void spawn()}>{busy ? 'Starting…' : <>Spawn <kbd>↵</kbd></>}</button>
     </div>
   </div>
@@ -112,8 +113,8 @@ export function CanvasMenu({ at, onAddAgent, onSelectAll, onFit, onClose, layout
     <button type="button" role="menuitem" onClick={() => { onClose(); run() }}><span>{label}</span><kbd>{key}</kbd></button>
   return <MapMenu at={at} label="Map" onClose={onClose}>
     {item('Add agent here', 'A', onAddAgent)}
-    {item('Select all in view', '⌘A', onSelectAll)}
-    {item('Zoom to fit', '⇧1', onFit)}
+    {item('Select all in view', kbd('⌘A'), onSelectAll)}
+    {item('Zoom to fit', kbd('⇧1'), onFit)}
     {layout && <><div role="separator" className="map-menu-sep" /><div role="group" aria-label="Layout" className="map-menu-layout">{layout}</div></>}
   </MapMenu>
 }

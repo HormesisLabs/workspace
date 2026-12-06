@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { toast } from '../../lib/toast'
+import { kbd } from '../../lib/platform'
 
 /**
  * Container constraints as the sidebar shows them (GUIDELINES §4.1): the set
@@ -62,7 +63,7 @@ export function isLockedByConstraint(layoutKey: string, state = useHomeConstrain
 export const UNLOCK_ACTION_PREFIX = 'home:unlock:'
 /** §4.2 reason for a refused geometry change on a locked object. */
 export function lockedReason(name: string, verb: 'move' | 'resize' | 'fit' = 'move'): { title: string; detail: string } {
-  return { title: `Can't ${verb}: ${name} is locked.`, detail: 'Unlock with ⇧⌘L or in the inspector.' }
+  return { title: `Can't ${verb}: ${name} is locked.`, detail: `Unlock with ${kbd('⇧⌘L')} or in the inspector.` }
 }
 /** Never a silent no-op (rule 4): the refusal is shown with the way out. One toast per key per 4 s. */
 const lastRefusal = new Map<string, number>()
