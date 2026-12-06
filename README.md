@@ -74,6 +74,13 @@ The goal is not to maximise how much code one person can write, but how much wor
 - **[Views and reports your agents build.](docs/agent-tools.md#what-you-see)** Agents publish reports, live numbers on their cards and tables you can open again later.
 - **[Monitors with no model running.](docs/features.md#answer-them)** A script from your project runs on a schedule, once you have approved every line, and posts what it finds.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/decision-card-dark.png">
+  <img src="docs/images/decision-card-light.png" width="760" alt="A decision card in Hormesis Workspace: the Marigold lead asks which look to use for the pricing page on a phone, with three pictured options, A Airy, B Bold and C Warm, each with a Pick button.">
+</picture>
+
+A decision as it reaches you: the lead of a demo project asks which of three looks to use, and you pick one.
+
 Every feature, with screenshots: [docs/features.md](docs/features.md).
 
 ## What your agents can do
