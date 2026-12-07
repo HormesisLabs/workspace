@@ -11,7 +11,7 @@ import { founderGate, PermissionApprovals, type ApprovalDeps } from './permissio
 const PROJECT = '/Users/alexmorgan/Work/HormesisWorkspace/proj'
 // A real, symlink-free directory under the machine's own temp dir (macOS: /private/var/folders/..., Linux: /tmp).
 const TMP = realpathSync(tmpdir())
-const realTmp = (prefix: string) => realpathSync(mkdtempSync(join(tmpdir(), prefix)))
+const realTmp = (prefix: string) => realpathSync(trackTempDir(mkdtempSync(join(tmpdir(), prefix))))
 // r6: derived, as production derives them (os.tmpdir() + the founder's Edit rules that name a shared temp dir).
 const TMP_ROOTS = tmpRoots(parseAllowRules(FOUNDER_ALLOW_FIXTURE))
 const policy = (over: Partial<LeadPolicy> = {}): LeadPolicy => ({ rules: parseAllowRules(FOUNDER_ALLOW_FIXTURE), roots: [PROJECT, ...TMP_ROOTS], cwd: PROJECT, ...over })
@@ -423,7 +423,7 @@ describe('reading the founder\'s settings', () => {
     expect(parseAllowRules(['Bash(*)', 'Bash(np*m test)', 'Edit(src/**)', 'Edit(/a/*/b)', 'WebFetch(domain:x)', 42])).toEqual([])
   })
   it('a symlink in tmp cannot aim an edit or a write outside', () => {
-    const outside = trackTempDir(realTmp('approval-outside-'))
+    const outside = realTmp('approval-outside-')
     mkdirSync(join(dir, 'proj'))
     symlinkSync(outside, join(dir, 'proj', 'link'))
     const p = policy({ roots: [join(dir, 'proj')], cwd: join(dir, 'proj'), rules: parseAllowRules(['Bash(touch:*)', `Edit(${dir}/**)`]) })
