@@ -9,6 +9,8 @@ import { codexAdapter } from './codex'
 import { isSecondaryInstance } from '../instance'
 import { installedAt } from './install-locations'
 import { readWin32Processes } from '../win-process-table'
+import { noteLsofFailure } from '../lsof-missing'
+import { getLogger } from '../logger'
 
 export type { AgentAdapter, AgentSession, ActiveAgentProcess, AdapterAvailability } from './types'
 
@@ -253,7 +255,8 @@ async function lsofCwd(pid: number): Promise<string | null> {
     )
     const nLine = stdout.split('\n').find((l) => l.startsWith('n'))
     return nLine ? nLine.slice(1).trim() || null : null
-  } catch {
+  } catch (err) {
+    noteLsofFailure(err, getLogger('agent-adapters')) // a missing binary is logged once; the cwd stays unknown
     return null /* perm error / process gone */
   }
 }

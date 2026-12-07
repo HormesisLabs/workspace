@@ -4,6 +4,7 @@ import { lstat, mkdir, readdir, rename, rm, stat, statfs, writeFile } from 'fs/p
 import { basename, join } from 'path'
 import { isToolchainStoreRoot } from '../lane-copy/plan'
 import { assertRealUnder, linkState } from './link-guard'
+import { isLsofNotInstalled } from '../lsof-missing'
 import { probeOpenFiles, type LsofResult, type OpenFilesProbe } from './open-files'
 import { isUnder } from './selector'
 import type { ScratchEntry } from './service'
@@ -197,24 +198,24 @@ export async function listDirs(ctx: OpsContext): Promise<ScratchEntry[]> {
 }
 
 /** lsof with its exit code kept: "nothing open" (exit 1, no output) is not a failure. */
-function lsof(args: string[], timeout: number): Promise<LsofResult> {
+function lsof(args: string[], timeout: number, platform: NodeJS.Platform): Promise<LsofResult> {
   return new Promise((resolve) => {
     execFile('lsof', ['-n', '-P', '-Fn', ...args], { timeout, maxBuffer: 256 * 1024 * 1024 }, (err, stdout, stderr) => {
       const e = err as (NodeJS.ErrnoException & { code?: number | string; killed?: boolean; signal?: string | null }) | null
       const timedOut = !!e && (e.killed === true || !!e.signal)
       const code = !e ? 0 : typeof e.code === 'number' ? e.code : null
-      resolve({ stdout: String(stdout ?? ''), stderr: String(stderr ?? '') || (e && code === null && !timedOut ? String(e.message) : ''), code: timedOut ? null : code, timedOut })
+      resolve({ stdout: String(stdout ?? ''), stderr: String(stderr ?? '') || (e && code === null && !timedOut ? String(e.message) : ''), code: timedOut ? null : code, timedOut, ...(isLsofNotInstalled(e, platform) ? { missing: true } : {}) })
     })
   })
 }
 
 /** 231: one system-wide listing filtered by path, not `lsof +D <root>`. The 11 MB parse is why this is off main. */
-export async function openPaths(paths: readonly string[]): Promise<OpenFilesProbe> {
+export async function openPaths(paths: readonly string[], platform: NodeJS.Platform = process.platform): Promise<OpenFilesProbe> {
   const present: string[] = []
   for (const p of paths) if (await exists(p)) present.push(p)
   return probeOpenFiles(present, {
-    listAll: () => lsof([], LSOF_ALL_TIMEOUT_MS),
-    listUnder: (dir) => lsof(['+D', dir], LSOF_DIR_TIMEOUT_MS),
+    listAll: () => lsof([], LSOF_ALL_TIMEOUT_MS, platform),
+    listUnder: (dir) => lsof(['+D', dir], LSOF_DIR_TIMEOUT_MS, platform),
     now: () => Date.now(),
   })
 }

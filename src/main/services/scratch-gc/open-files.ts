@@ -21,6 +21,8 @@ export interface LsofResult {
   /** Process exit code; null when it was killed (timeout). */
   code: number | null
   timedOut: boolean
+  /** The lsof binary is not installed (Linux): nothing could be checked, which is not "nothing is open". */
+  missing?: boolean
 }
 
 export interface OpenFilesDeps {
@@ -38,6 +40,8 @@ export interface OpenFilesProbe {
   unchecked: Set<string>
   method: 'system' | 'per-dir'
   notes: string[]
+  /** lsof is not installed: every entry is unchecked. The main process reports it once. */
+  lsofMissing?: boolean
 }
 
 /** Per-entry fallback: stop probing after this long; the rest are unchecked. */
@@ -88,6 +92,8 @@ export async function probeOpenFiles(dirs: readonly string[], deps: OpenFilesDep
   if (!dirs.length) return { open: new Set(), unchecked: new Set(), method: 'system', notes: [] }
   const notes: string[] = []
   const all = await deps.listAll().catch((err): LsofResult => ({ stdout: '', stderr: String(err), code: null, timedOut: false }))
+  // No lsof binary: a per-entry walk would only fail the same way, N more times. Nothing is checkable, so nothing is free.
+  if (all.missing) return { open: new Set(), unchecked: new Set(dirs), method: 'per-dir', notes, lsofMissing: true }
   if (systemListingOk(all)) {
     // ~196k names (11 MB) on the founder's Mac against hundreds of entries: walk each name's
     // ancestors through a Set instead of testing every (name, entry) pair.

@@ -1,5 +1,6 @@
 import { trackTempDir } from '../../test-support/temp-dirs'
 import { describe, it, expect, beforeEach, afterAll } from 'vitest'
+import { lsofKnownMissing, resetLsofMissingForTests, LSOF_MISSING_MESSAGE } from '../lsof-missing'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -297,6 +298,21 @@ describe('ScratchGcService (s2 policy)', () => {
     const r = await svc.apply({ confirm: true, paths: f.dirs.map((d) => d.path) })
     expect(r.deleted).toEqual([])
     expect(r.skipped.map((s) => [s.path.split('/').pop(), s.reason])).toEqual([['a', 'owner is running again'], ['b', "this app's own session"], ['c', 'a file is open under it'], ['d', 'archive or rm failed: EPERM']])
+  })
+
+  it('a missing lsof binary blocks every deletion, reaches the main log once across scans, and is remembered for the health check', async () => {
+    resetLsofMissingForTests()
+    const warned: string[] = []
+    f.host.log = { info: () => {}, warn: (m: string) => { warned.push(m) } }
+    f.dirs = [bed('e1', 50)]
+    f.host.openPaths = async (paths) => ({ open: new Set(), unchecked: new Set(paths), method: 'per-dir', notes: [], lsofMissing: true })
+    const r = await svc.pass('timer')
+    expect(r.deletableBytes).toBe(0); expect(f.trashed).toEqual([]); expect(f.removed).toEqual([])
+    await svc.pass('timer')
+    expect(f.trashed).toEqual([])
+    expect(warned.filter((m) => m.includes(LSOF_MISSING_MESSAGE))).toHaveLength(1)
+    expect(lsofKnownMissing()).toBe(true)
+    resetLsofMissingForTests()
   })
 
   it('when lsof fails outright nothing is deletable; when ps fails every owner counts as live; a scan with no live set never deletes', async () => {

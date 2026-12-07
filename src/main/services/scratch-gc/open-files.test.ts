@@ -103,3 +103,13 @@ it('does not spawn lsof when there are no entries to check', async () => {
   expect(calls).toBe(0)
   expect(r.unchecked.size).toBe(0)
 })
+
+it('a missing lsof binary is "cannot tell": every entry is unchecked, no per-entry spawn is attempted, and the probe says why', async () => {
+  const missing: LsofResult = { stdout: '', stderr: 'spawn lsof ENOENT', code: null, timedOut: false, missing: true }
+  const d = deps(missing)
+  const r = await probeOpenFiles([`${PAD}/s1`, `${PAD}/s2`], d)
+  expect(d.asked).toEqual([])
+  expect(r.open.size).toBe(0)
+  expect([...r.unchecked].sort()).toEqual([`${PAD}/s1`, `${PAD}/s2`])
+  expect(r.lsofMissing).toBe(true)
+})
