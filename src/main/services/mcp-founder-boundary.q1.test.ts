@@ -22,7 +22,8 @@ describe('Q1: RC F3 changes nothing the founder build offers', () => {
     const PUBLIC = publicFeatures()
     const flippedOn = PUBLIC_OFF_FEATURES.filter((f) => FOUNDER[f] === true)
     // founder-build.mjs turns these on; the public build ships them off.
-    expect(flippedOn).toEqual(expect.arrayContaining(['founderTools', 'agentGraphs', 'projectPulse', 'officialProviderMarks', 'workspaceLink', 'antigravity']))
+    expect(flippedOn).toEqual(expect.arrayContaining(['founderTools', 'agentGraphs', 'projectPulse', 'officialProviderMarks', 'workspaceLink']))
+    expect(PUBLIC.antigravity).toBe(true)
     for (const f of flippedOn) expect(PUBLIC[f], f).toBe(false)
     // What stays off in the founder build is off there already (its tools were never offered to the founder).
     for (const f of PUBLIC_OFF_FEATURES.filter((x) => !flippedOn.includes(x))) expect(FOUNDER[f], f).toBe(false)
