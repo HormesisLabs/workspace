@@ -2957,7 +2957,7 @@ export function TerminalPane({ sessionId, paneId, paneKind, cwd, tabId, userTitl
           pixel-precise, so cell-width subpixel issues are gone on
           GPU-rendered panes; a measurement-based fallback in the
           HMR-rebind refit handles the rare DOM-fallback case. */}
-      {(paneKind === 'claude' || paneKind === 'codex') && <PaneCliMissing sessionId={sessionId} />}
+      {(paneKind === 'claude' || paneKind === 'codex' || paneKind === 'antigravity') && <PaneCliMissing sessionId={sessionId} />}
       <div className="absolute inset-0 p-1.5">
         <div
           ref={containerRef}

@@ -14,6 +14,7 @@ import { useAgentAvailable } from '../../lib/agent-availability'
 import { DRAG_GUTTER } from '../../lib/dragRegion'
 import { useShowGroupsInTabStrip } from '../../lib/show-groups-in-strip'
 import { leadRoleTitle, lastTaskHover } from '../../../shared/lead-title'
+import { FEATURES } from '../../../shared/feature-flags'
 
 interface Props {
   tabs: TerminalTab[]
@@ -84,6 +85,7 @@ function TerminalTabsView({ tabs, activeId, onSelect, onClose, onNew, onSplit, o
   // is probed once per app run in main). Claude gets no such gate — the
   // workspace is Claude-first and its install status has richer UI elsewhere.
   const codexAvailable = useAgentAvailable('codex')
+  const antigravityAvailable = useAgentAvailable('antigravity')
   // Reorder drag state — which tab we're dragging, and which insertion slot
   // the pointer is over. Slot N means "drop before tab at index N"; slot
   // tabs.length means "drop after the last tab".
@@ -452,6 +454,20 @@ function TerminalTabsView({ tabs, activeId, onSelect, onClose, onNew, onSplit, o
                   setNewMenuOpen(false)
                 }}
               />
+              {FEATURES.antigravity && (
+                <MenuItem
+                  glyph="▲"
+                  color="text-emerald-300/80"
+                  label="Antigravity"
+                  hint="agy"
+                  disabled={!antigravityAvailable}
+                  title={antigravityAvailable ? undefined : 'Antigravity CLI not found on PATH'}
+                  onClick={() => {
+                    onNew('antigravity')
+                    setNewMenuOpen(false)
+                  }}
+                />
+              )}
               <MenuItem
                 glyph="⌁"
                 color="text-cyan-300/80"
@@ -531,6 +547,32 @@ function TerminalTabsView({ tabs, activeId, onSelect, onClose, onNew, onSplit, o
                       setNewMenuOpen(false)
                     }}
                   />
+                  {FEATURES.antigravity && (
+                    <>
+                      <MenuItem
+                        glyph="▲"
+                        color="text-emerald-300/80"
+                        label="Antigravity · split right"
+                        disabled={!antigravityAvailable}
+                        title={antigravityAvailable ? undefined : 'Antigravity CLI not found on PATH'}
+                        onClick={() => {
+                          onSplit('right', 'antigravity')
+                          setNewMenuOpen(false)
+                        }}
+                      />
+                      <MenuItem
+                        glyph="▲"
+                        color="text-emerald-300/80"
+                        label="Antigravity · split down"
+                        disabled={!antigravityAvailable}
+                        title={antigravityAvailable ? undefined : 'Antigravity CLI not found on PATH'}
+                        onClick={() => {
+                          onSplit('down', 'antigravity')
+                          setNewMenuOpen(false)
+                        }}
+                      />
+                    </>
+                  )}
                 </>
               )}
             </div>
