@@ -42,7 +42,7 @@ describe('416: every counter reads the same mapping', () => {
   })
   it('the fleet chip: working, monitoring, waiting on you (a row) and stopped on an ask with no row', () => {
     const rows = [r('working'), r('monitoring', 'm1'), r('monitoring', 'm2'), r('starting'), r('awaiting', 'a1'), r('awaiting', 'a2'), r('blocked', 'b1')]
-    expect(fleetCounts(rows, (x: { paneId: string }) => x.paneId === 'a1')).toEqual({ working: 1, monitoring: 2, waiting: 1, onAgents: 2, claude: 7, codex: 0 })
+    expect(fleetCounts(rows, (x: { paneId: string }) => x.paneId === 'a1')).toEqual({ working: 1, monitoring: 2, waiting: 1, onAgents: 2, claude: 7, codex: 0, antigravity: 0 })
   })
   it('the map card: monitoring is its own work state, never working', () => {
     expect(agentWorkState('monitoring')).toBe('monitoring')

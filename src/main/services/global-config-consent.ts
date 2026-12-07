@@ -496,7 +496,7 @@ function withCodexBefore(snap: HomeSnapshot | undefined, prev: ConsentRecord | n
   privateDir(snapshotDir())
   const base = snap ?? { files: [], dirs: [] }
   const homesBefore = codexHomesOf(prev)
-  const owned = (e: PathBefore): boolean => e.provider === 'codex' || inCodexHomes(withoutBak(e.path), homesBefore)
+  const owned = (e: PathBefore): boolean => e.provider === 'codex' || e.provider === 'antigravity' || inCodexHomes(withoutBak(e.path), homesBefore)
   const now = pathsBefore('codex', `c${Date.now().toString(36)}-`)
   const merge = (earlier: PathBefore[], fresh: PathBefore[]): PathBefore[] => {
     const kept = earlier.filter((e) => owned(e) || !fresh.some((f) => f.path === e.path))

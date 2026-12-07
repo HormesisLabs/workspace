@@ -294,11 +294,11 @@ function pickByMajorityTitle<T extends { tab: { title: string }; leaf: LeafNode 
  *  for why the cadence splits. Kept separate from the Map bookkeeping so the rule
  *  is testable without standing up the whole store. */
 export function isDetectionProbeThrottled(
-  leaf: Pick<LeafNode, 'sessionId' | 'paneKind' | 'claudeSessionId' | 'codexSessionId'>,
+  leaf: Pick<LeafNode, 'sessionId' | 'paneKind' | 'claudeSessionId' | 'codexSessionId' | 'antigravitySessionId'>,
   prev: { ptySessionId: string; at: number } | undefined,
   now: number,
 ): boolean {
-  const knownId = leaf.paneKind === 'codex' ? leaf.codexSessionId : leaf.claudeSessionId
+  const knownId = leaf.paneKind === 'codex' ? leaf.codexSessionId : leaf.paneKind === 'antigravity' ? leaf.antigravitySessionId : leaf.claudeSessionId
   // No id yet → this is the convergence path. Never throttle it.
   if (!knownId) return false
   // A respawned pane carries a new PTY id, so its entry is stale by definition

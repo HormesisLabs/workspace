@@ -1146,7 +1146,7 @@ function HomeActivityMapView({ runs: inputRuns, agents, visibilityAgents, receip
     const { paneId, failed } = await spawnMapAgent({ projectId: a.target.projectId, cwd, projectTitle: a.target.projectTitle, provider: choice.provider, group: a.target.group, name: choice.name, brief: choice.brief },
       window.workspace as unknown as MapSpawnBridge, currentAppliedTheme(),
       id => layout.placeNewCard(id, a.world, [headerLayoutKey('project', a.target.projectKey), headerLayoutKey('group', a.target.groupKey)]))
-    if (paneId) setArriving(list => [...list, { paneId, world: a.world, label: `Starting ${choice.name || (choice.provider === 'claude' ? 'Claude' : 'Codex')}…`, at: Date.now() }])
+    if (paneId) setArriving(list => [...list, { paneId, world: a.world, label: `Starting ${choice.name || (choice.provider === 'claude' ? 'Claude' : choice.provider === 'codex' ? 'Codex' : 'Antigravity')}…`, at: Date.now() }])
     layout.agentStarted(failed ? `Agent started, but ${failed.step} failed (${failed.message}) · fix it from its card` : undefined)
     setAdding(undefined); layout.setDragTool('select')
   }

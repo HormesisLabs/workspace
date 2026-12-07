@@ -101,7 +101,7 @@ export async function callerProvenance(caller: AgentCaller): Promise<AgentProven
     sessionId: leaf?.sessionId ?? null,
     tabId: caller.tabId ?? pane?.tabId ?? null,
     agentName: caller.agentName ?? live?.displayName ?? leaf?.userTitle ?? leaf?.agentIdentity?.name ?? leaf?.title ?? null,
-    provider: live?.kind ?? (leaf?.paneKind === 'claude' || leaf?.paneKind === 'codex' ? leaf.paneKind : null),
+    provider: live?.kind ?? (leaf?.paneKind === 'claude' || leaf?.paneKind === 'codex' || leaf?.paneKind === 'antigravity' ? leaf.paneKind : null),
     group: tab?.group ?? null,
     projectId: caller.projectId,
     projectName: projectName(caller.projectId),

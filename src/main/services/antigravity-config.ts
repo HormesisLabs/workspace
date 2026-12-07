@@ -4,7 +4,7 @@ import { homedir } from 'os'
 import { dirname, isAbsolute, join } from 'path'
 import { isDeepStrictEqual } from 'util'
 import { app } from 'electron'
-import { getAvailability } from './agent-adapters'
+import { getAvailability, probeAvailability } from './agent-adapters'
 import { backupConfigFile } from './config-backup'
 import { pathReach } from './claude-destinations'
 import { removeClaudeSkill, syncClaudeSkill } from './claude-skill-sync'
@@ -55,7 +55,9 @@ export function antigravityConfigTargets(): { mcpConfig: string; skill: string }
 
 export async function isAntigravityPresent(): Promise<boolean> {
   try {
-    const avail = await getAvailability()
+    const avail = typeof probeAvailability === 'function'
+      ? await probeAvailability(['antigravity'])
+      : await getAvailability()
     return avail.some((a) => a.name === 'antigravity' && a.available)
   } catch {
     return false
@@ -123,6 +125,7 @@ export async function installIntoAntigravity(opts: { force?: boolean; backup?: (
       rawBefore = await readFile(file, 'utf8')
       const parsed = parseMcpConfig(rawBefore, file)
       if (!parsed.ok) {
+        noteSetupOutcome('antigravity', { nodeMissing: false, problem: parsed.message })
         return { mcp: { status: 'error', message: parsed.message } }
       }
       doc = parsed.doc
@@ -184,6 +187,13 @@ export async function installIntoAntigravity(opts: { force?: boolean; backup?: (
       skillResult = { status: 'error', message: err instanceof Error ? err.message : String(err) }
     }
   }
+
+  const problem = mcpStatus === 'error'
+    ? mcpMessage ?? 'MCP install failed'
+    : skillResult?.status === 'error'
+      ? skillResult.message ?? 'Skill install failed'
+      : null
+  noteSetupOutcome('antigravity', { nodeMissing: false, problem })
 
   logger.info(`installIntoAntigravity: mcp=${mcpStatus}${skillResult ? ` skill=${skillResult.status}` : ''}`)
   return {

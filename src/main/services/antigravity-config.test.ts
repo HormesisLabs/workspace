@@ -29,6 +29,7 @@ vi.mock('./instance', () => ({
 
 vi.mock('./agent-adapters', () => ({
   getAvailability: async () => [{ name: 'antigravity', available: env.agyAvailable }],
+  probeAvailability: async () => [{ name: 'antigravity', available: env.agyAvailable }],
 }))
 
 vi.mock('./api-auth', () => ({
@@ -43,6 +44,7 @@ import {
   isAntigravityPresent,
   removeFromAntigravity,
 } from './antigravity-config'
+import { _resetNodeRuntimeForTests, nodeMissingSince, noteSetupOutcome, setupProblems } from './node-runtime'
 
 describe('antigravity-config', () => {
   let root: string
@@ -155,5 +157,24 @@ describe('antigravity-config', () => {
     env.secondary = true
     await expect(installIntoAntigravity()).rejects.toThrow(/Blocked secondary write/)
     await expect(removeFromAntigravity()).rejects.toThrow(/Blocked secondary write/)
+  })
+
+  it('records setup problems on error and clears nodeMissing/problems on success', async () => {
+    _resetNodeRuntimeForTests()
+    noteSetupOutcome('antigravity', { nodeMissing: true, problem: 'missing node' })
+    expect(nodeMissingSince()).not.toBeNull()
+
+    const targets = antigravityConfigTargets()
+    mkdirSync(join(env.home, '.gemini', 'config'), { recursive: true })
+    writeFileSync(targets.mcpConfig, '{ broken json')
+    const failed = await installIntoAntigravity()
+    expect(failed.mcp.status).toBe('error')
+    expect(setupProblems().some((p) => p.startsWith('Antigravity:'))).toBe(true)
+
+    writeFileSync(targets.mcpConfig, '{}\n')
+    const ok = await installIntoAntigravity()
+    expect(ok.mcp.status).toBe('installed')
+    expect(nodeMissingSince()).toBeNull()
+    expect(setupProblems()).toEqual([])
   })
 })

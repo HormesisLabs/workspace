@@ -2547,12 +2547,12 @@ export function startApiServer(): void {
     // conversation keeps its folder (and the resume selection above must not be separated from the tab's creation by
     // an await), so only a fresh agent pane reaches this.
     let treeOutcome: WorkerTreeOutcome | null = null
-    if ((kind === 'claude' || kind === 'codex') && !resume.intent && !body.resumeSessionId && typeof workerTreeFor === 'function') {
+    if ((kind === 'claude' || kind === 'codex' || kind === 'antigravity') && !resume.intent && !body.resumeSessionId && typeof workerTreeFor === 'function') {
       const caller = callerSession(req)
       const callerLeaf = caller ? tabStore.findPaneBySessionId(caller)?.leaf : undefined
       treeOutcome = await workerTreeFor({
         cwd, projectId: project?.id ?? null, kind, isolate: body.isolate, lead: !!leadSpawn.lead, role: body.role, group: body.group,
-        spawnedByAgent: callerLeaf?.paneKind === 'claude' || callerLeaf?.paneKind === 'codex',
+        spawnedByAgent: callerLeaf?.paneKind === 'claude' || callerLeaf?.paneKind === 'codex' || callerLeaf?.paneKind === 'antigravity',
         label: body.title ?? body.role ?? project?.name ?? 'worker',
         customCommand: !!body.autoCommand,
         ...(typeof body.base === 'string' && body.base.trim() ? { baseBranch: body.base.trim() } : {}),
@@ -2621,7 +2621,7 @@ export function startApiServer(): void {
     // pane) calling through the workspace; Home draws the creator → created trace from it.
     const sourcePane = callerSession(req)
     const creator = sourcePane ? tabStore.findPaneBySessionId(sourcePane) : undefined
-    const spawnedByPaneId = creator && (creator.leaf.paneKind === 'claude' || creator.leaf.paneKind === 'codex') ? creator.leaf.id : undefined
+    const spawnedByPaneId = creator && (creator.leaf.paneKind === 'claude' || creator.leaf.paneKind === 'codex' || creator.leaf.paneKind === 'antigravity') ? creator.leaf.id : undefined
     let fleet: { fleetId?: string; fleetRole?: 'chief' | 'worker' } = {}
     if (FEATURES.fleet) {
       let chiefPaneId = body.chiefPaneId

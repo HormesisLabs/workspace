@@ -174,4 +174,6 @@ it('matches both agy and Linux symlink target antigravity in antigravityAdapter.
   expect(antigravityAdapter.matchProcess('antigravity --log-file /tmp/x')).toBe(true)
   expect(antigravityAdapter.matchProcess('agy-helper')).toBe(false)
   expect(antigravityAdapter.matchProcess('my-antigravity-tool')).toBe(false)
+  expect(antigravityAdapter.matchProcess('/usr/share/antigravity/antigravity --type=renderer')).toBe(false)
+  expect(antigravityAdapter.matchProcess('/usr/share/antigravity/antigravity --type=gpu-process')).toBe(false)
 })

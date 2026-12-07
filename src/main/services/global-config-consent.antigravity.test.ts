@@ -119,4 +119,20 @@ describe('global-config-consent for Antigravity', () => {
     const skillRows = changes.filter((c) => c.path === sharedSkill())
     expect(skillRows).toHaveLength(1)
   })
+
+  it('preserves Antigravity pre-Allow snapshot of shared skill when Codex is allowed later, so Remove deletes it', async () => {
+    env.antigravity = true
+    env.codex = false
+    expect(await allowGlobalConfig()).toEqual({ ok: true })
+    expect(existsSync(sharedSkill())).toBe(true)
+
+    env.codex = true
+    expect(await claimConsentUpdate()).toBe(true)
+    expect((await allowGlobalConfig()).ok).toBe(true)
+
+    const removed = await removeWorkspaceConfig()
+    expect(removed.ok).toBe(true)
+    expect(existsSync(agyMcp())).toBe(false)
+    expect(existsSync(sharedSkill())).toBe(false)
+  })
 })

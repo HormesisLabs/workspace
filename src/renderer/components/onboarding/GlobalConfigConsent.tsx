@@ -200,10 +200,17 @@ export function GlobalConfigConsent({ onAnswered, compact = false, actionsTarget
           allowed before keeps working either way, and you can change your answer in Settings → Claude &amp; Codex.
         </p>
       )}
+      {agyNew && (
+        <p data-test="global-config-agy-new">
+          Antigravity is installed now. When you allowed this setup, the list didn’t include Antigravity’s files, so
+          Workspace hasn’t changed them. Allow adds the Antigravity entries listed below. What you allowed before keeps
+          working either way, and you can change your answer in Settings → Claude &amp; Codex.
+        </p>
+      )}
       {!allowed && (
         <p>
-          To show when an agent needs you and to give agents Workspace tools, Workspace adds a few entries to your
-          Claude{state.codexPresent ? ' and Codex' : ''} settings. Without them, agents still run in their panes.
+          To show when an agent needs you and to give agents Workspace tools, Workspace adds a few entries to your{' '}
+          {agents} settings. Without them, agents still run in their panes.
         </p>
       )}
       {onAnswered && !partial && (
@@ -277,7 +284,7 @@ export function GlobalConfigConsent({ onAnswered, compact = false, actionsTarget
         {allowed ? (
           <>
             <button type="button" className="onb-btn" disabled={busy !== null} onClick={() => void act('remove')} data-test="global-config-remove">
-              {busy === 'remove' ? 'Removing…' : `Remove Workspace from Claude${state.codexPresent ? ' and Codex' : ''}`}
+              {busy === 'remove' ? 'Removing…' : `Remove Workspace from ${providerNames(covered)}`}
             </button>
             {proceed}
           </>
