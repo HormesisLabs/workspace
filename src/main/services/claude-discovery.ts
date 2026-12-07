@@ -1,6 +1,7 @@
 import { restoreSessionInRootSync } from './transcript-archive/core'
 import { cloneFileSync } from './clone-file'
-import { readSharedProcessSnapshot } from './process-snapshot'
+import { readSharedProcessSnapshot, type SnapshotRow } from './process-snapshot'
+import { programOf } from './process-program'
 import { readWin32Processes, win32AgentComm } from './win-process-table'
 import { readdir, stat, lstat, open } from 'fs/promises'
 import { claudeFolderMayBeInScope, historyIsScoped, inHistoryScope } from './history-scope'
@@ -627,6 +628,32 @@ let psSnapshotAt = 0
 let psSnapshotPending = false
 let psSnapshotPromise: Promise<ProcessTreeSnapshot> | null = null
 
+/** The process tree the foreground, residency and descendant checks read, from snapshot rows. `commMap` names each
+ *  process by what it is (processProgram), which on Linux is not `comm` itself: see process-program.ts. */
+export function processTreeFromRows(rows: SnapshotRow[], takenAt: number, platform: NodeJS.Platform = process.platform): ProcessTreeSnapshot {
+  const stdout = 'PID PPID PGID TPGID COMM\n' + rows.map(p => `${p.pid} ${p.ppid} ${p.pgid} ${p.tpgid} ${programOf(p, platform)}`).join('\n')
+  const childrenMap = new Map<number, number[]>()
+  const commMap = new Map<number, string>()
+  const pgidMap = new Map<number, number>()
+  const tpgidMap = new Map<number, number>()
+  for (const raw of stdout.split('\n').slice(1)) {
+    const m = raw.trim().match(/^(\d+)\s+(\d+)\s+(\d+)\s+(-?\d+)\s+(.+)$/)
+    if (!m) {
+      if (raw.trim()) throw new Error('Incomplete process table: malformed row')
+      continue
+    }
+    const pid = Number(m[1])
+    const ppid = Number(m[2])
+    pgidMap.set(pid, Number(m[3]))
+    tpgidMap.set(pid, Number(m[4]))
+    commMap.set(pid, m[5])
+    const arr = childrenMap.get(ppid) ?? []
+    arr.push(pid)
+    childrenMap.set(ppid, arr)
+  }
+  return { childrenMap, commMap, pgidMap, tpgidMap, takenAt }
+}
+
 function processTreeSnapshot(): Promise<ProcessTreeSnapshot> {
   const now = Date.now()
   if (psSnapshotPromise && (psSnapshotPending || now - psSnapshotAt < PS_SNAPSHOT_TTL_MS)) return psSnapshotPromise
@@ -636,27 +663,7 @@ function processTreeSnapshot(): Promise<ProcessTreeSnapshot> {
     // pgid + tpgid ride along on the same scan the descendant walk already
     // pays for — the foreground-ownership check costs no extra process work.
     const snapshot = await readSharedProcessSnapshot()
-    const stdout = 'PID PPID PGID TPGID COMM\n' + snapshot.rows.map(p => `${p.pid} ${p.ppid} ${p.pgid} ${p.tpgid} ${p.comm}`).join('\n')
-    const childrenMap = new Map<number, number[]>()
-    const commMap = new Map<number, string>()
-    const pgidMap = new Map<number, number>()
-    const tpgidMap = new Map<number, number>()
-    for (const raw of stdout.split('\n').slice(1)) {
-      const m = raw.trim().match(/^(\d+)\s+(\d+)\s+(\d+)\s+(-?\d+)\s+(.+)$/)
-      if (!m) {
-        if (raw.trim()) throw new Error('Incomplete process table: malformed row')
-        continue
-      }
-      const pid = Number(m[1])
-      const ppid = Number(m[2])
-      pgidMap.set(pid, Number(m[3]))
-      tpgidMap.set(pid, Number(m[4]))
-      commMap.set(pid, m[5])
-      const arr = childrenMap.get(ppid) ?? []
-      arr.push(pid)
-      childrenMap.set(ppid, arr)
-    }
-    return { childrenMap, commMap, pgidMap, tpgidMap, takenAt: snapshot.startedAt }
+    return processTreeFromRows(snapshot.rows, snapshot.startedAt)
   })().finally(() => { psSnapshotPending = false; psSnapshotAt = Date.now() })
   // A failed ps must not poison the window — drop the memo so the next caller
   // retries immediately (they handle the rejection themselves).

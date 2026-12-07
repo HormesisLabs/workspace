@@ -1,5 +1,6 @@
 import { readWinProcessTable, type WinProcess } from '../win-process-table'
 import { readSharedProcessSnapshot } from '../process-snapshot'
+import { programOf, type ProgramRow } from '../process-program'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { parseProcessEnv } from './discover'
@@ -130,24 +131,25 @@ export function claudeProcessEnvsFromTable(rows: WinProcess[], opts: WinClaudeEn
  *  it the answer is empty, never a `ps` that cannot run there.
  *  Linux: procps `ps` has no `-E`, so each claude's `/proc/<pid>/environ` is read through `readEnviron` (the caller's; without one the answer is empty); a
  *  pid that cannot be read (EACCES, or gone since the listing: ENOENT) is absent, as on macOS. */
-export async function readClaudeProcessEnvs(exec: typeof run = run, win?: WinClaudeEnvOptions | null, platform: NodeJS.Platform = process.platform, readEnviron?: EnvironReader | null): Promise<ClaudeProcessEnv[]> {
+export async function readClaudeProcessEnvs(exec: typeof run = run, win?: WinClaudeEnvOptions | null, platform: NodeJS.Platform = process.platform, readEnviron?: EnvironReader | null, readRows?: () => Promise<Array<ProgramRow & { pid: number }>>): Promise<ClaudeProcessEnv[]> {
   if (platform === 'win32') {
     if (!win) return []
     const table = await readWinProcessTable({ startedAfter: Date.now() }).catch(() => null)
     return table ? claudeProcessEnvsFromTable(table.rows, win) : []
   }
-  let list: string
+  let named: Array<{ pid: string; name: string }>
   try {
-    list = exec === run
-      ? (await readSharedProcessSnapshot()).rows.map(p => `${p.pid} ${p.comm}`).join('\n')
-      : (await exec('ps', ['-axo', 'pid=,comm='], { timeout: 5000, maxBuffer: 8 * 1024 * 1024 })).stdout
+    if (readRows || exec === run) {
+      const rows = await (readRows ?? (async () => (await readSharedProcessSnapshot()).rows))()
+      named = rows.map((p) => ({ pid: String(p.pid), name: programOf(p, platform) }))
+    } else {
+      const text = (await exec('ps', ['-axo', 'pid=,comm='], { timeout: 5000, maxBuffer: 8 * 1024 * 1024 })).stdout
+      named = text.split('\n').flatMap((l) => { const m = /^\s*(\d+)\s+(.*)$/.exec(l); return m ? [{ pid: m[1], name: m[2].trim() }] : [] })
+    }
   } catch {
     return []
   }
-  const pids = list.split('\n')
-    .map((l) => /^\s*(\d+)\s+(.*)$/.exec(l))
-    .filter((m): m is RegExpExecArray => !!m && /(^|\/)claude$/.test(m[2].trim()))
-    .map((m) => m[1])
+  const pids = named.filter((p) => /(^|\/)claude$/.test(p.name)).map((p) => p.pid)
   if (!pids.length) return []
   if (platform === 'linux') {
     if (!readEnviron) return []

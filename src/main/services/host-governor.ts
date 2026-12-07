@@ -1,6 +1,7 @@
 import { readWinProcessTable, type WinProcess } from './win-process-table'
 import { getPerformancePrefsSync } from './settings'
-import { readSharedProcessSnapshot } from './process-snapshot'
+import { readSharedProcessSnapshot, type SnapshotRow } from './process-snapshot'
+import { executableName } from './process-program'
 /**
  * Host governor — the sampler behind shared/host-governor.ts.
  *
@@ -396,6 +397,11 @@ const msg = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 // ── Live wiring ────────────────────────────────────────────────────────────
 
+/** The snapshot as the governor's rows: each keeps its executable (`comm`) and no argument. */
+export function hostProcessRows(rows: SnapshotRow[], platform: NodeJS.Platform = process.platform) {
+  return rows.map(p => ({ pid: p.pid, ppid: p.ppid, pgid: p.pgid, tpgid: p.tpgid, cpu: p.cpu, rss: p.rss * 1024, ageSec: parseEtime(p.elapsed), command: p.command.trim(), comm: executableName(p, platform) }))
+}
+
 let governor: HostGovernor | null = null
 
 export function hostGovernor(): HostGovernor {
@@ -404,7 +410,7 @@ export function hostGovernor(): HostGovernor {
     now: () => Date.now(),
     // 381 r3: the same single read as before, kept as rows so each process keeps its executable (`comm`).
     // 451 r3: pgid/tpgid ride along, so the heavy-slot broker can tell a pane's idle prompt from a running command.
-    ps: process.platform === 'win32' ? winProcsReader() : async () => (await readSharedProcessSnapshot()).rows.map(p => ({ pid: p.pid, ppid: p.ppid, pgid: p.pgid, tpgid: p.tpgid, cpu: p.cpu, rss: p.rss * 1024, ageSec: parseEtime(p.elapsed), command: p.command.trim(), comm: p.comm })),
+    ps: process.platform === 'win32' ? winProcsReader() : async () => hostProcessRows((await readSharedProcessSnapshot()).rows),
     vmStat: () => (process.platform === 'darwin' ? run('vm_stat', []) : Promise.resolve('')),
     memStats: () => (process.platform === 'darwin' ? run('sysctl', ['-n', 'vm.swapusage', 'kern.memorystatus_vm_pressure_level']) : Promise.resolve('')),
     memoryFloorPercent: () => getPerformancePrefsSync().heavyMemoryFloorPercent,

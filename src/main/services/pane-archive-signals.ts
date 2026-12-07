@@ -25,6 +25,7 @@ export type { ProcessRow } from './process-table'
 import type { MonitoringWait } from '../../shared/agent-busy'
 import type { ProcessRow } from './process-table'
 import { readSharedProcessSnapshot } from './process-snapshot'
+import { programOf } from './process-program'
 
 /** All ordinary readers share one snapshot; only a human Sleep may request fallback. */
 export async function readProcessRows(opts: { fresh?: boolean; humanSleep?: boolean } = {}): Promise<ProcessRow[]> {
@@ -115,14 +116,14 @@ const WAKE_POLL = /(^|[\s/"'])hook-toast\.js["']?\s+poll(["'\s]|$)/
 export const WORKSPACE_HOOK_SCRIPT = /(?:^|\s)\S*[\\/]hook-toast\.js(?:\s|$)/
 export function isWorkspaceHook(command: string): boolean { return WORKSPACE_HOOK_SCRIPT.test(command) }
 
-function isAgentPlumbing(row: ProcessRow, agent: 'claude' | 'codex'): boolean {
+function isAgentPlumbing(row: ProcessRow, agent: 'claude' | 'codex', platform: NodeJS.Platform): boolean {
   if (SHELL_SNAPSHOT.test(row.command)) return false
   // 267 merge (315 × 324): only the wake POLL is plumbing (324's WAKE_POLL also matches the quoted `sh -c` form Claude
   // really runs); every other hook-toast kind stays work, a keep, the safe direction.
   if (agent === 'claude' && WAKE_POLL.test(row.command)) return true
-  if (basename(row.comm) === 'caffeinate') return true
+  if (basename(programOf(row, platform)) === 'caffeinate') return true
   if (isKnownMcpServer(row.command)) return true
-  if (agent === 'codex' && (CODEX_HELPER.test(row.comm) || CODEX_HELPER.test(firstWord(row.command)))) return true
+  if (agent === 'codex' && (CODEX_HELPER.test(row.comm) || CODEX_HELPER.test(programOf(row, platform)) || CODEX_HELPER.test(firstWord(row.command)))) return true
   return false
 }
 
@@ -138,9 +139,9 @@ function isAgentPlumbing(row: ProcessRow, agent: 'claude' | 'codex'): boolean {
  * Note a foreground Bash tool call is indistinguishable from a background one;
  * a working agent is excluded elsewhere by its live state.
  */
-export function agentChildTasks(rows: ProcessRow[], shellPid: number, agent: 'claude' | 'codex'): { agentPid: number | null; tasks: ChildTask[] } {
+export function agentChildTasks(rows: ProcessRow[], shellPid: number, agent: 'claude' | 'codex', platform: NodeJS.Platform = process.platform): { agentPid: number | null; tasks: ChildTask[] } {
   const children = childrenOf(rows)
-  const isAgent = (r: ProcessRow): boolean => AGENT_COMM[agent].test(r.comm)
+  const isAgent = (r: ProcessRow): boolean => AGENT_COMM[agent].test(programOf(r, platform))
   // A pane whose shell exec'd the agent has the agent AS its root process.
   const root = processIndex(rows).byPid.get(shellPid)
   const agentRow = root && isAgent(root) ? root : findDescendant(children, shellPid, isAgent)
@@ -149,7 +150,7 @@ export function agentChildTasks(rows: ProcessRow[], shellPid: number, agent: 'cl
   // Plumbing subtrees (an MCP server's own children, e.g. a browser it drives)
   // are skipped whole; the first non-plumbing process of a branch is the task.
   for (const child of children.get(agentRow.pid) ?? []) {
-    if (isAgentPlumbing(child, agent)) continue
+    if (isAgentPlumbing(child, agent, platform)) continue
     tasks.push({ pid: child.pid, command: taskCommand(child) })
   }
   return { agentPid: agentRow.pid, tasks }
@@ -163,8 +164,8 @@ export function agentChildTasks(rows: ProcessRow[], shellPid: number, agent: 'cl
  * With no agent process, every live descendant of the shell is a shell task.
  * The agent itself and its plumbing are never tasks.
  */
-export function paneProcessTasks(rows: ProcessRow[], shellPid: number, agent: 'claude' | 'codex'): { agentPid: number | null; agentTasks: ChildTask[]; shellTasks: ChildTask[] } {
-  const { agentPid, tasks: agentTasks } = agentChildTasks(rows, shellPid, agent)
+export function paneProcessTasks(rows: ProcessRow[], shellPid: number, agent: 'claude' | 'codex', platform: NodeJS.Platform = process.platform): { agentPid: number | null; agentTasks: ChildTask[]; shellTasks: ChildTask[] } {
+  const { agentPid, tasks: agentTasks } = agentChildTasks(rows, shellPid, agent, platform)
   if (agentPid === shellPid) return { agentPid, agentTasks, shellTasks: [] }
   const children = childrenOf(rows)
   const shellTasks: ChildTask[] = []
