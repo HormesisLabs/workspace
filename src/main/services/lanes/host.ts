@@ -23,6 +23,7 @@ import { FEATURES } from '../../../shared/feature-flags'
 import * as surfaces from '../surface-service'
 import type { StatusBoardData } from './board'
 import { briefOutcome } from './events'
+import { cloneArgs } from '../work-volume/copy'
 import { laneFileStem, type LaneRecord } from './schema'
 import { LaneService, type LaneGateRun, type LanePaneInfo, type LaneServicePorts } from './service'
 import { FileLaneStore, fileLeadDigest } from './store'
@@ -189,7 +190,7 @@ async function runGateOnClone(r: LaneRecord): Promise<LaneGateRun> {
   const clone = join(TMP, `hw-lane-gate-${laneFileStem(r.id)}-${new Date(started).toISOString().slice(11, 19).replace(/:/g, '')}`)
   const prev = keptClones.get(r.id)
   if (prev) { keptClones.delete(r.id); await rm(prev, { recursive: true, force: true }).catch(() => {}) }
-  const cp = await run('cp', ['-c', '-R', r.base, clone], undefined, 5 * 60_000)
+  const cp = await run('cp', cloneArgs(r.base, clone), undefined, 5 * 60_000)
   if (!cp.ok) throw new Error(`clone failed: ${cp.output.trim().split('\n')[0]}`)
   try {
     for (const junk of ['dist-pack', 'smoke-evidence', '.candidate-checks']) await rm(join(clone, junk), { recursive: true, force: true }).catch(() => {})

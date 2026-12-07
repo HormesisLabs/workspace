@@ -32,8 +32,8 @@ it('495 actual git trees use selected root; internal seal validates both and dir
   expect(git(repo, 'worktree', 'list')).toContain(internal.cwd)
 })
 it('495 uses cp clone only on the same device and never a move', () => {
-  expect(copyArgs('/src/nm', '/dst/nm', () => 1)).toEqual(['-c', '-R', '/src/nm', '/dst/nm'])
-  expect(copyArgs('/src/nm', '/dst/nm', (p) => p.startsWith('/src') ? 1 : 2)).toEqual(['-R', '/src/nm', '/dst/nm'])
+  expect(copyArgs('/src/nm', '/dst/nm', () => 1, 'darwin')).toEqual(['-c', '-R', '/src/nm', '/dst/nm'])
+  expect(copyArgs('/src/nm', '/dst/nm', (p) => p.startsWith('/src') ? 1 : 2, 'darwin')).toEqual(['-R', '/src/nm', '/dst/nm'])
 })
 it('495 registry picks up a selected root without restart and keeps prior registrations', () => {
   const roots = ['/private/tmp']
