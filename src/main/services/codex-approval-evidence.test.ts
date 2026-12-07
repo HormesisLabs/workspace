@@ -42,7 +42,9 @@ it('reads the actual bounded on-disk format and excludes unrelated parents', asy
   vi.useFakeTimers(); vi.setSystemTime(at + 100)
   const base = await mkdtemp(join(tmpdir(), 'hw186-guardian-test-'))
   try {
-    const day = join(base, '2026', '09', '23'); await mkdir(day, { recursive: true })
+    // The reader scans local-date folders, as Codex names them; 06:00Z on the 23rd is still the 22nd west of UTC-6.
+    const local = new Date(at + 100), pad = (n: number) => String(n).padStart(2, '0')
+    const day = join(base, String(local.getFullYear()), pad(local.getMonth() + 1), pad(local.getDate())); await mkdir(day, { recursive: true })
     await writeFile(join(day, 'rollout-test.jsonl'), encode(records()))
     expect(await readCodexGuardianReviews('root', base)).toHaveLength(1)
     expect(await readCodexGuardianReviews('other', base)).toEqual([])
