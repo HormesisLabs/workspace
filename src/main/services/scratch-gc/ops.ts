@@ -1,6 +1,6 @@
 import { isSsdWorkPath, safeWorkPath } from '../work-volume/disk'
 import { execFile } from './children'
-import { lstat, mkdir, readdir, rename, rm, stat, statfs, writeFile } from 'fs/promises'
+import { lstat, mkdir, readdir, rename, rm, stat, statfs, utimes, writeFile } from 'fs/promises'
 import { basename, join } from 'path'
 import { isToolchainStoreRoot } from '../lane-copy/plan'
 import { assertRealUnder, linkState } from './link-guard'
@@ -302,12 +302,32 @@ export async function beginArchive(path: string, ctx: OpsContext): Promise<strin
   await mkdir(dir, { recursive: true })
   const marker = join(dir, `${basename(path)}-${Date.now()}-${process.pid}`)
   await writeFile(marker, '')
+  // #33: `find -newer` needs a STRICTLY later time, and a file written right after the marker usually carries the identical
+  // mtime and ctime (the kernel stamps from a coarse clock: ~2 ms ticks here). So stamp the marker in the past: the filesystem's
+  // own clock (the marker's mtime, not Date.now()) minus a margin. Anything touched in that margin BEFORE the marker is also
+  // reported as changed, which only ever keeps a copy (the safe direction). `utimes` cannot set ctime and moves the marker's
+  // ctime to now, which is why `changedSince` compares against the marker's mtime only (see there). If this throws, the archive
+  // is not attempted and the copy is kept.
+  const stamped = await stat(marker)
+  const past = new Date(stamped.mtimeMs - MARKER_BACKDATE_MS)
+  await utimes(marker, past, past)
   return marker
 }
 
-/** True when any file or dir under `path` is newer than `marker` (links not followed). Throws when it could not tell. */
+/** #33: how far into the past `beginArchive` stamps its marker. Longer than any common timestamp granularity (ext4 ns, HFS+ and ext3 1 s, FAT 2 s). */
+const MARKER_BACKDATE_MS = 2_000
+
+/**
+ * True when any file or dir under `path` is newer than `marker` (links not followed). Throws when it could not tell.
+ *
+ * Both tests compare against the marker's MTIME, spelled out as `-newermm` (mtime vs mtime) and `-newercm` (file ctime vs the
+ * marker's mtime). GNU find and bfs define `-newer` and `-cnewer` this way; BSD/macOS `-cnewer` compares the marker's ctime
+ * instead, which `utimes` sets to now and which would defeat the backdating, so the explicit forms are used. A change to a
+ * file's content, a create, a rename into the tree and a chmod all move the file's ctime to the time of the change, so the
+ * ctime test catches changes that leave mtime alone.
+ */
 export async function changedSince(path: string, marker: string): Promise<boolean> {
-  return (await run('find', [path, '(', '-newer', marker, '-o', '-cnewer', marker, ')', '-print', '-quit'], 120_000)).trim().length > 0
+  return (await run('find', [path, '(', '-newermm', marker, '-o', '-newercm', marker, ')', '-print', '-quit'], 120_000)).trim().length > 0
 }
 
 export async function endArchive(marker: string, ctx: OpsContext): Promise<void> {
