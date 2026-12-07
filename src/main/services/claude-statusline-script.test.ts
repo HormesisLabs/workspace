@@ -235,6 +235,60 @@ describe('claude statusline script', () => {
     expect(alive()).toBe(false)
   })
 
+  /**
+   * #41: Claude Code runs the chained command through `/bin/sh -c`. bash execs a lone simple command in place, so
+   * the shell pid IS the command and killing it was enough. dash (Debian's and Ubuntu's /bin/sh) forks instead,
+   * and so does bash for a compound command: SIGTERM then killed only the shell and orphaned the command. Each case
+   * names its shell explicitly, so every CI host covers both whatever its own /bin/sh is.
+   */
+  const hasDash = spawnSync('sh', ['-c', 'command -v dash'], { env: hermeticEnv(process.env) }).status === 0
+  const shellCases = [
+    { shell: 'dash', body: (cmd: string) => cmd, skip: !hasDash, why: 'a lone command: the Debian and Ubuntu /bin/sh shape' },
+    { shell: 'bash', body: (cmd: string) => `${cmd}; true`, skip: false, why: 'a compound command, which bash also forks' },
+  ]
+  for (const c of shellCases) {
+    // dash is skipped only where it is not installed (macOS, most non-Debian distros); bash always runs.
+    it.skipIf(c.skip)(`#41 on Linux, SIGTERM kills a chained command run by ${c.shell} (${c.why})`, async () => {
+      const pidFile = join(DIR, `slow-${c.shell}.pid`)
+      const slow = join(DIR, `slow-${c.shell}.js`)
+      rmSync(pidFile, { force: true }) // a retry must not read the previous attempt's pid
+      writeFileSync(slow, `require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setTimeout(() => {}, 30000)`)
+      const inner = c.body(`${JSON.stringify(process.execPath)} ${JSON.stringify(slow)}`)
+      chain(`${c.shell} -c '${inner}'`)
+      const path = join(DIR, `statusline-linux-${c.shell}.js`)
+      writeFileSync(path, claudeStatusLineScript(KEY, port, STATE, 'linux'))
+      // stderr not inherited: an orphan holding our pipe open would hang the wait below instead of failing the assertion.
+      const child = spawn(process.execPath, [path], { env: hermeticEnv(process.env), stdio: ['pipe', 'ignore', 'ignore'] })
+      child.stdin!.end(INPUT)
+      const { existsSync, readFileSync } = await import('fs')
+      const deadline = Date.now() + 5000
+      while (!existsSync(pidFile) && Date.now() < deadline) await new Promise(r => setTimeout(r, 25))
+      const pid = Number(readFileSync(pidFile, 'utf8'))
+      const alive = () => { try { process.kill(pid, 0); return true } catch { return false } }
+      try {
+        expect(alive()).toBe(true) // positive control: a dead pid would make the final check pass vacuously
+        const exited = new Promise(r => child.on('exit', r))
+        child.kill('SIGTERM')
+        await exited
+        const until = Date.now() + 2000
+        while (alive() && Date.now() < until) await new Promise(r => setTimeout(r, 25))
+        expect(alive()).toBe(false)
+      } finally {
+        try { process.kill(pid, 'SIGKILL') } catch { /* already gone */ }
+      }
+    })
+  }
+
+  it('#41 the descendant sweep is Linux-only: macOS and Windows scripts keep killing just the shell child', () => {
+    const linux = claudeStatusLineScript(KEY, port, STATE, 'linux')
+    expect(linux).toContain('killTree')
+    for (const platform of ['darwin', 'win32'] as const) {
+      const other = claudeStatusLineScript(KEY, port, STATE, platform)
+      expect(other).not.toContain('killTree')
+      expect(other).toContain('try { child.kill(sig); } catch (e) {}')
+    }
+  })
+
   it('missing api key: no request, output unaffected', async () => {
     chain(USER_COMMAND)
     const path = join(DIR, 'nokey.js')
