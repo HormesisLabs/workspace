@@ -5,6 +5,7 @@ import { tmpdir } from 'os'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { buildAntigravityCommand, antigravityPromptReady, antigravityComposer, discoverAntigravity, extractAntigravityMessage, antigravityGrowing, removeAntigravityTempDir } from './antigravity'
+import { antigravityAdapter } from './agent-adapters/antigravity'
 import { readAgentLastMessage } from './agent-last-message'
 import { detectAgentDialog, visibleText } from './agent-dialogs'
 import { visibleAgentStatus } from '../../shared/agent-visible-status'
@@ -164,4 +165,13 @@ it('opus: a brief with control characters never reaches the typed launch line ra
     try { line = opusBuild({ brief }) } catch { continue } // refusing it is a fix too
     expect(/[\x00-\x09\x0b-\x1f\x7f]/.test(line)).toBe(false)
   }
+})
+
+it('matches both agy and Linux symlink target antigravity in antigravityAdapter.matchProcess', () => {
+  expect(antigravityAdapter.matchProcess('agy')).toBe(true)
+  expect(antigravityAdapter.matchProcess('/usr/bin/agy --conversation abc')).toBe(true)
+  expect(antigravityAdapter.matchProcess('/opt/google/antigravity-cli/antigravity')).toBe(true)
+  expect(antigravityAdapter.matchProcess('antigravity --log-file /tmp/x')).toBe(true)
+  expect(antigravityAdapter.matchProcess('agy-helper')).toBe(false)
+  expect(antigravityAdapter.matchProcess('my-antigravity-tool')).toBe(false)
 })
