@@ -2447,7 +2447,7 @@ export function ProjectTabTree({
               <span className="sb-trail">{graphRun ? <>
                 {waitingCount > 0 && <span className="sb-type-count text-amber-500 whitespace-nowrap">{waitingCount} needs you</span>}
                 <span className="sb-type-count flex-shrink-0 min-w-[18px] h-4 px-1 flex items-center justify-center rounded-full bg-[rgb(var(--bg-panel))] text-[rgb(var(--fg-faint))]">{tabs.length}</span>
-              </> : <SidebarGroupStatus projectKey={domain.id} group={g} label={label} sessionIds={tabs.flatMap(t => leaves(t.tree).filter(l => (l.paneKind === 'claude' || l.paneKind === 'codex') && !l.archived).map(l => l.sessionId))} />}</span>
+              </> : <SidebarGroupStatus projectKey={domain.id} group={g} label={label} sessionIds={tabs.flatMap(t => leaves(t.tree).filter(l => (l.paneKind === 'claude' || l.paneKind === 'codex' || l.paneKind === 'antigravity') && !l.archived).map(l => l.sessionId))} />}</span>
             </button>
             {!isCollapsed && tabs.length > 0 && (
               <div
@@ -2690,10 +2690,10 @@ export const SidebarTabRow = memo(function SidebarTabRow({
   // 'gone' — the red "not running" dot. Leave them out, so a mixed tab shows
   // its live agents' state and a fully archived one shows the archive glyph.
   const agentSessionIds = lv
-    .filter((l) => (l.paneKind === 'claude' || l.paneKind === 'codex') && !l.archived)
+    .filter((l) => (l.paneKind === 'claude' || l.paneKind === 'codex' || l.paneKind === 'antigravity') && !l.archived)
     .map((l) => l.sessionId)
   // 261: an agent working in a linked worktree shows ITS branch (the project row shows the main checkout's).
-  const agentCwd = lv.find((l) => (l.paneKind === 'claude' || l.paneKind === 'codex') && !l.archived)?.cwd
+  const agentCwd = lv.find((l) => (l.paneKind === 'claude' || l.paneKind === 'codex' || l.paneKind === 'antigravity') && !l.archived)?.cwd
   const paneStates = useAgentPaneStates()
   // 270 r2: a tab whose live agents are all suspended until shown is asleep too (no process yet); opening it starts them.
   const suspendedIds = useSuspendedSessionIds()

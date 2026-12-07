@@ -8,7 +8,7 @@ import { getAvailability } from './agent-adapters'
 import { backupConfigFile } from './config-backup'
 import { pathReach } from './claude-destinations'
 import { removeClaudeSkill, syncClaudeSkill } from './claude-skill-sync'
-import { apiPort, assertPrimaryForGlobalWrite } from './instance'
+import { assertPrimaryForGlobalWrite } from './instance'
 import { restrictIfKeyed } from './key-holding-files'
 import { getLogger } from './logger'
 import { staleWorkspaceKey, WORKSPACE_KEY_ENV } from './mcp-entry-key'
@@ -92,11 +92,11 @@ export async function installIntoAntigravity(opts: { force?: boolean; backup?: (
 
   const nodeCmd = resolveNodeCommand()
   if (!isUsableNode(nodeCmd)) {
-    noteSetupOutcome('antigravity', { nodeMissing: true, message: NODE_MISSING_NOTICE })
+    noteSetupOutcome('antigravity', { nodeMissing: true, problem: NODE_MISSING_NOTICE })
     return { mcp: { status: 'skipped', message: NODE_MISSING_NOTICE }, nodeMissing: true }
   }
 
-  const desired = mcpServerCommand(apiPort())
+  const desired = mcpServerCommand()
   const entry: AntigravityMcpEntry = {
     command: desired.command,
     args: [...desired.args],

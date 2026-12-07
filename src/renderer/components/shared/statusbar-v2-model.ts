@@ -180,17 +180,19 @@ export function chipTooltip(chip: AccountChip, now: number = Date.now()): string
  *  its own count, never working (founder's pick, card fc90687e). */
 /** `items`: how many actionable items wait on him (the app-level hand set, Reviewer r1 P2-3). `waiting` counts ITEMS (two
  *  questions from one pane are 2, as in Needs you); without it, the panes with a row. */
-export function fleetCounts(rows: readonly AgentPaneRow[], hasRow: (row: AgentPaneRow) => boolean = () => false, items?: number): { working: number; monitoring: number; waiting: number; onAgents: number; claude: number; codex: number } {
-  let working = 0, monitoring = 0, waiting = 0, onAgents = 0, claude = 0, codex = 0
+export function fleetCounts(rows: readonly AgentPaneRow[], hasRow: (row: AgentPaneRow) => boolean = () => false, items?: number): { working: number; monitoring: number; waiting: number; onAgents: number; claude: number; codex: number; antigravity: number } {
+  let working = 0, monitoring = 0, waiting = 0, onAgents = 0, claude = 0, codex = 0, antigravity = 0
   for (const r of rows) {
-    if (r.provider === 'codex') codex++; else claude++
+    if (r.provider === 'codex') codex++
+    else if (r.provider === 'antigravity') antigravity++
+    else claude++
     const d = displayStateOf(r, hasRow(r))
     if (d === 'working') working++
     else if (d === 'monitoring') monitoring++
     else if (d === 'needs-you') waiting++
     else if (d === 'waiting') onAgents++
   }
-  return { working, monitoring, waiting: items ?? waiting, onAgents, claude, codex }
+  return { working, monitoring, waiting: items ?? waiting, onAgents, claude, codex, antigravity }
 }
 
 /** Sparkline points (0–1) from a tokens/min history, newest last. The shape is the history against its peak (a dip is as

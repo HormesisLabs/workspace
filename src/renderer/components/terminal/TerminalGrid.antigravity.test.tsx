@@ -17,7 +17,7 @@ describe('TerminalGrid Antigravity entry points', () => {
     projectPath: '/tmp/ferrous',
     color: '#6ea8fe',
     order: 0,
-  } as Parameters<typeof TerminalGrid>[0]['domain']
+  } as unknown as Parameters<typeof TerminalGrid>[0]['domain']
 
   beforeEach(() => {
     useTerminalStore.setState({ tabs: {}, tabsByDomain: {}, activeTabByDomain: {} })
@@ -31,7 +31,7 @@ describe('TerminalGrid Antigravity entry points', () => {
 
   it('shows New Antigravity in empty state and spawns an agy pane when clicked', async () => {
     const user = userEvent.setup()
-    const addTab = vi.spyOn(useTerminalStore.getState(), 'addTab').mockResolvedValue('tab-1')
+    const addTab = vi.spyOn(useTerminalStore.getState(), 'addTab').mockResolvedValue(undefined)
 
     render(<TerminalGrid domain={domain} visible />)
     const btn = await screen.findByRole('button', { name: /New Antigravity/i })
