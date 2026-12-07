@@ -3,7 +3,7 @@ import { appendFileSync, chmodSync, copyFileSync, existsSync, lstatSync, mkdirSy
 import { tmpdir } from 'os'
 import { dirname, join } from 'path'
 import { execFileSync } from 'child_process'
-import { manifestDigest, sealTreeRecord, sweepWorkerTrees, treeGeneration, type TreeRecord } from './sweep'
+import { manifestDigest, sameGeneration, sealTreeRecord, sweepWorkerTrees, treeGeneration, type TreeRecord } from './sweep'
 import { Reclaimer, type ReclaimLane, type ReclaimPorts } from './reclaim'
 import { restoreReclaimedTree } from './restore-tree'
 import { assertTreeRestored, ReclaimedTreeError, reclaimedMarkerFor, RECLAIMED_SUFFIX } from './reclaimed'
@@ -68,12 +68,62 @@ it('717a: a reflog git rewrote (gc), whose creation predates the record, is the 
   expect(await verdicts(f)).toMatchObject({ reclaim: true, trash: 'eligible' })
 })
 
-it('717a: a branch really deleted and created again right after the record is kept', async () => {
-  const f = await fixture({ age: 0 })
+const recreateBranch = (f: Awaited<ReturnType<typeof fixture>>) => {
   f.git(f.tree, 'checkout', '--detach'); f.git(f.main, 'branch', '-D', 'hw/717'); f.git(f.main, 'branch', 'hw/717', f.head); f.git(f.tree, 'checkout', 'hw/717')
-  expect(treeGeneration(f.tree, 'hw/717')!.logIno).not.toBe(f.record.gen!.logIno)
+}
+const expectRecreatedKept = async (f: Awaited<ReturnType<typeof fixture>>) => {
   const v = await verdicts(f)
   expect(v).toMatchObject({ reclaim: false, trash: 'keep' }); expect(v.reason).toContain('generation changed'); expect(v.trashReason).toContain('recreated')
+}
+
+it('717a: a branch really deleted and created again right after the record is kept', async () => {
+  const f = await fixture({ age: 0 })
+  recreateBranch(f)
+  // Whether the new reflog gets a new inode is up to the filesystem (ext4 hands the freed one straight back); only
+  // the verdict matters.
+  await expectRecreatedKept(f)
+})
+
+it('717a: a recreated branch whose reflog got the very same inode back (ext4) is kept, on every filesystem', async () => {
+  const f = await fixture({ age: 0 })
+  recreateBranch(f)
+  // What ext4 does on its own: the record's reflog inode is the one the recreated branch has now.
+  sealTreeRecord(f.base, { ...f.record, gen: { ...f.record.gen!, logIno: treeGeneration(f.tree, 'hw/717')!.logIno } })
+  await expectRecreatedKept(f)
+})
+
+it('717a: an old record (no reflog birth time) is kept when its branch was recreated on the same inode', async () => {
+  const f = await fixture({ age: 0 })
+  recreateBranch(f)
+  const { logBirth: _dropped, ...old } = { ...f.record.gen!, logIno: treeGeneration(f.tree, 'hw/717')!.logIno }
+  sealTreeRecord(f.base, { ...f.record, gen: old })
+  await expectRecreatedKept(f)
+})
+
+it('717a: an old record (no reflog birth time) of an untouched branch passes only on its creation line', async () => {
+  const f = await fixture()
+  const { logBirth: _dropped, ...old } = f.record.gen!
+  sealTreeRecord(f.base, { ...f.record, gen: old })
+  expect(await verdicts(f)).toMatchObject({ reclaim: true, trash: 'eligible' })
+  // Sealed in the second the branch was created: the creation line is no evidence, so it is kept.
+  const created = Number(/> (\d+) [+-]\d{4}\t/.exec(readFileSync(f.reflog, 'utf8'))![1])
+  sealTreeRecord(f.base, { ...f.record, createdAt: created * 1000 + 500, gen: old })
+  expect(await verdicts(f)).toMatchObject({ reclaim: false, trash: 'keep' })
+})
+
+it('717a: an untouched branch sealed in the second it was created is the same branch', async () => {
+  const f = await fixture()
+  const created = Number(/> (\d+) [+-]\d{4}\t/.exec(readFileSync(f.reflog, 'utf8'))![1])
+  sealTreeRecord(f.base, { ...f.record, createdAt: created * 1000 + 500 })
+  expect(await verdicts(f)).toMatchObject({ reclaim: true, trash: 'eligible' })
+})
+
+it('717a: an unknown reflog birth time (0) is no proof', async () => {
+  const f = await fixture()
+  const gen = { ...f.record.gen!, logBirth: 0 }
+  const rec = { ...f.record, createdAt: Number(/> (\d+) [+-]\d{4}\t/.exec(readFileSync(f.reflog, 'utf8'))![1]) * 1000 + 500, gen }
+  expect(sameGeneration(rec, gen)).toBe(false)
+  expect(sameGeneration({ ...rec, createdAt: f.record.createdAt }, gen)).toBe(true)
 })
 
 it.each(['creation expired', 'emptied', 'unreadable line', 'created after the record', 'created in the record second', 'two creations', 'creation not at the base', 'creation not first'])('717a: keeps a tree whose rewritten reflog has: %s', async kind => {
