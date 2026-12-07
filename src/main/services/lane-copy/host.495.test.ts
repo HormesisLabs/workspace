@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, realpathSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { copyArgs } from '../work-volume/copy'
+import { tmpRootFor } from './plan'
 const f = vi.hoisted(() => ({ external: '', base: '', mode: 'ssd', commands: [] as string[][], registered: [] as Array<{ path: string }> }))
 vi.mock('fs', async (original) => {
   const fs = await original<typeof import('fs')>()
@@ -33,7 +35,8 @@ it('495 selected SSD receives source and private dependencies, registered for cl
   expect(r.path.startsWith(join(f.external, 'billy', 'scratch') + '/')).toBe(true)
   expect(r.nodeModules).toMatchObject({ mode: 'clone', path: join(r.path, 'node_modules') })
   expect(f.commands.filter((a) => a[0] === 'cp')).toHaveLength(4)
-  expect(f.commands.filter((a) => a[0] === 'cp').every((a) => a[1] === '-R')).toBe(true)
+  // The flags are whatever the product helper gives for this host. The host has no platform input, so it is process.platform.
+  for (const a of f.commands.filter((c) => c[0] === 'cp')) expect(a.slice(1)).toEqual(copyArgs(a[a.length - 2], a[a.length - 1], undefined, process.platform))
   expect(readFileSync(join(r.path, 'node_modules', 'dep'), 'utf8')).toBe('dependency')
   writeFileSync(join(r.path, 'src', 'a.ts'), 'changed copy')
   expect(readFileSync(join(f.base, 'src', 'a.ts'), 'utf8')).toBe('source')
@@ -43,7 +46,7 @@ it('495 missing SSD uses the internal lane root and returns the loud fallback re
   f.mode = 'internal'
   const r = await laneCopy({ base: f.base, projectId: 'billy', lane: '495-internal-' + process.pid, laneClass: 'build', ownerSessionId: 'owner' })
   made.push(r.path)
-  expect(r.path).toMatch(/^\/private\/tmp\/hw-495-internal-/)
+  expect(r.path.startsWith(`${tmpRootFor(process.platform)}/hw-495-internal-`)).toBe(true)
   expect(r.notes.join(' ')).toContain('Drive not connected')
   expect(r.registered).toBe(true)
 })
