@@ -53,3 +53,9 @@ await Promise.race([app.close().catch(() => {}), new Promise((r) => setTimeout(r
 if (proc.exitCode === null) { result.forcedKill = true; proc.kill('SIGKILL') }
 writeFileSync(join(OUT, 'launch-stdio.log'), stderr)
 console.log(JSON.stringify(result, null, 2))
+// Fail the run (and so the CI job) when the app did not come up. Output above is still printed in full.
+const failures = []
+if (!(result.windowOpened >= 1)) failures.push('no window opened')
+if (result.shellEcho !== true) failures.push('shell echo failed')
+if (result.error) failures.push('recorded an error')
+if (failures.length) { console.error('linux-smoke FAILED: ' + failures.join('; ')); process.exitCode = 1 }

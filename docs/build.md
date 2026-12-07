@@ -76,6 +76,8 @@ npx vitest run src/shared               # tests for one folder; `npm test` runs 
 npm run test:mcp                        # type-checks, builds and tests the MCP server agents use
 ```
 
+**Linux.** CI builds and launches the app on `ubuntu-latest` for every pull request. To run the same check yourself, build first (`npm run build:mcp && npx electron-vite build`), then run `scripts/linux-smoke.sh headless`. It starts the built app under Xvfb with a throwaway home and data folder, opens a project, spawns a shell pane, types a command, saves screenshots, and prints a JSON result. It exits non-zero if no window opened, the shell echo failed, or it recorded an error. `scripts/linux-smoke.sh` with no argument opens a real window on your display instead. You need `xvfb-run` for the headless mode.
+
 A source build never checks Hormesis's update feed. To update it, pull and build again.
 
 To make your own app (unsigned):

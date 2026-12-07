@@ -47,3 +47,65 @@ jobs:
 
       - name: Unit tests
         run: npm test -- --maxWorkers=2
+
+  build-linux:
+    name: Build and smoke test (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      # node-gyp needs distutils, which Python 3.12 removed.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # Xvfb for the headless smoke run, and the shared libraries Electron's Chromium loads at start.
+      # These are the Ubuntu 24.04 names (the t64 suffix); ubuntu-latest is 24.04.
+      - name: Install Electron and Xvfb system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb xauth fonts-liberation \
+            libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1 libxtst6 \
+            libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 \
+            libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2
+
+      # Ubuntu 24.04 blocks unprivileged user namespaces through AppArmor, which Chromium's sandbox needs.
+      # Allow them on this throwaway runner rather than change how the app starts.
+      - name: Allow Chromium's sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - run: npm ci
+
+      - name: Download Electron
+        run: node node_modules/electron/install.js
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Build native modules for Electron
+        run: npm run rebuild:native
+
+      - name: Build app and test MCP server
+        run: npx electron-vite build && npm run test:mcp
+
+      # Exits non-zero unless a window opened and the shell pane echoed the typed command. Not `npm test`:
+      # the unit suite still has known Linux failures (docs/linux-port-baseline.md).
+      - name: Headless smoke test
+        run: scripts/linux-smoke.sh headless
+
+      - name: Upload smoke screenshots and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-smoke
+          path: /tmp/hw-linux-smoke.*/out
+          if-no-files-found: ignore
