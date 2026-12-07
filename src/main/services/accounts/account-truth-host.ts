@@ -5,7 +5,8 @@ import { ACCOUNTS_CHANGED_EVENT, DEFAULT_CLAUDE_ACCOUNT_ID } from '../../../shar
 import { getLogger } from '../logger'
 import { tabStore } from '../tab-store'
 import { accountStore } from './profiles'
-import { readClaudeProcessEnvs, type ClaudeProcessEnv, type WinClaudeEnvOptions } from './process-env'
+import type { ClaudeProcessEnv, WinClaudeEnvOptions } from './process-env'
+import { readLiveClaudeProcessEnvs } from './proc-environ'
 import { reconcileAccounts, type AccountTruth, type TruthPane } from './account-truth'
 import { ConversationLocator } from './conversation-locator'
 
@@ -41,7 +42,7 @@ async function winClaudeEnvOptions(): Promise<WinClaudeEnvOptions> {
   return { dirs, panePids, readPidFile }
 }
 
-const readProcesses = async () => readClaudeProcessEnvs(undefined, process.platform === 'win32' ? await winClaudeEnvOptions() : null)
+const readProcesses = async () => readLiveClaudeProcessEnvs(process.platform === 'win32' ? await winClaudeEnvOptions() : null)
 
 /** Test seam: the process reader. */
 let processReader: () => Promise<ClaudeProcessEnv[]> = readProcesses

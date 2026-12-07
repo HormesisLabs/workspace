@@ -72,4 +72,9 @@ describe('readClaudeProcessEnvs on linux', () => {
     expect(await readClaudeProcessEnvs(listing(' 1 /sbin/init') as never, null, 'linux', readEnviron as never)).toEqual([])
     expect(readEnviron).not.toHaveBeenCalled()
   })
+
+  it('yields nothing, and opens nothing, when the caller supplies no reader', async () => {
+    const exec = listing(' 42 claude')
+    expect(await readClaudeProcessEnvs(exec as never, null, 'linux')).toEqual([])
+  })
 })

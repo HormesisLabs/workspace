@@ -1,7 +1,6 @@
 import { readWinProcessTable, type WinProcess } from '../win-process-table'
 import { readSharedProcessSnapshot } from '../process-snapshot'
 import { execFile } from 'child_process'
-import { readFile } from 'fs/promises'
 import { promisify } from 'util'
 import { parseProcessEnv } from './discover'
 
@@ -59,10 +58,9 @@ export function parseEnvironBlock(block: string): { configDir: string | null; pa
   return { configDir: dir && dir.startsWith('/') ? dir : null, paneId: pane && PANE_ID_RE.test(pane) ? pane : null }
 }
 
-/** The raw `/proc/<pid>/environ`. Rejects for another user's process (EACCES) or one that has exited (ENOENT). */
+/** The raw `/proc/<pid>/environ`. Rejects for another user's process (EACCES) or one that has exited (ENOENT). The
+ *  caller supplies it (proc-environ.ts): this module opens no file (no-credential-access guard). */
 export type EnvironReader = (pid: number) => Promise<Buffer | string>
-
-const readProcEnviron: EnvironReader = (pid) => readFile(`/proc/${pid}/environ`)
 
 /** A config dir a claude may run on, and the `CLAUDE_CONFIG_DIR` that selects it (null: the default, `~/.claude`). */
 export interface ClaudeConfigDir {
@@ -130,9 +128,9 @@ export function claudeProcessEnvsFromTable(rows: WinProcess[], opts: WinClaudeEn
  *  no per-process spawning; nothing but the two variables is retained.
  *  Windows: `win` is required and the shared process table answers (no spawn; see claudeProcessEnvsFromTable); without
  *  it the answer is empty, never a `ps` that cannot run there.
- *  Linux: procps `ps` has no `-E`, so each claude's `/proc/<pid>/environ` is read through `readEnviron` (injectable); a
+ *  Linux: procps `ps` has no `-E`, so each claude's `/proc/<pid>/environ` is read through `readEnviron` (the caller's; without one the answer is empty); a
  *  pid that cannot be read (EACCES, or gone since the listing: ENOENT) is absent, as on macOS. */
-export async function readClaudeProcessEnvs(exec: typeof run = run, win?: WinClaudeEnvOptions | null, platform: NodeJS.Platform = process.platform, readEnviron: EnvironReader = readProcEnviron): Promise<ClaudeProcessEnv[]> {
+export async function readClaudeProcessEnvs(exec: typeof run = run, win?: WinClaudeEnvOptions | null, platform: NodeJS.Platform = process.platform, readEnviron?: EnvironReader | null): Promise<ClaudeProcessEnv[]> {
   if (platform === 'win32') {
     if (!win) return []
     const table = await readWinProcessTable({ startedAfter: Date.now() }).catch(() => null)
@@ -152,6 +150,7 @@ export async function readClaudeProcessEnvs(exec: typeof run = run, win?: WinCla
     .map((m) => m[1])
   if (!pids.length) return []
   if (platform === 'linux') {
+    if (!readEnviron) return []
     const read = await Promise.all(pids.map(async (pid): Promise<ClaudeProcessEnv | null> => {
       try { return { pid: Number(pid), ...parseEnvironBlock((await readEnviron(Number(pid))).toString()) } } catch { return null }
     }))
