@@ -13,12 +13,15 @@ const item = (id = 'request', extra: Partial<AgentInteraction> = {}): AgentInter
 const begin = (i = item()) => db.transaction(() => recordReplyBegin(db, i))()
 const finish = (i = item(), status: AgentInteraction['status'] = 'delivered') => db.transaction(() => recordReplyFinish(db, { ...i, status, confirmation: 'hook' }))()
 const end = (text = 'Final answer', at = 20) => db.transaction(() => captureReplyTurn(db, { from: worker, text, at }))()
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'hw-500-sql-')); path = join(dir, 'interactions.sqlite'); db = new Database(path); ensureAutoReplySchema(db) })
+// The cases test transactions and reopening, not crash durability. A full fsync per commit made the paging case
+// take about 12 s on an ext4 disk (34 ms on tmpfs), near the 15 s budget, so it timed out under load.
+const open = (file: string) => { const d = new Database(file); d.pragma('synchronous = OFF'); return d }
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'hw-500-sql-')); path = join(dir, 'interactions.sqlite'); db = open(path); ensureAutoReplySchema(db) })
 afterEach(() => { db.close(); rmSync(dir, { recursive: true, force: true }) })
 
 it.each(['message', 'delegation', 'review'] as const)('captures one answer for an ordinary %s and retains it after reopening', kind => {
   const original = item('request', { kind }); begin(original); noteReplyHandover(db, original.id, 10); finish(original); end()
-  db.close(); db = new Database(path); ensureAutoReplySchema(db)
+  db.close(); db = open(path); ensureAutoReplySchema(db)
   end('Later answer', 30)
   expect(pendingAutoReplies(db)).toEqual([{ original, text: 'Final answer', capturedAt: 20 }])
 })
@@ -34,7 +37,7 @@ it('an explicit reply suppresses only its sender, across restart', () => {
   const other = item('other', { source: { ...sender, paneId: 'other', sessionId: 'other' } })
   begin(); begin(other); noteReplyHandover(db, 'request', 10); noteReplyHandover(db, 'other', 10)
   noteExplicitReply(db, { paneId: 'worker', sessionId: 'worker-new' }, { paneId: 'sender', sessionId: 'sender-new' })
-  db.close(); db = new Database(path)
+  db.close(); db = open(path)
   finish(); finish(other); end()
   expect(pendingAutoReplies(db).map(x => x.original.id)).toEqual(['other'])
 })
@@ -55,7 +58,7 @@ it('a failed outgoing reply remains retryable; only confirmed delivery completes
   expect(pendingAutoReplies(db)).toHaveLength(0) // uncertain typing must never be replayed blindly
   expect(db.prepare('SELECT captured_text FROM auto_reply_state WHERE request_id=?').get('request')).toEqual({ captured_text: 'Final answer' })
   finish(reply)
-  db.close(); db = new Database(path)
+  db.close(); db = open(path)
   expect(pendingAutoReplies(db)).toEqual([])
 })
 it('a message handed after capture waits for its answer; later human keystrokes do not cancel it', () => {
