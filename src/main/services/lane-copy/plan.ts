@@ -28,9 +28,19 @@
 
 export type LaneClass = 'test' | 'build'
 
-export const TMP_ROOT = '/private/tmp'
-/** The toolchain store: one materialisation per lockfile hash, owned by the janitor. */
-export const TOOLCHAIN_STORE_ROOT = `${TMP_ROOT}/hw-nm`
+/**
+ * The temp root these paths live under, for an injected platform. macOS: `/private/tmp`, the real directory behind
+ * the `/tmp` symlink. Linux has no `/private/tmp` (creating it needs root) and no alias: `/tmp` is the directory.
+ * Not `os.tmpdir()`: it honours `TMPDIR`, and every guard below compares against this fixed prefix.
+ * Anything that is not Linux keeps the macOS root, so macOS and Windows behave as they did.
+ */
+export const tmpRootFor = (platform: NodeJS.Platform = process.platform): string => (platform === 'linux' ? '/tmp' : '/private/tmp')
+/** The toolchain store root for a platform: one materialisation per lockfile hash, owned by the janitor. */
+export const toolchainStoreRootFor = (platform: NodeJS.Platform = process.platform): string => `${tmpRootFor(platform)}/hw-nm`
+
+/** The running machine's root; callers with no platform of their own (the janitor wiring) read these. */
+export const TMP_ROOT = tmpRootFor()
+export const TOOLCHAIN_STORE_ROOT = toolchainStoreRootFor()
 /** A release candidate tree. Never a symlink target, never written into by a lane. */
 export const CANDIDATE_PREFIX = 'hormesis-founder-'
 
@@ -61,6 +71,8 @@ export interface LaneCopyRequest {
   lockfileSha: string | null
   /** Clock, for the `hw-<lane>-<HHMMSS>` name. */
   at: number
+  /** Decides the temp root. Injected so tests run on any host; defaults to the running platform. */
+  platform?: NodeJS.Platform
 }
 
 export interface LaneCopyEntry { name: string; copied: boolean; why: string }
@@ -84,16 +96,16 @@ export interface LaneCopyPlan {
 export type LaneCopyPlanResult = { ok: true; plan: LaneCopyPlan } | { ok: false; error: string }
 
 /** `/private/tmp/hormesis-founder-177-x2n7nyb7/node_modules` → true, for any depth. */
-export function isInsideCandidate(path: string): boolean {
-  return new RegExp(`^${TMP_ROOT}/${CANDIDATE_PREFIX}[^/]+(/|$)`).test(normalize(path))
+export function isInsideCandidate(path: string, platform: NodeJS.Platform = process.platform): boolean {
+  return new RegExp(`^${tmpRootFor(platform)}/${CANDIDATE_PREFIX}[^/]+(/|$)`).test(normalize(path, platform))
 }
 
-export const isCandidateRoot = (path: string): boolean => new RegExp(`^${TMP_ROOT}/${CANDIDATE_PREFIX}[^/]+$`).test(normalize(path))
+export const isCandidateRoot = (path: string, platform: NodeJS.Platform = process.platform): boolean => new RegExp(`^${tmpRootFor(platform)}/${CANDIDATE_PREFIX}[^/]+$`).test(normalize(path, platform))
 
-export const storeRootFor = (sha: string): string => `${TOOLCHAIN_STORE_ROOT}/${sha}`
-export const storeLinkFor = (sha: string): string => `${storeRootFor(sha)}/node_modules`
-/** `/private/tmp/hw-nm/<64 hex>` and nothing else — what the janitor may reap. */
-export const isToolchainStoreRoot = (path: string): boolean => new RegExp(`^${TOOLCHAIN_STORE_ROOT}/[0-9a-f]{64}$`).test(normalize(path))
+export const storeRootFor = (sha: string, platform: NodeJS.Platform = process.platform): string => `${toolchainStoreRootFor(platform)}/${sha}`
+export const storeLinkFor = (sha: string, platform: NodeJS.Platform = process.platform): string => `${storeRootFor(sha, platform)}/node_modules`
+/** `<tmp root>/hw-nm/<64 hex>` and nothing else — what the janitor may reap. */
+export const isToolchainStoreRoot = (path: string, platform: NodeJS.Platform = process.platform): boolean => new RegExp(`^${toolchainStoreRootFor(platform)}/[0-9a-f]{64}$`).test(normalize(path, platform))
 
 /** A lane id as it appears in a directory name: letters, digits, dash. */
 export const laneSlug = (lane: string): string => lane.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
@@ -111,13 +123,14 @@ const hhmmss = (at: number): string => new Date(at).toTimeString().slice(0, 8).r
  *    read as "outside");
  *  - the `/tmp` → `/private/tmp` symlink macOS puts in front of every one of
  *    these paths, so `/tmp/hormesis-founder-177-x` and
- *    `/private/tmp/hormesis-founder-177-x` are the same tree.
+ *    `/private/tmp/hormesis-founder-177-x` are the same tree. Linux has no such
+ *    alias (its root IS `/tmp`), so nothing is rewritten there.
  *
  * Lexical on purpose: this module stays pure, so it resolves what it can see
  * in the string. The live side resolves the rest with `realpathSync` before
  * it asks (`host-governor.ts` `resolveCwd`).
  */
-export function normalize(p: string): string {
+export function normalize(p: string, platform: NodeJS.Platform = process.platform): string {
   if (!p) return p
   const absolute = p.startsWith('/')
   const out: string[] = []
@@ -127,11 +140,12 @@ export function normalize(p: string): string {
     out.push(seg)
   }
   const joined = (absolute ? '/' : '') + out.join('/')
-  // macOS: /tmp IS /private/tmp. One spelling, so one guard covers both.
+  // macOS: /tmp IS /private/tmp. One spelling, so one guard covers both. Linux: no alias, no rewrite.
+  if (platform === 'linux') return joined
   return joined.replace(/^\/tmp(\/|$)/, '/private/tmp$1')
 }
 
-export function laneCopyTarget(lane: string, at: number): string { return `${TMP_ROOT}/hw-${laneSlug(lane)}-${hhmmss(at)}` }
+export function laneCopyTarget(lane: string, at: number, platform: NodeJS.Platform = process.platform): string { return `${tmpRootFor(platform)}/hw-${laneSlug(lane)}-${hhmmss(at)}` }
 
 /** Why each top-level entry is in or out — the answer to "what did my copy get?". */
 export function classifyEntries(entries: readonly string[]): LaneCopyEntry[] {
@@ -145,7 +159,8 @@ export function classifyEntries(entries: readonly string[]): LaneCopyEntry[] {
 }
 
 export function planLaneCopy(req: LaneCopyRequest): LaneCopyPlanResult {
-  const base = normalize(req.base ?? '')
+  const platform = req.platform ?? process.platform
+  const base = normalize(req.base ?? '', platform)
   if (!base.startsWith('/')) return { ok: false, error: 'base must be an absolute path (the candidate or repo to cut from)' }
   const slug = laneSlug(req.lane ?? '')
   if (!slug) return { ok: false, error: 'lane required: a lane id or short name, e.g. "janitor" (letters, digits, dashes)' }
@@ -157,7 +172,7 @@ export function planLaneCopy(req: LaneCopyRequest): LaneCopyPlanResult {
   const copy = entries.filter((e) => e.copied).map((e) => e.name)
   if (!copy.includes('src')) return { ok: false, error: `${base} has no src/: this does not look like a candidate or a repo` }
 
-  const target = laneCopyTarget(slug, req.at)
+  const target = laneCopyTarget(slug, req.at, platform)
   const notes: string[] = []
   let nodeModules: NodeModulesPlan
   if (req.laneClass === 'build') {
@@ -168,15 +183,15 @@ export function planLaneCopy(req: LaneCopyRequest): LaneCopyPlanResult {
   } else {
     if (!req.lockfileSha) return { ok: false, error: 'could not hash package-lock.json, so the toolchain store has no key; pass class "build" for a private clone instead' }
     if (!/^[0-9a-f]{64}$/.test(req.lockfileSha)) return { ok: false, error: 'lockfileSha must be a sha256 hex digest' }
-    const link = storeLinkFor(req.lockfileSha)
+    const link = storeLinkFor(req.lockfileSha, platform)
     // The guard that matters, stated twice on purpose: the store is under /private/tmp/hw-nm, so this
     // can only fire if someone moves the store root into a candidate. Nora, INBOX 10:36 and 10:58.
-    if (isInsideCandidate(link)) return { ok: false, error: `refusing to symlink node_modules out of a release candidate (${link}): a build in this lane would rebuild pty.node inside a delivered base, and it pins the candidate against pruning` }
-    nodeModules = { mode: 'store', link, storeRoot: storeRootFor(req.lockfileSha), sha: req.lockfileSha, materialiseFrom: `${base}/node_modules` }
+    if (isInsideCandidate(link, platform)) return { ok: false, error: `refusing to symlink node_modules out of a release candidate (${link}): a build in this lane would rebuild pty.node inside a delivered base, and it pins the candidate against pruning` }
+    nodeModules = { mode: 'store', link, storeRoot: storeRootFor(req.lockfileSha, platform), sha: req.lockfileSha, materialiseFrom: `${base}/node_modules` }
     notes.push(`test lane: node_modules → ${link} (shared toolchain store, keyed by this lockfile)`)
     notes.push('do NOT run `dist:founder`, `npm i` or a native rebuild here — ask for class "build" and get your own clone')
   }
-  if (isCandidateRoot(base)) notes.push(`cut from the candidate ${base}; nothing in this copy points back into it`)
+  if (isCandidateRoot(base, platform)) notes.push(`cut from the candidate ${base}; nothing in this copy points back into it`)
   return { ok: true, plan: { target, lane: slug, laneClass: req.laneClass, entries, copy, nodeModules, notes } }
 }
 
