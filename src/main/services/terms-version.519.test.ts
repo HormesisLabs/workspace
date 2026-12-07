@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const h = vi.hoisted(() => ({
   fgPid: 101 as number | null,
   exe: new Map<number, string>(),
-  calls: [] as Array<{ cmd: string; args: string[] }>,
+  calls: [] as Array<{ pid: number }>,
   versions: [] as Array<string | null>,
   asks: 1,
   since: 5,
@@ -27,11 +27,24 @@ vi.mock('./claude-discovery', () => ({ foregroundClaudePid: async () => h.fgPid 
 vi.mock('child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof import('child_process')>()
   // proc_pidpath through osascript: the script's argument is the pid; it prints the executable path and a newline.
-  const execFile = (cmd: string, args: string[], _opts: unknown, cb: (e: Error | null, r?: { stdout: string }) => void) => {
-    h.calls.push({ cmd, args })
+  // macOS: the script's argument is the pid; it prints the executable path and a newline.
+  const execFile = (_cmd: string, args: string[], _opts: unknown, cb: (e: Error | null, r?: { stdout: string }) => void) => {
+    h.calls.push({ pid: Number(args.at(-1)) })
     cb(null, { stdout: `${h.exe.get(Number(args.at(-1))) ?? ''}\n` })
   }
   return { ...actual, execFile, default: { ...actual, execFile } }
+})
+// Linux: the kernel's /proc/<pid>/exe link, answered from the same table (both stubs run on every platform).
+vi.mock('fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('fs')>()
+  const readlinkSync = (p: string) => {
+    const pid = Number(/^\/proc\/(\d+)\/exe$/.exec(p)?.[1])
+    h.calls.push({ pid })
+    const exe = h.exe.get(pid)
+    if (exe === undefined) throw Object.assign(new Error(`ENOENT: ${p}`), { code: 'ENOENT' })
+    return exe
+  }
+  return { ...actual, readlinkSync, default: { ...actual, readlinkSync } }
 })
 vi.mock('./terms-accept', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./terms-accept')>()
@@ -55,9 +68,9 @@ const versionsSeen = async (asks = 1) => { h.asks = asks; h.versions = []; await
 beforeEach(() => { h.fgPid = 101; h.exe = new Map([[101, NATIVE]]); h.calls = []; h.since = 5; h.between = () => {} })
 
 describe("519 r4 · the version is the running executable's, pinned", () => {
-  it("reads the foreground claude's executable from the kernel (proc_pidpath), by its pid", async () => {
+  it("reads the foreground claude's executable from the kernel, by its pid", async () => {
     expect(await versionsSeen()).toEqual(['up', '2.1.312'])
-    expect(h.calls).toEqual([{ cmd: '/usr/bin/osascript', args: ['-l', 'JavaScript', '-e', expect.stringContaining('proc_pidpath'), '101'] }])
+    expect(h.calls).toEqual([{ pid: 101 }])
   })
 
   it('X6: an unknown executable is unknown, whatever else the process has mapped', async () => {
