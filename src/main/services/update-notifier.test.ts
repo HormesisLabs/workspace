@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { usePlatform } from './platform.testutil'
 
 const signature = vi.hoisted(() => ({ verify: vi.fn() }))
 vi.mock('./update-signature', () => ({ verifyMacUpdate: signature.verify }))
@@ -26,6 +27,7 @@ vi.mock('./tab-store', () => ({ tabStore: { restartAgentPanes: vi.fn() } }))
 const RESOURCES = '/nonexistent/update-notifier-test/Hormesis Workspace.app/Contents/Resources'
 const realResourcesPath = (process as { resourcesPath?: string }).resourcesPath
 
+usePlatform('darwin') // the updater is macOS-only by design; these tests are about that behaviour
 beforeEach(() => {
   vi.stubGlobal('__HW_OFFICIAL_UPDATES__', true)
   vi.resetModules(); vi.clearAllMocks(); vi.stubEnv('HORMESIS_E2E', '0')

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { usePlatform } from './platform.testutil'
 
 /**
  * 373 (369's fresh-install test): "Update available — v1.0.1" was filed to the digest (`attention: release → digest`), so
@@ -35,6 +36,7 @@ vi.mock('./tab-store', () => ({ tabStore: { restartAgentPanes: vi.fn() } }))
 import { AttentionPolicyHost } from './attention-policy-host'
 import { ATTENTION_DEFAULTS } from '../../shared/attention-policy'
 
+usePlatform('darwin') // the updater is macOS-only by design; these tests are about that behaviour
 beforeEach(() => {
   vi.stubGlobal('__HW_OFFICIAL_UPDATES__', true)
   vi.resetModules(); vi.clearAllMocks(); toasts.length = 0; vi.stubEnv('HORMESIS_E2E', '0')

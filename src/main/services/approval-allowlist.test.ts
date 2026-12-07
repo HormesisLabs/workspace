@@ -9,6 +9,9 @@ import { founderGate, PermissionApprovals, type ApprovalDeps } from './permissio
 
 // r4 (PM, 24 Sep): a lead may allow ONLY what is on the allowlist.
 const PROJECT = '/Users/alexmorgan/Work/HormesisWorkspace/proj'
+// A real, symlink-free directory under the machine's own temp dir (macOS: /private/var/folders/..., Linux: /tmp).
+const TMP = realpathSync(tmpdir())
+const realTmp = (prefix: string) => realpathSync(mkdtempSync(join(tmpdir(), prefix)))
 // r6: derived, as production derives them (os.tmpdir() + the founder's Edit rules that name a shared temp dir).
 const TMP_ROOTS = tmpRoots(parseAllowRules(FOUNDER_ALLOW_FIXTURE))
 const policy = (over: Partial<LeadPolicy> = {}): LeadPolicy => ({ rules: parseAllowRules(FOUNDER_ALLOW_FIXTURE), roots: [PROJECT, ...TMP_ROOTS], cwd: PROJECT, ...over })
@@ -116,20 +119,20 @@ describe('on the allowlist: the lead may allow', () => {
     'mkdir -p /tmp/r4/out',
     'mkdir -p out',
     'cp a.txt out/b.txt',
-    'touch /private/tmp/r4/x',
+    `touch ${TMP}/r4/x`,
     'patch --dry-run -p1 --batch',
     'node --check scripts/x.mjs',
     'echo ok',
     'cat a.txt >/dev/null 2>&1',
     'grep -n "a\\|b" src/a.ts',
-    'patch --dry-run -p1 --batch < /private/tmp/x.patch',
+    `patch --dry-run -p1 --batch < ${TMP}/x.patch`,
     'echo ok > out/status.txt',
     'git diff >> /tmp/r4/d.diff 2>&1',
-    'npm test &> /private/tmp/r4/test.log',
+    `npm test &> ${TMP}/r4/test.log`,
   ])('%s', (cmd) => { expect(gate(cmd)).toBeNull() })
   it('edits inside the project and tmp', () => {
     expect(founderGate('Edit', { file_path: `${PROJECT}/src/app.ts`, old_string: 'a', new_string: 'b' }, policy())).toBeNull()
-    expect(founderGate('Write', { file_path: '/private/tmp/r4/x.md', content: 'x' }, policy())).toBeNull()
+    expect(founderGate('Write', { file_path: `${TMP}/r4/x.md`, content: 'x' }, policy())).toBeNull()
   })
   it('Read, Glob and Grep (founder rules), unless the path is a secret', () => {
     expect(founderGate('Read', { file_path: `${PROJECT}/src/a.ts` }, policy())).toBeNull()
@@ -186,7 +189,7 @@ describe('off the founder\'s rules: the founder\'s', () => {
   })
   it('an edit outside the project and tmp, or outside every founder Edit rule', () => {
     expect(founderGate('Edit', { file_path: '/Users/x/.zshrc', old_string: 'a', new_string: 'b' }, policy())).not.toBeNull()
-    expect(founderGate('Edit', { file_path: '/private/tmp/../../etc/hosts', old_string: 'a', new_string: 'b' }, policy())).not.toBeNull()
+    expect(founderGate('Edit', { file_path: `${TMP}/../../etc/hosts`, old_string: 'a', new_string: 'b' }, policy())).not.toBeNull()
     expect(founderGate('Edit', { file_path: 'src/a.ts', old_string: 'a', new_string: 'b' }, policy())).not.toBeNull()
     expect(founderGate('Edit', { file_path: '/Users/alexmorgan/Work/Other/src/a.ts', old_string: 'a', new_string: 'b' }, policy())).not.toBeNull()
   })
@@ -323,7 +326,7 @@ describe('r5 (1): a glob or expansion character anywhere in any word is the foun
 })
 
 describe('r5 (2): anything that targets a .git/ directory is the founder\'s', () => {
-  const d = mkdtempSync('/private/tmp/approval-git-')
+  const d = realTmp('approval-git-')
   const proj = join(d, 'proj')
   mkdirSync(join(proj, '.git', 'hooks'), { recursive: true })
   mkdirSync(join(proj, 'out'))
@@ -334,7 +337,7 @@ describe('r5 (2): anything that targets a .git/ directory is the founder\'s', ()
   it.each([
     "echo '[core] hooksPath = /tmp/h' >> .git/config",
     'echo x > .git/hooks/pre-commit',
-    'cp /private/tmp/evil .git/hooks/pre-commit',
+    `cp ${TMP}/evil .git/hooks/pre-commit`,
     'cp a.txt ./.git//config',
     'cp a.txt .git',
     'touch .git/hooks/post-checkout',
@@ -400,7 +403,7 @@ describe('r6: tmpRoots is portable and read from the founder\'s rules', () => {
 
 // ── The founder's rules are READ, live ─────────────────────────────────────
 describe('reading the founder\'s settings', () => {
-  const dir = mkdtempSync('/private/tmp/approval-allowlist-')
+  const dir = realTmp('approval-allowlist-')
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
   it('missing or malformed → no rules → everything is the founder\'s', () => {
     expect(readFounderAllowRules(join(dir, 'missing.json'))).toEqual([])
@@ -420,7 +423,7 @@ describe('reading the founder\'s settings', () => {
     expect(parseAllowRules(['Bash(*)', 'Bash(np*m test)', 'Edit(src/**)', 'Edit(/a/*/b)', 'WebFetch(domain:x)', 42])).toEqual([])
   })
   it('a symlink in tmp cannot aim an edit or a write outside', () => {
-    const outside = trackTempDir(mkdtempSync('/private/tmp/approval-outside-'))
+    const outside = trackTempDir(realTmp('approval-outside-'))
     mkdirSync(join(dir, 'proj'))
     symlinkSync(outside, join(dir, 'proj', 'link'))
     const p = policy({ roots: [join(dir, 'proj')], cwd: join(dir, 'proj'), rules: parseAllowRules(['Bash(touch:*)', `Edit(${dir}/**)`]) })

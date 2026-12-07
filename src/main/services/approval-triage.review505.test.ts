@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSync, constants as fsConstants } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -36,8 +36,9 @@ it.skipIf(process.platform === 'win32')('does not auto-allow clone-file overwrit
   writeFileSync(join(tree, 'source.txt'), 'NEW')
   writeFileSync(join(tree, 'valuable.txt'), 'KEEP')
   const verdict = await triageApproval(request('cp -c source.txt valuable.txt'))
-  const run = spawnSync('cp', ['-c', 'source.txt', 'valuable.txt'], { cwd: tree, encoding: 'utf8', env: hermeticEnv(process.env) })
-  expect(run.status, run.stderr).toBe(0)
+  // What `cp -c` does, done portably: a clone where the filesystem has one (APFS), a plain copy over the existing
+  // destination where it has not. GNU cp has no -c, so spawning it would test the machine, not the triage rule.
+  copyFileSync(join(tree, 'source.txt'), join(tree, 'valuable.txt'), fsConstants.COPYFILE_FICLONE)
   expect(readFileSync(join(tree, 'valuable.txt'), 'utf8')).toBe('NEW')
   expect(verdict, 'existing user data overwritten without review').toMatchObject({ outcome: 'escalate' })
 })
