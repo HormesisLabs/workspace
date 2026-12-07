@@ -92,7 +92,6 @@ function jetbrains(
     pathBins: [pathBin],
     winCandidates: bases.map((b) => `${b}\\${exe}`),
     linuxCandidates: [
-      `/usr/local/bin/${pathBin}`,
       `~/.local/share/JetBrains/Toolbox/scripts/${pathBin}`,
       `/opt/${linuxDir}*/bin/${pathBin}.sh`,
     ],
@@ -112,8 +111,6 @@ export const REGISTRY: EditorDef[] = [
       '%PROGRAMFILES%\\Microsoft VS Code\\Code.exe',
     ],
     linuxCandidates: [
-      '/usr/bin/code',
-      '/usr/local/bin/code',
       '/snap/bin/code',
       '/opt/VSCode*/bin/code',
       '/var/lib/flatpak/exports/bin/com.visualstudio.code',
@@ -131,8 +128,6 @@ export const REGISTRY: EditorDef[] = [
       '%PROGRAMFILES%\\Microsoft VS Code Insiders\\Code - Insiders.exe',
     ],
     linuxCandidates: [
-      '/usr/bin/code-insiders',
-      '/usr/local/bin/code-insiders',
       '/snap/bin/code-insiders',
       '/opt/VSCode-Insiders*/bin/code-insiders',
     ],
@@ -144,7 +139,7 @@ export const REGISTRY: EditorDef[] = [
     name: 'Cursor',
     pathBins: ['cursor'],
     winCandidates: ['%LOCALAPPDATA%\\Programs\\cursor\\Cursor.exe'],
-    linuxCandidates: ['/usr/bin/cursor', '/usr/local/bin/cursor', '/opt/cursor*/cursor'],
+    linuxCandidates: ['/opt/cursor*/cursor'],
     buildArgs: vscodeArgs,
     deepLinkScheme: 'cursor',
   },
@@ -157,8 +152,6 @@ export const REGISTRY: EditorDef[] = [
       '%PROGRAMFILES%\\VSCodium\\VSCodium.exe',
     ],
     linuxCandidates: [
-      '/usr/bin/codium',
-      '/usr/local/bin/codium',
       '/snap/bin/codium',
       '/opt/VSCodium*/bin/codium',
       '/var/lib/flatpak/exports/bin/com.vscodium.codium',
@@ -175,8 +168,6 @@ export const REGISTRY: EditorDef[] = [
       '%PROGRAMFILES%\\Sublime Text 3\\sublime_text.exe',
     ],
     linuxCandidates: [
-      '/usr/bin/subl',
-      '/usr/local/bin/subl',
       '/snap/bin/sublime-text',
       '/opt/sublime_text/sublime_text',
       '/var/lib/flatpak/exports/bin/com.sublimetext.three',
@@ -189,7 +180,7 @@ export const REGISTRY: EditorDef[] = [
     name: 'Zed',
     pathBins: ['zed'],
     winCandidates: ['%LOCALAPPDATA%\\Programs\\Zed\\Zed.exe'],
-    linuxCandidates: ['/usr/bin/zed', '/usr/local/bin/zed', '/opt/zed*/bin/zed'],
+    linuxCandidates: ['/opt/zed*/bin/zed'],
     buildArgs: suffixArgs,
   },
   {

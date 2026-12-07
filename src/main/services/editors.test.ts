@@ -117,7 +117,7 @@ describe('resolveExe on linux', () => {
 
 describe('resolveExe on macOS and Windows is unchanged', () => {
   it('macOS ignores Linux candidate locations', () => {
-    const probe = probeFor({ platform: 'darwin', files: ['/usr/bin/code'] })
+    const probe = probeFor({ platform: 'darwin', files: ['/snap/bin/code'] })
     expect(resolveExe(def('vscode'), probe)).toBeNull()
   })
 
@@ -142,7 +142,7 @@ describe('resolveExe on macOS and Windows is unchanged', () => {
     expect(resolved).toContain('Microsoft VS Code')
     expect(resolved!.endsWith('Code.exe')).toBe(true)
 
-    const linuxOnly = probeFor({ platform: 'win32', env, files: ['/usr/bin/code'] })
+    const linuxOnly = probeFor({ platform: 'win32', env, files: ['/snap/bin/code'] })
     expect(resolveExe(def('vscode'), linuxOnly)).toBeNull()
   })
 })
