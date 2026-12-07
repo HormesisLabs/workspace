@@ -98,9 +98,20 @@ Not verified headless:
 | `npm run test:mcp` | Pass, 3 of 3 |
 | `npm test -- --maxWorkers=2` (Node 26, isolated `HOME`) | **Fail**: 1,641 failed, 20,401 passed, 607 skipped of 22,649 tests; 246 of 2,162 files failed; 2 unhandled rejections; 19 m 58 s |
 
-A second full run on Node 22 (what CI uses) was started to separate Node 26
-noise. It was killed by memory pressure after 62 of 2,162 files and was not
-restarted. What it did show is used below and marked as partial.
+The Node 26 numbers above are mostly noise (cause 1 below). A full rerun on
+Node 22, which is what CI uses, is the number to compare against:
+
+| Commit | Node | Failed | Passed | Skipped | Files failed |
+|---|---|---|---|---|---|
+| `6576ebf` (1.0.6) | 26.13.1 | 1,641 | 20,401 | 607 | 246 of 2,162 |
+| `b9e7d48` (`main` after an upstream merge) | 22.23.5 | **80** | 21,999 | 612 | 30 of 2,170 |
+| `d806080` (`main` plus Linux Antigravity support) | 22.23.5 | 81 | 22,016 | 612 | 31 of 2,174 |
+
+The Node 22 runs had `better-sqlite3` rebuilt for Node first
+(`npm rebuild better-sqlite3`), so cause 2 does not appear in them either. The
+80 failures are the same tests in both Node 22 runs. The one extra on the
+Antigravity commit, in `accounts/account-truth-host.test.ts`, is flaky: it
+passed in 2 of 3 reruns of that file.
 
 ### Classification
 
@@ -109,9 +120,9 @@ Classes: **(a)** product bug on Linux, **(b)** test assumes macOS output,
 
 | # | Class | Tests | Files | Cause |
 |---|---|---|---|---|
-| 1 | (c) | ~1,560 | 216 renderer, 1 main | Node 26 defines a global `localStorage` that is `undefined` without `--localstorage-file`, and it shadows the happy-dom one. `TypeError: Cannot read properties of undefined (reading 'clear' / 'setItem' / 'getItem')`. Partial Node 22 run: 45 of these files ran and all 45 passed. The remaining 172 are inferred, not observed. |
+| 1 | (c) | ~1,560 | 216 renderer, 1 main | Node 26 defines a global `localStorage` that is `undefined` without `--localstorage-file`, and it shadows the happy-dom one. `TypeError: Cannot read properties of undefined (reading 'clear' / 'setItem' / 'getItem')`. Confirmed: none of these fail on Node 22. |
 | 2 | (c) | 1 | `never-briefed-wiring.c1` | `better_sqlite3.node ... compiled against a different Node.js version using NODE_MODULE_VERSION 146`. Caused by running `rebuild:native` (Electron ABI) before the tests. CI does not. The second failure in this file is probably a consequence. |
-| 3 | (a) | 13 | `worker-trees/deps*`, `patch-deps*`, `quill-s2*`, `quill-s3*`, `sweep.435` | `cp -c` from `work-volume/copy.ts` `copyArgs`. GNU cp: `cp: invalid option -- 'c'`. `node_modules` is never cloned into a worker tree. |
+| 3 | (a) | 16 | `worker-trees/deps*`, `patch-deps*`, `quill-s2*`, `quill-s3*`, `sweep.435` | `cp -c` from `work-volume/copy.ts` `copyArgs`. GNU cp: `cp: invalid option -- 'c'`. `node_modules` is never cloned into a worker tree. |
 | 4 | (a) | 1 | `approval-triage.review505` | Same `cp -c`, in `clone-file.ts` (`/bin/cp -c`). Not on the original suspect list. |
 | 5 | (a) | 9 | `lane-copy/host.495`, `host.506`, `quill-race.495` | `lane-copy/plan.ts` hard-codes `TMP_ROOT = '/private/tmp'` and rewrites `/tmp` to `/private/tmp`. `EACCES: permission denied, mkdir '/private/tmp'`. Not on the original suspect list. |
 | 6 | (a) | 4 | `terms-version.519` | `executableOf` returns `null` off darwin, so the running Claude version is never read: `expected [ 'up', null ] to deeply equal [ 'up', '2.1.312' ]`. |
@@ -120,12 +131,15 @@ Classes: **(a)** product bug on Linux, **(b)** test assumes macOS output,
 | 9 | (b) | 38 | `update-notifier*` (7 files), `update-signature` | The updater is deliberately macOS-only (`UPDATE_FEED_PLATFORMS = ['darwin']`, and `update-signature.ts` returns early off darwin). The tests read the real `process.platform`, so they see no update activity. Also the source of the 2 unhandled rejections. Fix belongs in the tests (inject the platform), not in the updater. |
 | 10 | (b) | 1 | `node-missing.411` | Asserts `which node` fails with `PATH=/usr/bin:/bin`. This distro installs Node at `/usr/bin/node`. |
 | 11 | (b), maybe (a) | 1 | `worker-trees/reclaim.717` | Expects a deleted and recreated reflog to get a new inode. ext4 reused the inode (`expected 46401475 not to be 46401475`). The product uses the inode as a branch generation, so this may also be a real weakness on ext4. Needs a closer look. |
-| 12 | unclassified | 1 | `codex-approval-evidence` | "reads the actual bounded on-disk format": `expected [] to have a length of 1`. Also fails on Node 22. Not investigated. |
-| 13 | unclassified | 1 | `scratch-gc/archive-then-delete.311` | "changed while archiving": `expected [] to deeply equal [ {...} ]`. Possibly mtime granularity. Not investigated. |
+| 12 | unclassified | 1 | `codex-approval-evidence` | "reads the actual bounded on-disk format": `expected [] to have a length of 1`. Not investigated. |
+| 13 | unclassified | 1 | `scratch-gc/archive-then-delete.311` | "changed while archiving": `expected [] to deeply equal [ {...} ]`. Possibly mtime granularity. Passed on both Node 22 runs, so likely flaky. Not investigated. |
 | 14 | unclassified | 1 | `agent-auto-reply-state.500` | `STACK_TRACE_ERROR`, which looks like a timeout under load. Other tests in the file passed. |
-| 15 | unclassified | ~7 | renderer | Seven `camera-reset render loop` errors and a handful of geometry assertions in files that also hit cause 1. Probably knock-on, but unproven until a clean Node 22 run. |
+| 15 | unclassified | 7 | `home-work-model` (5), `home/lane-rows` (1), `home/resource-strip-model` (1) | Still fail on Node 22, so they are not knock-on from cause 1. Mostly a "Done today" group that comes back empty (`expected undefined to match object { group: 'Done today', ... }`). A date or time zone assumption is the first guess. Not investigated. |
 
-Totals do not sum exactly to 1,641 because several files mix causes.
+On Node 22 only causes 3 to 15 remain, without cause 13, which did not recur.
+They account for all 80 failed tests plus one file that fails to load: 31
+product bugs (16 + 1 + 9 + 4 + 1), 41 macOS test assumptions, and 9
+unclassified.
 
 ## 4. Suspect list, checked against the source
 
