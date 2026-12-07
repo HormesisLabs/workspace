@@ -85,7 +85,7 @@ function entryWorks(e: Partial<AntigravityMcpEntry> | undefined): boolean {
 }
 
 export async function installIntoAntigravity(opts: { force?: boolean; backup?: (path: string) => Promise<void> } = {}): Promise<AntigravityInstallReport> {
-  assertPrimaryForGlobalWrite('Install Workspace into Antigravity (mcp_config.json, skill)')
+  assertPrimaryForGlobalWrite('Install Workspace into Antigravity (mcp_config.json, skill)', process.env, 'antigravity')
   const backup = opts.backup ?? backupConfigFile
   const file = mcpConfigPath()
   const skillDir = sharedSkillDir()
@@ -175,6 +175,7 @@ export async function installIntoAntigravity(opts: { force?: boolean; backup?: (
       const synced = syncClaudeSkill({
         appPath: app.getAppPath(),
         targetDirOverride: skillDir,
+        consent: 'antigravity',
       })
       skillResult = {
         status: synced.status === 'wrote' ? 'installed' : synced.status === 'skipped' || synced.status === 'kept' ? 'unchanged' : 'skipped',
@@ -192,7 +193,7 @@ export async function installIntoAntigravity(opts: { force?: boolean; backup?: (
 }
 
 export async function removeFromAntigravity(opts: { backup?: (path: string) => Promise<void>; keepSharedSkill?: boolean } = {}): Promise<AntigravityRemoveReport> {
-  assertPrimaryForGlobalWrite('Remove Workspace from Antigravity (mcp_config.json, skill)')
+  assertPrimaryForGlobalWrite('Remove Workspace from Antigravity (mcp_config.json, skill)', process.env, 'antigravity')
   const backup = opts.backup ?? backupConfigFile
   const file = mcpConfigPath()
   const skillDir = sharedSkillDir()

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { GlobalConfigConsent } from './GlobalConfigConsent'
-import { GLOBAL_CONFIG_CONSENT_VERSION, type GlobalConfigConsentState } from '../../../shared/global-config-consent'
+import { GLOBAL_CONFIG_CONSENT_VERSION, providerNames, type GlobalConfigConsentState } from '../../../shared/global-config-consent'
 import './onboarding.css'
 
 /**
@@ -18,7 +18,9 @@ export function ConsentUpdateDialog({ onDone }: { onDone: () => void }) {
   const [actions, setActions] = useState<HTMLDivElement | null>(null)
   // A8: what the question is about decides the line under the title (the update's new list, or Codex found since).
   const [about, setAbout] = useState<GlobalConfigConsentState | null>(null)
-  const codexOnly = about !== null && about.earlierAllow !== true && (about.uncovered ?? []).includes('codex')
+  const uncovered = about !== null && about.earlierAllow !== true ? about.uncovered ?? [] : []
+  const newProviderOnly = uncovered.length > 0
+  const newProviderLabel = providerNames(uncovered)
   useEffect(() => { cardRef.current?.focus() }, [])
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -43,7 +45,7 @@ export function ConsentUpdateDialog({ onDone }: { onDone: () => void }) {
         <header className="onb-head">
           <div>
             <h2 id="consent-update-title" className="onb-title">Connect Workspace to your agents</h2>
-            <p className="onb-sub">{codexOnly ? 'Codex was set up after you allowed this, so Workspace asks before it changes Codex’s files.' : 'Workspace was updated, and one of its changes needs your answer.'}</p>
+            <p className="onb-sub">{newProviderOnly ? `${newProviderLabel} ${uncovered.length === 1 ? 'was' : 'were'} set up after you allowed this, so Workspace asks before it changes ${uncovered.length === 1 ? `${newProviderLabel}’s` : 'their'} files.` : 'Workspace was updated, and one of its changes needs your answer.'}</p>
           </div>
         </header>
         <div className="onb-body">

@@ -12,6 +12,8 @@ export interface GlobalConfigConsentState {
   secondary: boolean
   /** Codex is installed, so its files are part of the list. */
   codexPresent: boolean
+  /** Antigravity is installed, so its files are part of the list. */
+  antigravityPresent?: boolean
   changes: GlobalConfigChange[]
   /** 411: no Node.js was found, so the hooks and the tools cannot run; nothing that needs it is written. */
   nodeMissing?: boolean
@@ -31,18 +33,20 @@ export interface GlobalConfigConsentState {
   /** A14 (357 G2b): which CLIs are installed (the program, not its config folder). "Connected" names only these; files
    *  written for one that is missing read "configured". Absent (an older main): every listed CLI counts as installed.
    *  G2b r2 (Codex 4): looked up afresh each time; `null` when the lookup failed (unknown, never "installed"). */
-  cli?: Record<ConsentProvider, boolean | null>
+  cli?: Partial<Record<ConsentProvider, boolean | null>>
 }
 
 /** A8 (357 G2b): whose files an answer covers. */
-export type ConsentProvider = 'claude' | 'codex'
+export type ConsentProvider = 'claude' | 'codex' | 'antigravity'
 
-const PROVIDER_NAME: Record<ConsentProvider, string> = { claude: 'Claude', codex: 'Codex' }
-const CLI_NAME: Record<ConsentProvider, string> = { claude: 'Claude Code', codex: 'Codex' }
+const PROVIDER_NAME: Record<ConsentProvider, string> = { claude: 'Claude', codex: 'Codex', antigravity: 'Antigravity' }
+const CLI_NAME: Record<ConsentProvider, string> = { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity' }
 
-/** "Claude", "Claude and Codex". */
+/** "Claude", "Claude and Codex", "Claude, Codex and Antigravity". */
 export function providerNames(providers: ConsentProvider[]): string {
-  return providers.map((p) => PROVIDER_NAME[p]).join(' and ')
+  const names = providers.map((p) => PROVIDER_NAME[p])
+  if (names.length <= 2) return names.join(' and ')
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }
 
 /**
@@ -58,7 +62,7 @@ export function connectionLabel(covered: ConsentProvider[], cli: Partial<Record<
   const unknown = covered.filter((p) => cli[p] !== true && cli[p] !== false)
   const lines: string[] = []
   if (connected.length) lines.push(`Connected to ${providerNames(connected)}`)
-  if (missing.length) lines.push(`Configured for ${providerNames(missing)}: ${missing.length === 1 ? `${CLI_NAME[missing[0]]} isn’t installed` : 'neither is installed'}`)
+  if (missing.length) lines.push(`Configured for ${providerNames(missing)}: ${missing.length === 1 ? `${CLI_NAME[missing[0]]} isn’t installed` : missing.length === 2 ? 'neither is installed' : 'none of them are installed'}`)
   if (unknown.length) {
     const programs = unknown.map((p) => CLI_NAME[p]).join(' and ')
     lines.push(`Configured for ${providerNames(unknown)}: Workspace couldn’t check that ${programs} ${unknown.length === 1 ? 'is' : 'are'} installed`)
