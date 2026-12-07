@@ -237,25 +237,39 @@ function removableRoots(ctx: OpsContext): string[] {
   return [ctx.scratchpadRoot, ctx.tmp, ...availableCopyRoots(ctx), ctx.trashRoot, ctx.toolchainStoreRoot, ...ctx.projectRoots.map((r) => join(r, 'dist-pack'))]
 }
 
-/** The only deletion there is: guarded on the disk (lstat/realpath) and by the shape of each kind, then rm. */
-export async function remove(path: string, ctx: OpsContext): Promise<void> {
-  // 231-r2: not a link, nothing above it a link, really inside a root — checked on the disk now, not on the string.
-  await assertRealUnder(path, removableRoots(ctx))
+/**
+ * What `remove` checks about the SHAPE of a path, before the disk is touched: why it must be refused, or null. Pure, and the
+ * platform is a parameter (only the toolchain-store spelling depends on it), so a test can ask for either platform's roots.
+ * `remove` runs `assertRealUnder` first; this is the second, stricter gate and its order and messages are unchanged.
+ */
+export function removalRefusal(path: string, ctx: OpsContext, platform: NodeJS.Platform = process.platform): string | null {
   const { tmp, scratchpadRoot, trashRoot } = ctx
+  // `<tmp>/hw-x/../../home/y/test-results` begins and ends like a Playwright artifact, and the string checks below only read its
+  // ends. Only the disk check in `remove` (real !== name) refused it; refuse it here too, so neither layer stands alone.
+  if (path.split('/').includes('..')) return `refusing to delete a path with a ".." segment: ${path}`
   const underScratchpad = isUnder(path, scratchpadRoot) && path !== scratchpadRoot
   const hwDir = [tmp, ...availableCopyRoots(ctx)].some((root) => path.startsWith(root + '/') && isLaneCopyName(path.slice(root.length + 1)) && !path.slice(root.length + 1).includes('/'))
   const hwArtifact = [tmp, ...availableCopyRoots(ctx)].some((root) => path.startsWith(root + '/' + HW_PREFIX) && [...PLAYWRIGHT_DIRS].some((n) => path.endsWith('/' + n)))
   const candidateDistPack = new RegExp(`^${tmp}/hormesis-founder-[^/]+/dist-pack$`).test(path)
-  const toolchainStore = isToolchainStoreRoot(path)
+  const toolchainStore = isToolchainStoreRoot(path, platform)
   // A candidate TREE is only ever a `report`, so it reaches here solely through the human confirm.
   const candidateTree = new RegExp(`^${tmp}/hormesis-founder-[^/]+$`).test(path)
   const dmg = path.endsWith('.dmg') && ctx.projectRoots.some((r) => path.startsWith(`${r}/dist-pack/`) && !path.slice(r.length + '/dist-pack/'.length).includes('/'))
   const trashed = isUnder(path, trashRoot) && path !== trashRoot && !path.slice(trashRoot.length + 1).includes('/')
-  if (!underScratchpad && !hwDir && !hwArtifact && !candidateDistPack && !candidateTree && !toolchainStore && !dmg && !trashed) throw new Error(`refusing to delete outside scratch: ${path}`)
-  if ((underScratchpad || hwDir || hwArtifact) && ctx.protectedRoots.some((r) => isUnder(path, r) || isUnder(r, path))) throw new Error(`refusing to delete a protected path: ${path}`)
-  if (/\.jsonl(\.gz)?$|\.gz\.hw\.json$|\.jsonl\.hw-lock(?:\.reclaim)?$/.test(path)) throw new Error(`refusing to delete a transcript: ${path}`)
+  if (!underScratchpad && !hwDir && !hwArtifact && !candidateDistPack && !candidateTree && !toolchainStore && !dmg && !trashed) return `refusing to delete outside scratch: ${path}`
+  if ((underScratchpad || hwDir || hwArtifact) && ctx.protectedRoots.some((r) => isUnder(path, r) || isUnder(r, path))) return `refusing to delete a protected path: ${path}`
+  if (/\.jsonl(\.gz)?$|\.gz\.hw\.json$|\.jsonl\.hw-lock(?:\.reclaim)?$/.test(path)) return `refusing to delete a transcript: ${path}`
   // 311: a release tree is never removed, whatever asked.
-  if (hwDir && isReleaseTreeName(basename(path))) throw new Error(`refusing to delete a release tree: ${path}`)
+  if (hwDir && isReleaseTreeName(basename(path))) return `refusing to delete a release tree: ${path}`
+  return null
+}
+
+/** The only deletion there is: guarded on the disk (lstat/realpath) and by the shape of each kind, then rm. */
+export async function remove(path: string, ctx: OpsContext): Promise<void> {
+  // 231-r2: not a link, nothing above it a link, really inside a root — checked on the disk now, not on the string.
+  await assertRealUnder(path, removableRoots(ctx))
+  const refusal = removalRefusal(path, ctx)
+  if (refusal) throw new Error(refusal)
   await rm(path, { recursive: true, force: true })
 }
 

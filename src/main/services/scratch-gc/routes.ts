@@ -3,6 +3,7 @@ import type { Express, Request, RequestHandler } from 'express'
 import type { ScratchRegistration, ScratchRegistry } from './registry'
 import type { ScratchGcService } from './service'
 import { isLaneCopyName } from './policy'
+import { tmpRootFor } from '../lane-copy/plan'
 
 /**
  * HTTP surface for scratch GC (docs/PLAN-SCRATCH-GC.md):
@@ -45,7 +46,7 @@ export const REGISTER_SCRATCH_NOTE =
 export function installScratchGcApi(app: Express, auth: RequestHandler, host: ScratchApiHost): void {
   app.post('/api/resources/register-scratch', auth, async (req, res) => {
     const body = (req.body ?? {}) as { path?: unknown; label?: unknown; lane?: unknown }
-    if (typeof body.path !== 'string') return void res.status(400).json({ error: 'path required (the absolute dir you created, e.g. /private/tmp/hw-<lane>-<HHMMSS>)' })
+    if (typeof body.path !== 'string') return void res.status(400).json({ error: `path required (the absolute dir you created, e.g. ${tmpRootFor()}/hw-<lane>-<HHMMSS>)` })
     let pane: { paneId: string; name: string | null } | null = null
     try { pane = host.callerPane?.(req) ?? null } catch { pane = null }
     let pathBornAt: number | null = null
