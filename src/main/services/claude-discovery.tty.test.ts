@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { spawn, execFile, type ChildProcess } from 'child_process'
-import { mkdtempSync, symlinkSync, rmSync } from 'fs'
+import { mkdtempSync, symlinkSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { promisify } from 'util'
@@ -17,8 +17,9 @@ const run = (file: string, args: string[]) => execFileP(file, args, { env: herme
  * logic against synthetic process tables; every readiness bug so far lived on
  * the other side of that boundary — the real ps output format, the real
  * kernel's foreground bookkeeping. So this spawns an actual pty (`script`),
- * runs a fake `claude` on it (a symlink to /bin/sleep — execve sets comm from
- * the path's last component, so the kernel reports it as "claude"), and
+ * runs a fake `claude` on it (a symlink to the running node, holding a timer;
+ * execve sets comm from the path's last component, so the kernel reports it
+ * as "claude"), and
  * asserts agentOwnsForeground flips exactly when the kernel's routing does.
  *
  * If the ps column layout, the tpgid parse, or the foreground resolution ever
@@ -72,8 +73,13 @@ d('agentOwnsForeground against a real tty (no mocks)', () => {
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), 'hw-fg-'))
     // execve names the process after the path it was invoked by, so this
-    // sleep IS "claude" as far as the kernel's comm is concerned.
-    symlinkSync('/bin/sleep', join(dir, 'claude'))
+    // node IS "claude" as far as the kernel's comm is concerned. Not a symlink
+    // to /bin/sleep (#41): uutils coreutils (Ubuntu 26.04's default) is a
+    // multi-call binary that dispatches on argv[0] and refuses to run as
+    // "claude" ("Security violation: Requested utility `claude` does not match
+    // executable name"). node ignores argv[0], and it is always present here.
+    symlinkSync(process.execPath, join(dir, 'claude'))
+    writeFileSync(join(dir, 'hold.js'), 'setTimeout(() => {}, Number(process.argv[2]) * 1000)\n')
   })
 
   const panePids: number[] = []
@@ -113,7 +119,7 @@ d('agentOwnsForeground against a real tty (no mocks)', () => {
 
   it('sees a path-launched claude with argv0 longer than 16 bytes take the pty foreground', async () => {
     expect(`${dir}/claude`.length).toBeGreaterThan(16)
-    const pane = await spawnPane(`${dir}/claude 60`)
+    const pane = await spawnPane(`${dir}/claude ${dir}/hold.js 60`)
     expect(await eventually(() => agentOwnsForeground(pane, 'claude'), true)).toBe(true)
     // And the discriminator holds on real data too: this is not a codex.
     expect(await agentOwnsForeground(pane, 'codex')).toBe(false)
@@ -132,7 +138,7 @@ d('agentOwnsForeground against a real tty (no mocks)', () => {
   it('loses ownership when the fake claude exits and the pty moves on', async () => {
     // claude runs 3s, then the same pty runs a plain sleep — the kernel
     // reroutes input, and the signal must follow it down.
-    const pane = await spawnPane(`${dir}/claude 3; sleep 60`)
+    const pane = await spawnPane(`${dir}/claude ${dir}/hold.js 3; sleep 60`)
     expect(await eventually(() => agentOwnsForeground(pane, 'claude'), true)).toBe(true)
     expect(await eventually(() => agentOwnsForeground(pane, 'claude'), false, 12_000)).toBe(true)
   }, 30_000)
