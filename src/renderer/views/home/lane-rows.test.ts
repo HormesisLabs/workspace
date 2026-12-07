@@ -3,7 +3,8 @@ import type { LaneRecord } from '../../../shared/lanes'
 import { laneWaits, laneWorkRows, projectsWithOpenLanes } from './lane-rows'
 import type { HomeAgent } from '../home-map-model'
 
-const NOW = 1_800_000_000_000
+// Local noon, not a UTC instant: "today" starts at local midnight, and 1_800_000_000_000 is local midnight in UTC-8.
+const NOW = new Date(2027, 0, 15, 12).getTime()
 const mk = (id: string, state: LaneRecord['state'], over: Partial<LaneRecord> = {}): LaneRecord => ({
   id, project: 'hw', release: 153, title: `Lane ${id}`,
   owner: { paneId: 'p-o', sessionId: 's-o', name: 'Nils Y.' }, reviewer: { paneId: 'p-r', sessionId: 's-r', name: 'Priya Z.' }, integrator: { paneId: 'p-i', sessionId: 's-i', name: 'Sam' }, lead: { paneId: 'p-lead', sessionId: 's-l', name: 'Orchestrator' },
