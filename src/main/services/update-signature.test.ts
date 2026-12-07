@@ -1,5 +1,6 @@
 import { EventEmitter } from 'events'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { usePlatform } from './platform.testutil'
 
 const f = vi.hoisted(() => ({ signing: vi.fn(), exec: vi.fn(), check: vi.fn() }))
 vi.mock('electron', async () => {
@@ -25,6 +26,7 @@ it.each([requirement, requirement.replace('= TEAMID0000', '= "TEAMID0000"')])('a
 it.each(['XXXXXXXXXX', '"XXXXXXXXXX"', 'TEAMID0000EXTRA', 'PREFIXTEAMID0000', '"TEAMID0000EXTRA"', '"TEAMID0000"EXTRA', '"TEAMID0000', 'TEAMID0000"'])('refuses different, partial or malformed Team ID: %s', team => {
   expect(() => assertTeamRequirement(requirement.replace('= TEAMID0000', `= ${team}`), 'TEAMID0000')).toThrow(/Team ID/)
 })
+usePlatform('darwin') // the updater is macOS-only by design; these tests are about that behaviour
 beforeEach(() => {
   vi.clearAllMocks()
   native.removeAllListeners()

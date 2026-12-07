@@ -104,7 +104,11 @@ afterAll(() => {
 
 describe('411: the resolver on a machine with no Node.js', () => {
   it.skipIf(process.platform === 'win32')('the machine under test really has none on its PATH', () => {
-    expect(spawnSync('which', ['node'], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: env.home } }).status).not.toBe(0)
+    // An empty directory as PATH: distributions differ in whether /usr/bin has a node, so name no real directory.
+    const empty = env.fs.mkdtempSync(join(env.home, 'empty-path-'))
+    try {
+      expect(spawnSync('/bin/sh', ['-c', 'command -v node'], { encoding: 'utf8', env: { PATH: empty, HOME: env.home } }).status).not.toBe(0)
+    } finally { env.fs.rmSync(empty, { recursive: true, force: true }) }
   })
 
   it('finds nothing and says so (null), instead of only falling back to a bare `node`', () => {
