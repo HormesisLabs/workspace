@@ -13,6 +13,7 @@
  * restart of the renderer).
  */
 import * as fs from 'fs'
+import * as os from 'os'
 import * as path from 'path'
 import { spawn } from 'child_process'
 
@@ -21,7 +22,7 @@ export interface DetectedEditor {
   name: string
 }
 
-interface EditorDef {
+export interface EditorDef {
   id: string
   name: string
   /** Executable basenames to look for on PATH (Windows appends `.exe`). */
@@ -30,6 +31,9 @@ interface EditorDef {
   winCandidates?: string[]
   /** macOS candidate absolute paths. */
   macCandidates?: string[]
+  /** Linux candidate paths: absolute, or `~/`-relative (expanded from the home
+   *  dir). A `*` segment is a glob, as in the Windows candidates. */
+  linuxCandidates?: string[]
   /** Build the argv (after the exe) to open `file` at `line`/`col`. */
   buildArgs: (file: string, line?: number, col?: number) => string[]
   /** Optional `scheme://file` deep link, tried if the exe isn't found. */
@@ -68,7 +72,13 @@ function notepadppArgs(file: string, line?: number): string[] {
 /** A JetBrains IDE installs the same launcher exe regardless of how it got
  *  there (Toolbox new/old layout, or the standalone installer), so we glob the
  *  handful of base dirs for `<exe>` once per IDE. */
-function jetbrains(id: string, name: string, exe: string, pathBin: string): EditorDef {
+function jetbrains(
+  id: string,
+  name: string,
+  exe: string,
+  pathBin: string,
+  linuxDir: string = pathBin,
+): EditorDef {
   const bases = [
     '%LOCALAPPDATA%\\Programs\\*\\bin',
     '%LOCALAPPDATA%\\JetBrains\\Toolbox\\apps\\*\\ch-*\\*\\bin',
@@ -81,13 +91,18 @@ function jetbrains(id: string, name: string, exe: string, pathBin: string): Edit
     name,
     pathBins: [pathBin],
     winCandidates: bases.map((b) => `${b}\\${exe}`),
+    linuxCandidates: [
+      `/usr/local/bin/${pathBin}`,
+      `~/.local/share/JetBrains/Toolbox/scripts/${pathBin}`,
+      `/opt/${linuxDir}*/bin/${pathBin}.sh`,
+    ],
     buildArgs: jetbrainsArgs,
   }
 }
 
 // ---- the registry -------------------------------------------------------
 
-const REGISTRY: EditorDef[] = [
+export const REGISTRY: EditorDef[] = [
   {
     id: 'vscode',
     name: 'VS Code',
@@ -95,6 +110,14 @@ const REGISTRY: EditorDef[] = [
     winCandidates: [
       '%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe',
       '%PROGRAMFILES%\\Microsoft VS Code\\Code.exe',
+    ],
+    linuxCandidates: [
+      '/usr/bin/code',
+      '/usr/local/bin/code',
+      '/snap/bin/code',
+      '/opt/VSCode*/bin/code',
+      '/var/lib/flatpak/exports/bin/com.visualstudio.code',
+      '~/.local/share/flatpak/exports/bin/com.visualstudio.code',
     ],
     buildArgs: vscodeArgs,
     deepLinkScheme: 'vscode',
@@ -107,6 +130,12 @@ const REGISTRY: EditorDef[] = [
       '%LOCALAPPDATA%\\Programs\\Microsoft VS Code Insiders\\Code - Insiders.exe',
       '%PROGRAMFILES%\\Microsoft VS Code Insiders\\Code - Insiders.exe',
     ],
+    linuxCandidates: [
+      '/usr/bin/code-insiders',
+      '/usr/local/bin/code-insiders',
+      '/snap/bin/code-insiders',
+      '/opt/VSCode-Insiders*/bin/code-insiders',
+    ],
     buildArgs: vscodeArgs,
     deepLinkScheme: 'vscode-insiders',
   },
@@ -115,6 +144,7 @@ const REGISTRY: EditorDef[] = [
     name: 'Cursor',
     pathBins: ['cursor'],
     winCandidates: ['%LOCALAPPDATA%\\Programs\\cursor\\Cursor.exe'],
+    linuxCandidates: ['/usr/bin/cursor', '/usr/local/bin/cursor', '/opt/cursor*/cursor'],
     buildArgs: vscodeArgs,
     deepLinkScheme: 'cursor',
   },
@@ -126,6 +156,14 @@ const REGISTRY: EditorDef[] = [
       '%LOCALAPPDATA%\\Programs\\VSCodium\\VSCodium.exe',
       '%PROGRAMFILES%\\VSCodium\\VSCodium.exe',
     ],
+    linuxCandidates: [
+      '/usr/bin/codium',
+      '/usr/local/bin/codium',
+      '/snap/bin/codium',
+      '/opt/VSCodium*/bin/codium',
+      '/var/lib/flatpak/exports/bin/com.vscodium.codium',
+      '~/.local/share/flatpak/exports/bin/com.vscodium.codium',
+    ],
     buildArgs: vscodeArgs,
   },
   {
@@ -136,6 +174,14 @@ const REGISTRY: EditorDef[] = [
       '%PROGRAMFILES%\\Sublime Text\\sublime_text.exe',
       '%PROGRAMFILES%\\Sublime Text 3\\sublime_text.exe',
     ],
+    linuxCandidates: [
+      '/usr/bin/subl',
+      '/usr/local/bin/subl',
+      '/snap/bin/sublime-text',
+      '/opt/sublime_text/sublime_text',
+      '/var/lib/flatpak/exports/bin/com.sublimetext.three',
+      '~/.local/share/flatpak/exports/bin/com.sublimetext.three',
+    ],
     buildArgs: suffixArgs,
   },
   {
@@ -143,6 +189,7 @@ const REGISTRY: EditorDef[] = [
     name: 'Zed',
     pathBins: ['zed'],
     winCandidates: ['%LOCALAPPDATA%\\Programs\\Zed\\Zed.exe'],
+    linuxCandidates: ['/usr/bin/zed', '/usr/local/bin/zed', '/opt/zed*/bin/zed'],
     buildArgs: suffixArgs,
   },
   {
@@ -165,21 +212,59 @@ const REGISTRY: EditorDef[] = [
   jetbrains('rubymine', 'RubyMine', 'rubymine64.exe', 'rubymine'),
   jetbrains('datagrip', 'DataGrip', 'datagrip64.exe', 'datagrip'),
   jetbrains('rustrover', 'RustRover', 'rustrover64.exe', 'rustrover'),
-  jetbrains('android-studio', 'Android Studio', 'studio64.exe', 'studio'),
+  jetbrains('android-studio', 'Android Studio', 'studio64.exe', 'studio', 'android-studio'),
 ]
 
 // ---- filesystem probing -------------------------------------------------
 
-/** Expand `%VAR%` references using the process environment. Unknown vars
+/** Everything resolution reads from the host: platform, home, env, and the
+ *  filesystem. Injected so tests can run on any CI host with a fake layout. */
+export interface ProbeEnv {
+  platform: NodeJS.Platform
+  home: string
+  env: NodeJS.ProcessEnv
+  isFile: (p: string) => boolean
+  listDir: (dir: string) => string[]
+}
+
+/** The real host probe, used when no fake is injected. */
+export function defaultProbeEnv(): ProbeEnv {
+  return {
+    platform: process.platform,
+    home: os.homedir(),
+    env: process.env,
+    isFile: (p) => {
+      try {
+        return fs.statSync(p).isFile()
+      } catch {
+        return false
+      }
+    },
+    listDir: (dir) => {
+      try {
+        return fs.readdirSync(dir)
+      } catch {
+        return []
+      }
+    },
+  }
+}
+
+/** Expand a leading `~/` from the probe's home directory (never the real one in tests). */
+function expandHome(template: string, home: string): string {
+  return template.startsWith('~/') ? home + template.slice(1) : template
+}
+
+/** Expand `%VAR%` references using the probe's environment. Unknown vars
  *  expand to empty, which makes the resulting path fail the existence check. */
-function expandEnv(template: string): string {
-  return template.replace(/%([^%]+)%/g, (_m, name) => process.env[name] ?? '')
+function expandEnv(template: string, probe: ProbeEnv): string {
+  return template.replace(/%([^%]+)%/g, (_m, name) => probe.env[name] ?? '')
 }
 
 /** Expand a path that may contain `*` glob segments into the set of existing
  *  matches. A segment without `*` is just appended; a `*` segment lists the
  *  parent directory and keeps entries matching the (case-insensitive) pattern. */
-function expandGlob(pattern: string): string[] {
+function expandGlob(pattern: string, probe: ProbeEnv): string[] {
   const segs = pattern.split(/[\\/]+/).filter((s) => s.length > 0)
   if (segs.length === 0) return []
   // First segment is the drive (`C:`) on Windows or `` (absolute root) on posix.
@@ -193,44 +278,28 @@ function expandGlob(pattern: string): string[] {
         'i',
       )
       for (const r of roots) {
-        let entries: string[] = []
-        try {
-          entries = fs.readdirSync(r)
-        } catch {
-          continue
-        }
-        for (const e of entries) if (re.test(e)) next.push(path.join(r, e))
+        for (const e of probe.listDir(r)) if (re.test(e)) next.push(path.join(r, e))
       }
     } else {
       for (const r of roots) next.push(path.join(r, seg))
     }
     roots = next
   }
-  return roots.filter((p) => {
-    try {
-      return fs.statSync(p).isFile()
-    } catch {
-      return false
-    }
-  })
+  return roots.filter((p) => probe.isFile(p))
 }
 
 /** Find an editor binary on PATH, accepting only real executables (`.exe` on
  *  Windows — never a `.cmd`/`.bat` shim, which can't be spawned without a
  *  shell and would reintroduce an injection surface). */
-function findOnPath(bins: string[]): string | null {
+function findOnPath(bins: string[], probe: ProbeEnv): string | null {
   if (bins.length === 0) return null
-  const exts = isWin ? ['.exe'] : ['']
-  const dirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean)
+  const exts = probe.platform === 'win32' ? ['.exe'] : ['']
+  const dirs = (probe.env.PATH || '').split(path.delimiter).filter(Boolean)
   for (const b of bins) {
     for (const d of dirs) {
       for (const ext of exts) {
         const p = path.join(d, b + ext)
-        try {
-          if (fs.statSync(p).isFile()) return p
-        } catch {
-          // not here — keep looking
-        }
+        if (probe.isFile(p)) return p
       }
     }
   }
@@ -238,13 +307,22 @@ function findOnPath(bins: string[]): string | null {
 }
 
 /** Resolve the launch executable for an editor def, or null if not installed. */
-function resolveExe(def: EditorDef): string | null {
-  const candidates = isWin ? def.winCandidates : isMac ? def.macCandidates : undefined
+export function resolveExe(def: EditorDef, probe: ProbeEnv = defaultProbeEnv()): string | null {
+  const candidates =
+    probe.platform === 'win32'
+      ? def.winCandidates
+      : probe.platform === 'darwin'
+        ? def.macCandidates
+        : probe.platform === 'linux'
+          ? def.linuxCandidates
+          : undefined
   for (const c of candidates ?? []) {
-    const matches = expandGlob(expandEnv(c))
+    const expanded =
+      probe.platform === 'linux' ? expandHome(c, probe.home) : expandEnv(c, probe)
+    const matches = expandGlob(expanded, probe)
     if (matches.length > 0) return matches[0]
   }
-  return findOnPath(def.pathBins)
+  return findOnPath(def.pathBins, probe)
 }
 
 // ---- public API ---------------------------------------------------------
