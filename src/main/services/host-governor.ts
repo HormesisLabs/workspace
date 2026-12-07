@@ -18,7 +18,7 @@ import { readSharedProcessSnapshot } from './process-snapshot'
  * and the broker grants nothing.
  */
 import { execFile } from 'child_process'
-import { appendFile, statfs } from 'fs/promises'
+import { appendFile, readFile, statfs } from 'fs/promises'
 import { realpathSync } from 'fs'
 import os from 'os'
 import { app } from 'electron'
@@ -78,6 +78,12 @@ export interface HostGovernorDeps {
   memStats?: () => Promise<string>
   /** 597: independent read so an unavailable kernel level cannot discard pressure/swap. */
   kernelMemLevel?: () => Promise<string>
+  /**
+   * The text of `/proc/meminfo`; wired on Linux only (absent elsewhere, which keeps macOS and Windows as they were).
+   * Its presence is the Linux branch of the sample: `MemAvailable` replaces `os.freemem()` (which on Linux is
+   * `MemFree` and ignores reclaimable page cache), and swap is `SwapTotal - SwapFree` of `SwapTotal`. Throws when unreadable.
+   */
+  memInfo?: () => Promise<string>
   memoryFloorPercent?: () => number | undefined
   freeDisk: () => Promise<number | null>
   loadavg: () => number
@@ -140,6 +146,25 @@ export function compressedMemFromVmStat(text: string): number | null {
   const page = Number(/page size of (\d+) bytes/.exec(text)?.[1] ?? 0)
   const pages = /Pages occupied by compressor:\s+(\d+)/.exec(text)?.[1]
   return page && pages !== undefined ? Number(pages) * page : null
+}
+
+/**
+ * Linux: `/proc/meminfo` → MemAvailable and swap, in bytes (the file prints kB). A field that is not there is null,
+ * never 0. `SwapTotal: 0` is a machine with no swap: 0 used of 0, not an error. SwapFree above SwapTotal (two reads
+ * of a moving counter) never reports negative use.
+ */
+export function parseMemInfo(text: string): { availableMem: number | null; swapUsed: number | null; swapTotal: number | null } {
+  const kb = (name: string): number | null => {
+    const v = new RegExp(`^${name}:\\s+(\\d+)\\s*kB\\s*$`, 'm').exec(text)?.[1]
+    return v === undefined ? null : Number(v) * 1024
+  }
+  const total = kb('SwapTotal')
+  const free = kb('SwapFree')
+  return {
+    availableMem: kb('MemAvailable'),
+    swapTotal: total !== null && free !== null ? total : null,
+    swapUsed: total !== null && free !== null ? Math.max(0, total - free) : null,
+  }
 }
 
 export class HostGovernor {
@@ -223,6 +248,19 @@ export class HostGovernor {
     try { freeDisk = await d.freeDisk() } catch (err) { errors.push(`statfs: ${msg(err)}`) }
     let mem: ReturnType<typeof parseMemSysctl> = { swapUsed: null, swapTotal: null, memPressure: null }
     if (d.memStats) try { mem = parseMemSysctl(await d.memStats()) } catch (err) { errors.push(`sysctl: ${msg(err)}`) }
+    // Linux (own branch): MemAvailable and swap from /proc/meminfo. The compressor and kernel pressure level are macOS
+    // signals with no Linux equivalent and stay null. Unreadable, or no MemAvailable (kernel before 3.14): keep `freeMem`.
+    if (d.memInfo) try {
+      const info = parseMemInfo(await d.memInfo())
+      if (info.availableMem !== null) availableMem = info.availableMem
+      else errors.push('meminfo: MemAvailable missing')
+      mem = { swapUsed: info.swapUsed, swapTotal: info.swapTotal, memPressure: null }
+    } catch (err) { errors.push(`meminfo: ${msg(err)}`) }
+    // What the memory gates may read. macOS grows swap on demand, so the thresholds written for it (swap share, swap
+    // free counted as headroom) mean "real pressure" there. A Linux swap is a fixed size: a small partition or zram sits
+    // full on a healthy machine, and free zram is RAM, not headroom. On Linux swap is reported in the sample and gates
+    // nothing; available RAM alone decides.
+    const gateMem = d.memInfo ? { ...mem, swapUsed: null, swapTotal: null } : mem
     // 642: a Jetsam report that cannot be read keeps the newest one already seen (`nextAdmission` never moves it back).
     let lastJetsamAt: number | null = null
     let jetsamReadOk = false
@@ -247,16 +285,16 @@ export class HostGovernor {
       if (prev) counts = prev.counts
     }
     // 629: kernel pressure plus available RAM; retain the legacy fallback when pressure is unreadable.
-    const memRaw = memoryLevelOf({ ...mem, availableMem, totalMem })
+    const memRaw = memoryLevelOf({ ...gateMem, availableMem, totalMem })
     this.memNonRedStreak = memRaw.level === 'red' ? 0 : this.memNonRedStreak + 1
-    this.memoryRecoveryStreak = memoryBrakeRecovering({ ...mem, availableMem, totalMem }) ? this.memoryRecoveryStreak + 1 : 0
-    const memoryBrake = memoryBrakeActive({ ...mem, availableMem, totalMem }, this.state.memoryBrake, this.memoryRecoveryStreak)
+    this.memoryRecoveryStreak = memoryBrakeRecovering({ ...gateMem, availableMem, totalMem }) ? this.memoryRecoveryStreak + 1 : 0
+    const memoryBrake = memoryBrakeActive({ ...gateMem, availableMem, totalMem }, this.state.memoryBrake, this.memoryRecoveryStreak)
     // 642: the recovery window is memory red too: idle agents keep sleeping and background wakes keep waiting until it
     // closes, instead of flapping open on warn samples (nine times between 10:50 and 11:34Z on 14 Nov).
     const memLevel = memoryBrake || recovering ? 'red' : nextLevel(this.state.memoryBrake ? memRaw.level : this.state.memLevel ?? 'green', memRaw.level, this.memNonRedStreak)
     this.state.memoryBrake = memoryBrake
     if (procs) {
-      try { d.onProcs?.(procs, { availableMem, totalMem, freeDisk, swapUsed: mem.swapUsed, swapTotal: mem.swapTotal, compressedMem, memPressure: mem.memPressure, memoryFloorPercent: d.memoryFloorPercent?.(), memLevel, memoryBrake, admission: this.gate }) } catch (err) { errors.push(`slots: ${msg(err)}`) }
+      try { d.onProcs?.(procs, { availableMem, totalMem, freeDisk, swapUsed: gateMem.swapUsed, swapTotal: gateMem.swapTotal, compressedMem, memPressure: mem.memPressure, memoryFloorPercent: d.memoryFloorPercent?.(), memLevel, memoryBrake, admission: this.gate }) } catch (err) { errors.push(`slots: ${msg(err)}`) }
     }
     this.noteAdmission(gatePrev, this.gate, availableMem)
     const { level, reasons } = levelOf({ cores, load1, availableMem, freeDisk })
@@ -371,6 +409,7 @@ export function hostGovernor(): HostGovernor {
     memStats: () => (process.platform === 'darwin' ? run('sysctl', ['-n', 'vm.swapusage', 'kern.memorystatus_vm_pressure_level']) : Promise.resolve('')),
     memoryFloorPercent: () => getPerformancePrefsSync().heavyMemoryFloorPercent,
     kernelMemLevel: () => (process.platform === 'darwin' ? run('sysctl', ['-n', 'kern.memorystatus_level']) : Promise.resolve('')),
+    ...(process.platform === 'linux' ? { memInfo: () => readFile('/proc/meminfo', 'utf8') } : {}),
     ...(process.platform === 'darwin' ? { lastJetsamAt: () => jetsam.latest() } : {}),
     // 642: agent-requested agent starts wait while the gate holds them (pty-manager reads memory-budget's hold); when it
     // opens, the waiters are tried at once.
