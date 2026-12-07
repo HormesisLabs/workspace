@@ -10,6 +10,8 @@
  * Only Linux has its own branch here. Any other platform gets `comm` back unchanged.
  */
 
+import { posix } from 'path'
+
 export interface ProgramRow { comm?: string | null; command?: string | null }
 
 /** Linux's TASK_COMM_LEN is 16 including the NUL: a name of this many characters or more may have been cut. */
@@ -19,10 +21,8 @@ const RUNTIME = /^(?:node|nodejs|bun|deno|python[\d.]*|ruby|perl)$/
 /** Shells run a script as `sh script`; the script's name is `comm` only for a direct `#!` line, never for `env`. */
 const SHELL = /^(?:sh|bash|dash|zsh|fish)$/
 
-function basename(p: string): string {
-  const i = p.lastIndexOf('/')
-  return i < 0 ? p : p.slice(i + 1)
-}
+/** Only the Linux branch reads a path, and a Linux path splits on `/` whatever host runs the code. */
+const basename = (p: string): string => posix.basename(p)
 
 /** `name` is what the kernel can have reported as `comm` for a file called `full`: the same, or its 15-character cut. */
 function isCommOf(comm: string, full: string): boolean {

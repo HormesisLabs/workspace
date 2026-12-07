@@ -25,7 +25,7 @@ describe('programOf (linux)', () => {
   })
 
   it('a direct `#!` script is the script, whatever interpreter its first line names', () => {
-    expect(programOf({ comm: 'example-tray', command: '/usr/bin/python3.14 /usr/bin/example-tray' }, 'linux')).toBe('/usr/bin/example-tray')
+    expect(programOf({ comm: 'tray-applet', command: '/usr/bin/python3.14 /usr/bin/tray-applet' }, 'linux')).toBe('/usr/bin/tray-applet')
     expect(programOf({ comm: 'example-wrapper', command: '/bin/sh /opt/example/bin/example-wrapper -x' }, 'linux')).toBe('/opt/example/bin/example-wrapper')
   })
 
@@ -43,7 +43,7 @@ describe('programOf (linux)', () => {
   })
 
   it('a kernel thread or a zombie has no argv, so comm stands', () => {
-    expect(programOf({ comm: 'kworker/R-amdxd', command: '[kworker/R-amdxdna_js]' }, 'linux')).toBe('kworker/R-amdxd')
+    expect(programOf({ comm: 'kworker/R-sample', command: '[kworker/R-sample_wq]' }, 'linux')).toBe('kworker/R-sample')
     expect(programOf({ comm: 'claude', command: '[claude] <defunct>' }, 'linux')).toBe('claude')
   })
 
@@ -65,7 +65,7 @@ describe('programOf on other platforms is comm, unchanged', () => {
 describe('executableName', () => {
   it('repairs a cut name from the same file in argv[0], and nothing more', () => {
     expect(executableName({ comm: 'codex-code-mode', command: '/opt/example/codex/codex-code-mode-host --stdio' }, 'linux')).toBe('/opt/example/codex/codex-code-mode-host')
-    expect(executableName({ comm: 'gnome-shell-cal', command: '/usr/libexec/gnome-shell-calendar-server' }, 'linux')).toBe('/usr/libexec/gnome-shell-calendar-server')
+    expect(executableName({ comm: 'sample-long-nam', command: '/usr/libexec/sample-long-name-service' }, 'linux')).toBe('/usr/libexec/sample-long-name-service')
   })
 
   it('never turns an interpreter into its script, which is an argument and may name a project', () => {

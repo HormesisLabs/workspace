@@ -22,7 +22,7 @@ describe('readClaudeProcessEnvs on Linux comm values', () => {
   })
 
   it('does not take claude running as a bundled tool, or a wrapper that only has claude in its name, for a claude', async () => {
-    expect(await pidsFor([r(42, 'claude', 'ugrep -G needle'), r(43, 'hey-claude', '/srv/example/venv/bin/python3 /srv/example/bin/hey-claude run')])).toEqual([])
+    expect(await pidsFor([r(42, 'claude', 'ugrep -G needle'), r(43, 'sample-tool', '/srv/example/venv/bin/python3 /srv/example/bin/sample-tool run')])).toEqual([])
   })
 
   it('never calls ps for the table when rows are given', async () => {
