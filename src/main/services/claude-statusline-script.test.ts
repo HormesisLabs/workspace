@@ -241,7 +241,10 @@ describe('claude statusline script', () => {
    * and so does bash for a compound command: SIGTERM then killed only the shell and orphaned the command. Each case
    * names its shell explicitly, so every CI host covers both whatever its own /bin/sh is.
    */
-  const hasDash = spawnSync('sh', ['-c', 'command -v dash'], { env: hermeticEnv(process.env) }).status === 0
+  const hasDash = (() => {
+    if (process.platform === 'win32') return false // no sh to ask on Windows (windows-test-exec guard)
+    return spawnSync('sh', ['-c', 'command -v dash'], { env: hermeticEnv(process.env) }).status === 0
+  })()
   const shellCases = [
     { shell: 'dash', body: (cmd: string) => cmd, skip: !hasDash, why: 'a lone command: the Debian and Ubuntu /bin/sh shape' },
     { shell: 'bash', body: (cmd: string) => `${cmd}; true`, skip: false, why: 'a compound command, which bash also forks' },
