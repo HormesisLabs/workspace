@@ -9,8 +9,10 @@ import { founderGate, PermissionApprovals, type ApprovalDeps } from './permissio
 
 // r4 (PM, 24 Sep): a lead may allow ONLY what is on the allowlist.
 const PROJECT = '/Users/alexmorgan/Work/HormesisWorkspace/proj'
-// A real, symlink-free directory under the machine's own temp dir (macOS: /private/var/folders/..., Linux: /tmp).
-const TMP = realpathSync(tmpdir())
+// The shared /tmp, resolved: /private/tmp on macOS (what these cases always used), /tmp on Linux. Both are named by
+// the founder's Edit rules in the fixture and are sticky and world-writable, so tmpRoots counts them. Not os.tmpdir():
+// on macOS that is /private/var/folders/..., which is a temp root but outside every founder Edit rule.
+const TMP = realpathSync('/tmp')
 const realTmp = (prefix: string) => realpathSync(trackTempDir(mkdtempSync(join(tmpdir(), prefix))))
 // r6: derived, as production derives them (os.tmpdir() + the founder's Edit rules that name a shared temp dir).
 const TMP_ROOTS = tmpRoots(parseAllowRules(FOUNDER_ALLOW_FIXTURE))
