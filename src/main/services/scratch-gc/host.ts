@@ -16,7 +16,7 @@ import { readProcessRows } from '../pane-archive-signals'
 import { ptyManager } from '../pty-manager'
 import { getScratchGcPrefsSync } from '../settings'
 import { tabStore } from '../tab-store'
-import { TOOLCHAIN_STORE_ROOT } from '../lane-copy/plan'
+import { janitorRootsFor } from './roots'
 import { ScratchRegistry, type ScratchRegistration } from './registry'
 import { describeFreed, freedBytesOf, type FreedBytes } from './freed'
 export { describeFreed, freedBytesOf, type FreedBytes } from './freed'
@@ -44,13 +44,18 @@ import { leaves } from '../../../shared/splitTree'
  * read once per scan, and the ledger, written once per scan, asynchronously. If the worker cannot start or times out,
  * the step fails and the scan is incomplete (nothing deletable): the work never falls back onto this thread.
  *
- *  - Session scratchpads: `/private/tmp/claude-<uid>/<project>/<sessionId>/`.
- *  - Lane dirs: `/private/tmp/hw-*` — owner known only through `workspace.resources.registerScratch`.
+ *  - Session scratchpads: `<tmp>/claude-<uid>/<project>/<sessionId>/` (`<tmp>` is `/private/tmp` on macOS, `/tmp` on Linux).
+ *  - Lane dirs: `<tmp>/hw-*` — owner known only through `workspace.resources.registerScratch`.
  *  - Never: a candidate tree, a repo, the user's home, a transcript.
  */
 
 const logger = getLogger('scratch-gc')
-const TMP = '/private/tmp'
+/** The scan root, from the same platform-aware helper as lane copies (roots.ts): `/private/tmp` on macOS, `/tmp` on Linux. */
+const liveRoots = (external: readonly string[] = []) => janitorRootsFor(process.platform, uid(), external)
+const TMP = liveRoots().tmp
+function uid(): number {
+  try { return userInfo().uid } catch { return 501 }
+}
 /** Scheduled pass cadence and the boot delay (after restore + archive GC). */
 export const SCRATCH_GC_TICK_MS = 60 * 60_000
 export const SCRATCH_GC_STARTUP_DELAY_MS = 90_000
@@ -63,16 +68,12 @@ const WORKER_TIMEOUT_MS = 10 * 60_000
 /** The worker exits after this long idle; the next request starts it again. */
 const WORKER_IDLE_MS = 2 * 60_000
 
-export function scratchpadRoot(): string {
-  let uid = 501
-  try { uid = userInfo().uid } catch { /* default */ }
-  return join(TMP, `claude-${uid}`)
-}
+export function scratchpadRoot(): string { return liveRoots().scratchpadRoot }
 
-export function scratchCopyRootsLive(): string[] { return [TMP, ...availableExternalScratchRoots()] }
+export function scratchCopyRootsLive(): string[] { return liveRoots(availableExternalScratchRoots()).copyRoots }
 
 export function scratchRootsLive(): string[] {
-  return [scratchpadRoot(), ...scratchCopyRootsLive()]
+  return liveRoots(availableExternalScratchRoots()).scratchRoots
 }
 
 export function trashRoot(): string { return join(app.getPath('userData'), 'trash') }
@@ -91,7 +92,7 @@ export function installedBuildVersion(): string | null {
   try { const v = app.getVersion(); return /-founder\.\d+$/.test(v) ? v : null } catch { return null }
 }
 
-/** Candidate trees seen by the last listing (the worker reads /private/tmp; main never does). */
+/** Candidate trees seen by the last listing (the worker reads the tmp root; main never does). */
 let founderTreesSeen: string[] = []
 
 export function protectedRootsLive(): string[] {
@@ -109,7 +110,7 @@ export function referencedStoreShas(): Set<string> {
 
 function opsContext(): OpsContext {
   return {
-    tmp: TMP, copyRoots: availableExternalScratchRoots(), scratchpadRoot: scratchpadRoot(), trashRoot: trashRoot(), toolchainStoreRoot: TOOLCHAIN_STORE_ROOT,
+    tmp: TMP, copyRoots: availableExternalScratchRoots(), scratchpadRoot: scratchpadRoot(), trashRoot: trashRoot(), toolchainStoreRoot: liveRoots().toolchainStoreRoot,
     projectRoots: projectRoots(), referencedStoreShas: [...referencedStoreShas()], installedVersion: installedBuildVersion(),
     protectedRoots: protectedRootsLive(),
     archiveRoot: archiveRootLive(),

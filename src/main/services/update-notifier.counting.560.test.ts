@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { usePlatform } from './platform.testutil'
 import { EngineUpdater, FEED_YML } from './update-engine.testutil'
 
 const state = vi.hoisted(() => ({ dir: '', version: '1.0.4', updater: null as unknown, quit: [] as Array<() => void> }))
@@ -28,6 +29,7 @@ let requests: IncomingHttpHeaders[]
 let engines: EngineUpdater[]
 const resources = (process as { resourcesPath?: string }).resourcesPath
 let status: number
+usePlatform('darwin') // the updater is macOS-only by design; these tests are about that behaviour
 beforeEach(async () => {
   vi.stubGlobal('__HW_OFFICIAL_UPDATES__', true)
   vi.resetModules()

@@ -22,8 +22,8 @@ import { pathInside, realPathOf } from './path-case'
  *     names the folder it sits beside, and that folder RESOLVES inside the managed root. git lists the tree as a
  *     worktree of the record's repository, on the record's branch, descended from the record's `baseSha`.
  *   - THE SAME GENERATION (r3, F3): the seal covers the tree folder's dev, inode and birth time, its gitdir folder's
- *     inode, and the branch reflog's inode, all taken when Workspace made it (`treeGeneration`). A checkout or branch
- *     recreated at the same path and name has new ones, so an old, authentic record never covers it.
+ *     inode, and the branch reflog's inode and birth time (32), all taken when Workspace made it (`treeGeneration`). A
+ *     checkout or branch recreated at the same path and name has new ones, so an old, authentic record never covers it.
  *   - NOTHING TO LOSE: the branch is merged into its base; no tracked change and no untracked file; and `node_modules`,
  *     when Workspace cloned it, still matches the manifest taken at the clone (r3, F1: path, kind, size, mtime and
  *     inode of every entry: `manifestDigest`). A worker may patch node_modules; any change keeps the tree.
@@ -50,6 +50,12 @@ export interface TreeGeneration {
   gitdirIno: number
   /** The branch reflog's inode; null when git keeps no reflog for it (then the tree is never eligible). */
   logIno: number | null
+  /**
+   * 32: the branch reflog's birth time (`birthtimeMs`, from statx on Linux). ext4 hands a freed inode straight back, so
+   * a branch deleted and made again can keep `logIno`; it never keeps the birth time. Null when there is no reflog;
+   * absent in records sealed before this field (those need `reflogKeepsCreation`).
+   */
+  logBirth?: number | null
 }
 
 export interface TreeRecord {
@@ -114,9 +120,9 @@ export function treeGeneration(tree: string, branch: string): TreeGeneration | n
     if (!gd.isDirectory()) return null
     let common = dirname(dirname(gitdir))
     try { common = resolve(gitdir, readFileSync(join(gitdir, 'commondir'), 'utf8').trim()) } catch { /* the usual layout */ }
-    let logIno: number | null = null
-    try { logIno = lstatSync(join(common, 'logs', 'refs', 'heads', ...splitRefName(branch))).ino } catch { /* no reflog */ }
-    return { dev: st.dev, ino: st.ino, birth: st.birthtimeMs, gitdirIno: gd.ino, logIno }
+    let logIno: number | null = null, logBirth: number | null = null
+    try { const log = lstatSync(join(common, 'logs', 'refs', 'heads', ...splitRefName(branch))); logIno = log.ino; logBirth = log.birthtimeMs } catch { /* no reflog */ }
+    return { dev: st.dev, ino: st.ino, birth: st.birthtimeMs, gitdirIno: gd.ino, logIno, logBirth }
   } catch {
     return null
   }
@@ -125,14 +131,17 @@ export function treeGeneration(tree: string, branch: string): TreeGeneration | n
 /**
  * 717: is the tree read now the one the record sealed? The tree folder's inode and birth time and its gitdir's inode
  * must match. `dev` is not compared: APFS gives a volume another device number after a restart. The same branch reflog
- * inode passes. A new one (git rewrites reflogs on `gc`) passes only on positive evidence (`reflogKeepsCreation`);
- * anything uncertain is another tree.
+ * passes only when both its inode AND its birth time are the ones sealed (32: ext4 reuses a freed inode at once, so an
+ * equal inode alone is no proof). Anything else (git rewrites reflogs on `gc`; a record sealed before `logBirth`; a
+ * birth time the filesystem does not report) passes only on positive evidence (`reflogKeepsCreation`); anything
+ * uncertain is another tree.
  */
 export function sameGeneration(rec: TreeRecord, now: TreeGeneration | null): boolean {
   const a = rec.gen
   if (!a || !now || a.ino !== now.ino || a.birth !== now.birth || a.gitdirIno !== now.gitdirIno) return false
   if (a.logIno === null || now.logIno === null) return false
-  return a.logIno === now.logIno || reflogKeepsCreation(rec)
+  const sameLog = a.logIno === now.logIno && typeof a.logBirth === 'number' && a.logBirth > 0 && a.logBirth === now.logBirth
+  return sameLog || reflogKeepsCreation(rec)
 }
 
 /**
@@ -229,7 +238,9 @@ export async function sizeOf(dir: string): Promise<number | null> {
 const HEX = /^[0-9a-f]{40,64}$/
 const isGen = (g: unknown): g is TreeGeneration => !!g && typeof g === 'object' &&
   ['dev', 'ino', 'birth', 'gitdirIno'].every((k) => typeof (g as Record<string, unknown>)[k] === 'number') &&
-  ((g as TreeGeneration).logIno === null || typeof (g as TreeGeneration).logIno === 'number')
+  ((g as TreeGeneration).logIno === null || typeof (g as TreeGeneration).logIno === 'number') &&
+  // 32: absent in older records (then `sameGeneration` needs the reflog's creation line); otherwise a number or null.
+  ((g as TreeGeneration).logBirth === undefined || (g as TreeGeneration).logBirth === null || typeof (g as TreeGeneration).logBirth === 'number')
 
 /** A complete, sealed record, or the reason it is not one. */
 function readRecord(path: string, key: Buffer | null): { rec: TreeRecord } | { why: string } {

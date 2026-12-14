@@ -8,6 +8,8 @@ import { command } from './reclaim-files'
 import { tabStore } from '../tab-store'
 import { buildCommit } from '../build-commit'
 import { isOpenLane } from '../lanes/machine'
+import { getLogger } from '../logger'
+import { noteLsofFailure, type LsofLogSink } from '../lsof-missing'
 
 /** 717: the parties of open lanes: their archived panes keep their folders. */
 export function openLaneParties(): Set<string> {
@@ -30,10 +32,18 @@ export function reclaimLane(record: TreeRecord): ReclaimLane | null {
   return { id: lane.id, owner: lane.owner.name ?? lane.owner.paneId, state: lane.state, proof, ...(recorded ? {} : { released: true }), ...(lane.keptWork?.bundle ? { bundle: lane.keptWork.bundle } : {}) }
 }
 
-/** Failure, permission warning, truncation and timeout all mean in use. Never treat partial lsof output as clear. */
-export const reclaimOpenFiles = (path: string): Promise<boolean> => new Promise(resolve => {
-  execFile('lsof', ['-n', '-P', '-Fn', '+D', path], { timeout: 30_000, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
-    const code = (err as (Error & { code?: number; killed?: boolean }) | null)
+/** Failure, permission warning, truncation and timeout all mean in use. Never treat partial lsof output as clear.
+ *  A missing lsof binary is a failure like any other ("cannot tell"), and the log says so once. */
+export interface OpenFilesIo {
+  run?: (cmd: string, args: string[], opts: { timeout: number; maxBuffer: number }, done: (err: unknown, stdout: string, stderr: string) => void) => unknown
+  platform?: NodeJS.Platform
+  log?: LsofLogSink
+}
+export const reclaimOpenFiles = (path: string, io: OpenFilesIo = {}): Promise<boolean> => new Promise(resolve => {
+  const run = io.run ?? execFile
+  run('lsof', ['-n', '-P', '-Fn', '+D', path], { timeout: 30_000, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
+    const code = (err as (Error & { code?: number | string; killed?: boolean }) | null)
+    if (code) noteLsofFailure(code, io.log ?? getLogger('worker-trees'), io.platform)
     resolve(!!stdout || !!stderr || !!(code && (code.code !== 1 || code.killed)))
   })
 })

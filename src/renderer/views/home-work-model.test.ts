@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { applyWorkReports, cleanWorkText, promptNeedsYou, finalLine, INBOX_NEEDS_YOU_AFTER_MS, inboxNeedsYou, inboxTask, OPEN_HANDOFF_HORIZON_MS, orderedWorkRows, readWorkCloses, reportCloses, serializeWorkCloses, workOwnerName, workRowRelated, workRows, type WorkLastMessage, type WorkObligation } from './home-work-model'
 import type { GraphRunView } from './graph-model'
 import type { AgentInteraction } from '../../shared/agent-interactions'
-const now = new Date('2026-09-14T07:00:00Z').getTime()
+// Local noon, not a UTC instant: "Done today" starts at local midnight, and 07:00Z is local midnight in UTC-7.
+const now = new Date(2026, 8, 14, 12).getTime()
 const agent = { paneId:'pane',sessionId:'current-pty',title:'Worker',state:'working',projectId:'p',displayName:'Lior' }
 const run = (extra:Partial<GraphRunView>={}):GraphRunView => ({runId:'r_mtznresv_6g4b',graph:'Guided inbox & try it',root:'/p',activityCheckedAt:now,domainId:'p',nodes:{design:{state:'running',attempts:2,paneId:'pane',liveSessionId:'restored',liveAgentState:'starting',brief:'**Design** restoration contracts.',lastVerdict:'restoration sequencing, operation handoff/adoption, and storage/entry fallback contracts still require revision.'},design_review:{state:'pending',attempts:0},implement:{state:'pending',attempts:0},verify:{state:'pending',attempts:0}},edges:{design_review:['design'],implement:['design'],verify:['implement']},verifies:{design_review:'design',verify:'implement'},...extra})
 const receipt=(id:string,extra:Partial<AgentInteraction>={}):AgentInteraction=>({id,kind:'delegation',status:'delivered',at:now-1000,updatedAt:now-1000,source:{sessionId:'lead',paneId:'lead',title:'Lead'},target:agent,text:'Review **storage** contracts.',truncated:false,...extra})

@@ -33,6 +33,18 @@ vi.mock('child_process', async (importOriginal) => {
   }
   return { ...actual, execFile, default: { ...actual, execFile } }
 })
+// Linux: the kernel's /proc/<pid>/exe link, answered from the same table (both stubs run on every platform).
+vi.mock('fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('fs')>()
+  const readlinkSync = (p: string) => {
+    const pid = Number(/^\/proc\/(\d+)\/exe$/.exec(p)?.[1])
+    h.calls.push({ cmd: 'readlink', args: [p] })
+    const exe = h.exe.get(pid)
+    if (exe === undefined) throw Object.assign(new Error(`ENOENT: ${p}`), { code: 'ENOENT' })
+    return exe
+  }
+  return { ...actual, readlinkSync, default: { ...actual, readlinkSync } }
+})
 vi.mock('./terms-accept', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./terms-accept')>()
   return {
@@ -57,7 +69,11 @@ beforeEach(() => { h.fgPid = 101; h.exe = new Map([[101, NATIVE]]); h.calls = []
 describe("519 r4 · the version is the running executable's, pinned", () => {
   it("reads the foreground claude's executable from the kernel (proc_pidpath), by its pid", async () => {
     expect(await versionsSeen()).toEqual(['up', '2.1.312'])
-    expect(h.calls).toEqual([{ cmd: '/usr/bin/osascript', args: ['-l', 'JavaScript', '-e', expect.stringContaining('proc_pidpath'), '101'] }])
+    // One lookup, the same one on either platform: osascript on macOS, the /proc link on Linux. The expectation is picked
+    // from process.platform here only because this test drives the real host module end to end (no injection on this path).
+    expect(h.calls).toEqual([process.platform === 'darwin'
+      ? { cmd: '/usr/bin/osascript', args: ['-l', 'JavaScript', '-e', expect.stringContaining('proc_pidpath'), '101'] }
+      : { cmd: 'readlink', args: ['/proc/101/exe'] }])
   })
 
   it('X6: an unknown executable is unknown, whatever else the process has mapped', async () => {

@@ -68,6 +68,8 @@ export interface ArchiveInput {
   /** For tests. */
   now?: number
   timeoutMs?: number
+  /** #15: which platform's name rules the listing check applies (default: this process's). For tests. */
+  platform?: NodeJS.Platform
 }
 
 export type ArchiveOutcome = { ok: true; archive: string | null; files: number; bytes: number } | { ok: false; why: string }
@@ -136,15 +138,23 @@ function decodeTarName(line: string): string {
 const normalName = (n: string): string => n.replace(/^(\.\/)+/, '')
 // v268: macOS bsdtar stores a precomposed (NFC) name decomposed, so the listing check compares both sides in NFD.
 const listName = (n: string): string => normalName(n).normalize('NFD')
+// #15: Linux stores and lists a name byte for byte, so NFC `é` and NFD `e\u0301` are two files there. Folding them would make
+// two real, distinct names collide and refuse a correct archive; comparing exactly is the stricter check, never the looser one.
+const exactName = (n: string): string => normalName(n)
 
 /**
  * 328 (audit 325 P1 5): the archive is verified by IDENTITY — every expected name exactly once, nothing else — never by a
  * count (two copies of one bundle used to pass for two different bundles). Expected names must themselves be distinct.
+ *
+ * #15: `platform` ('linux' only) selects exact name comparison; any other value, or none, keeps the NFD folding macOS needs.
+ * GNU tar and bsdtar print the same escapes under LC_ALL=C (`\303\251`, `\\`, `\n`), which `decodeTarName` undoes, so nothing
+ * depends on which tar is installed.
  */
-export function listingMatches(expected: readonly string[], tarListing: string): boolean {
-  const want = expected.map(listName).sort()
+export function listingMatches(expected: readonly string[], tarListing: string, platform?: NodeJS.Platform): boolean {
+  const fold = platform === 'linux' ? exactName : listName
+  const want = expected.map(fold).sort()
   if (new Set(want).size !== want.length) return false
-  const got = tarListing.split('\n').filter((l) => l && !l.endsWith('/')).map((l) => listName(decodeTarName(l))).sort()
+  const got = tarListing.split('\n').filter((l) => l && !l.endsWith('/')).map((l) => fold(decodeTarName(l))).sort()
   return got.length === want.length && got.every((g, i) => g === want[i])
 }
 
@@ -288,7 +298,7 @@ export async function archiveCopy(input: ArchiveInput): Promise<ArchiveOutcome> 
     const listing = await run('tar', ['-tzf', archive], { timeoutMs, env: { ...process.env, LC_ALL: 'C' } })
     if (listing.code !== 0 || listing.timedOut) { await rm(archive, { force: true }); return { ok: false, why: failed('verifying (tar -t)', listing) } }
     const want = [...keep, ...staged]
-    if (!listingMatches(want, listing.stdout)) { await rm(archive, { force: true }); return { ok: false, why: `the archive's listing does not match its ${want.length} files` } }
+    if (!listingMatches(want, listing.stdout, input.platform ?? process.platform)) { await rm(archive, { force: true }); return { ok: false, why: `the archive's listing does not match its ${want.length} files` } }
     await chmod(archive, 0o600)
     const bytes = await stat(archive).then((s) => s.size, () => 0)
     const hash = createHash('sha256')

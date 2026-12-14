@@ -1,5 +1,6 @@
 import type http from 'node:http'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { usePlatform } from './platform.testutil'
 import { EngineUpdater, FEED_YML, UPDATE_BYTES, startFeed, type FeedAnswer } from './update-engine.testutil'
 
 /**
@@ -42,6 +43,7 @@ const FOUR_HOURS = 4 * 60 * 60 * 1000
 const yml = (version: string): FeedAnswer => ({ status: 200, body: FEED_YML(version), type: 'text/yaml' })
 let closers: Array<() => Promise<void> | void> = []
 
+usePlatform('darwin') // the updater is macOS-only by design; these tests are about that behaviour
 beforeEach(() => {
   vi.stubGlobal('__HW_OFFICIAL_UPDATES__', true) // 564a: source builds compile official updates off
   vi.resetModules(); vi.clearAllMocks(); toasts.length = 0; lines.length = 0; closers = []

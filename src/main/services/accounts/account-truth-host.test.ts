@@ -220,6 +220,9 @@ describe('account-truth', () => {
     const max2Proj = join(store.claudeDirFor(store.get(max2)!), 'projects', '-proj')
     mkdirSync(max2Proj, { recursive: true })
     writeFileSync(join(max2Proj, '0f3c1a2b-4d5e-4f60-8a71-92b3c4d5e6f7.jsonl'), '{"type":"user","message":{"role":"user","content":"hi"}}\n')
+    // The default dir's copy is the frozen one: make it older. Written a few ms apart, ext4 can give both files the same
+    // mtime to the nanosecond, and a tie keeps the default copy.
+    const frozen = new Date(Date.now() - 60_000); utimesSync(join(defaultDir(), 'projects', '-proj', '0f3c1a2b-4d5e-4f60-8a71-92b3c4d5e6f7.jsonl'), frozen, frozen)
     processes.push({ pid: 2, configDir: store.claudeDirFor(store.get(max2)!), paneId: 'p1' })
     // A nested claude from the pane's Bash tool on the default dir does not confuse it (its dir holds a frozen copy too).
     processes.push({ pid: 3, configDir: null, paneId: 'p1' })

@@ -82,8 +82,11 @@ describe('376 the title bar numbers are one', () => {
     const css = readFileSync(join(RENDERER, 'index.css'), 'utf8')
     expect(Number(css.match(/--hw-top-row-h:\s*(\d+)px/)?.[1])).toBe(TOP_ROW_H)
     const main = readFileSync(join(RENDERER, '../main/index.ts'), 'utf8')
-    expect(main).toMatch(/trafficLightPosition: trafficLightPosition\(\)/)
-    expect(main).not.toMatch(/trafficLightPosition: \{/)
+    // The lights' position now comes from windowChromeOptions (services/window-chrome.ts), still derived from title-bar.ts.
+    const chrome = readFileSync(join(RENDERER, '../main/services/window-chrome.ts'), 'utf8')
+    expect(main).toMatch(/\.\.\.windowChromeOptions\(process\.platform\)/)
+    expect(chrome).toMatch(/trafficLightPosition: trafficLightPosition\(\)/)
+    expect(chrome).not.toMatch(/trafficLightPosition: \{/)
     expect(main).toMatch(/trackFullScreen\(mainWindow\)/)
   })
 })

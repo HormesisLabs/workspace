@@ -10,6 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'fs'
 import { dirname } from 'path'
 import { isUnder } from './selector'
+import { tmpRootFor } from '../lane-copy/plan'
 
 export interface ScratchRegistration {
   path: string
@@ -81,7 +82,7 @@ export class RegistryCore {
     if (path.split('/').some((seg) => seg === '..')) return { ok: false, error: 'path must not contain ".."' }
     const roots = typeof this.scratchRoots === 'function' ? this.scratchRoots() : this.scratchRoots
     if (!roots.some((r) => isUnder(path, r) && path !== normalizePath(r))) {
-      return { ok: false, error: `only scratch under ${roots.join(' or ')} can be registered (name yours /private/tmp/hw-<lane>-<HHMMSS>)` }
+      return { ok: false, error: `only scratch under ${roots.join(' or ')} can be registered (name yours ${tmpRootFor()}/hw-<lane>-<HHMMSS>)` }
     }
     const at = this.entries.findIndex((e) => e.path === path)
     const existing = at >= 0 ? this.entries[at] : undefined

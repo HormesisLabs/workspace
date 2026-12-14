@@ -1,6 +1,7 @@
 /** Execution capability is separate from process liveness. No output-age rules,
  * process control, provider configuration writes or automatic recovery. */
 import { readSharedProcessSnapshot } from './process-snapshot'
+import { programOf } from './process-program'
 import { access, constants } from 'node:fs/promises'
 import type { AgentPaneState } from '../../shared/agent-busy'
 import type { LastMessage } from './agent-last-message'
@@ -56,9 +57,12 @@ export async function probeExecutionCapability(input: { state: AgentPaneState; l
   }
 }
 /** One process-table scan per health evaluation; no arguments or terminal text. */
-export async function readRuntimeProcesses(): Promise<RuntimeProcess[]> {
+export function runtimeProcessesFromRows(rows: Array<{ pid: number; ppid: number; comm: string; command: string }>, platform: NodeJS.Platform = process.platform): RuntimeProcess[] {
+  return rows.map(p => ({ pid: p.pid, ppid: p.ppid, command: programOf(p, platform) }))
+}
+export async function readRuntimeProcesses(platform: NodeJS.Platform = process.platform): Promise<RuntimeProcess[]> {
   const { rows } = await readSharedProcessSnapshot()
-  return rows.map(p => ({ pid: p.pid, ppid: p.ppid, command: p.comm }))
+  return runtimeProcessesFromRows(rows, platform)
 }
 
 export interface RuntimePane { sessionId: string; kind: string; pid?: number; state: AgentPaneState; path: string | null }

@@ -29,7 +29,45 @@ export const STATUSLINE_POST_TIMEOUT_MS = 300
 export const STATUSLINE_PATH = '/api/claude-plan-usage'
 export const STATUSLINE_CONTEXT_PATH = '/api/claude-context-window'
 
-export function claudeStatusLineScript(apiKeyPath: string, port: number, statePath: string): string {
+/**
+ * How the script stops the chained command when Claude Code cancels it.
+ *
+ * Everywhere: signal the `sh -c` child. That is enough where the shell execs a lone simple command in place (macOS
+ * /bin/sh is bash, which does). On Linux, /bin/sh is often dash (Debian, Ubuntu), which forks the command instead,
+ * and bash forks too for a compound command; signalling only the shell then orphans the command, which keeps
+ * running and holds Claude Code's stderr pipe open (#41). So on Linux the script also signals every descendant of
+ * the child, read from one `ps` snapshot taken before any signal is sent. macOS and Windows keep the plain kill.
+ */
+function killChainedJs(platform: NodeJS.Platform): string {
+  if (platform !== 'linux') {
+    return `function killChained(child, sig) { try { child.kill(sig); } catch (e) {} }`
+  }
+  return `\
+function killTree(root, sig) {
+  var kids = {};
+  try {
+    var out = require('child_process').spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8', timeout: 1000 }).stdout || '';
+    out.split('\\n').forEach(function (line) {
+      var m = line.trim().match(/^(\\d+)\\s+(\\d+)$/);
+      if (m) (kids[m[2]] = kids[m[2]] || []).push(Number(m[1]));
+    });
+  } catch (e) {}
+  var all = [];
+  var queue = [root];
+  while (queue.length) {
+    var pid = queue.shift();
+    all.push(pid);
+    (kids[pid] || []).forEach(function (k) { if (all.indexOf(k) < 0 && queue.indexOf(k) < 0) queue.push(k); });
+  }
+  all.forEach(function (pid) { try { process.kill(pid, sig); } catch (e) {} });
+}
+function killChained(child, sig) {
+  if (typeof child.pid === 'number') killTree(child.pid, sig);
+  else { try { child.kill(sig); } catch (e) {} }
+}`
+}
+
+export function claudeStatusLineScript(apiKeyPath: string, port: number, statePath: string, platform: NodeJS.Platform = process.platform): string {
   return `\
 'use strict';
 var fs = require('fs');
@@ -145,6 +183,8 @@ function chainedCommand() {
   } catch (e) { return null; }
 }
 
+${killChainedJs(platform)}
+
 function display(raw, done) {
   var cmd = chainedCommand();
   if (!cmd) return done(0);
@@ -155,7 +195,7 @@ function display(raw, done) {
   var ended = false;
   function end(c) { if (ended) return; ended = true; done(c); }
   ['SIGTERM', 'SIGINT', 'SIGHUP'].forEach(function (sig) {
-    process.on(sig, function () { try { child.kill(sig); } catch (e) {} process.exit(1); });
+    process.on(sig, function () { killChained(child, sig); process.exit(1); });
   });
   process.stdout.on('error', function () {});
   child.stdout.pipe(process.stdout, { end: false });

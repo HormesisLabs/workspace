@@ -22,7 +22,7 @@ export const APPROVAL_TRIAGE_RULES: readonly Rule[] = [
   { id: 'tsc-build', description: 'Own-tree tsc --build; every project of its chain writes inside the tree', pattern: /^(?:npx --no-install |npx |)tsc (?:--build|-b)(?: .+)?$/ },
   { id: 'node-test', description: 'Own-tree node test runner', pattern: /^node --test(?: .+)?$/ },
   { id: 'git-read', description: 'Read-only git status, diff, log or show', pattern: /^git (?:status|diff|log|show)(?: .+)?$/ },
-  { id: 'clone-file', description: 'Clone a regular file within the owned tree', pattern: /^cp -c .+ .+$/ },
+  { id: 'clone-file', description: 'Clone a regular file within the owned tree', pattern: /^cp (?:-c|--reflink=auto) .+ .+$/ },
   { id: 'lane-test', description: 'Named test script requires bounded model review', pattern: /^npm run test:[a-zA-Z0-9:_-]+(?: .+)?$/, model: true },
 ]
 const decision = (outcome: TriageDecision['outcome'], tier: TriageDecision['tier'], rule: string, reason: string): TriageDecision => ({ outcome, tier, rule, reason })
@@ -198,7 +198,7 @@ export function triageEnvelope(r: TriageRequest): string | null {
       if (protectedPath.test(word) || word.split(/[/\\]/).includes('..')) return 'protected or traversing path'
       if (tscBin && (word === '--build' || word === '-b')) continue
       if (word.startsWith('-')) {
-        if (!/^(?:--|--no-install|--test|--noEmit|--run|--maxWorkers=[1-4]|--reporter=(?:default|dot|verbose)|--short|--stat|--name-only|--oneline|--no-ext-diff|--no-textconv|-c)$/.test(word)) return 'option outside safe envelope'
+        if (!/^(?:--|--no-install|--test|--noEmit|--run|--maxWorkers=[1-4]|--reporter=(?:default|dot|verbose)|--short|--stat|--name-only|--oneline|--no-ext-diff|--no-textconv|--reflink=auto|-c)$/.test(word)) return 'option outside safe envelope'
       } else {
         if (word.includes(':') && !(argv[0] === 'npm' && argv[1] === 'run' && word === argv[2] && /^test:[a-zA-Z0-9:_-]+$/.test(word))) return 'non-path operand outside safe envelope'
         const path = realPath(resolve(r.cwd, word))
@@ -211,7 +211,10 @@ export function triageEnvelope(r: TriageRequest): string | null {
       if (!contained(root, realpathSync(resolve(r.cwd, 'node_modules', '.bin', binary)))) return 'tool outside owned tree'
     }
     if (argv[0] === 'cp') {
-      if (argv.length !== 4 || argv[1] !== '-c') return 'only a single regular-file clone is safe'
+      // `-c` is the macOS APFS clone, `--reflink=auto` its GNU equivalent (a reflink where the filesystem has one, else a
+      // plain copy). Both are the same safe shape: exactly one flag, one source, one destination. `--reflink=always`
+      // and bare `--reflink` stay outside the envelope.
+      if (argv.length !== 4 || (argv[1] !== '-c' && argv[1] !== '--reflink=auto')) return 'only a single regular-file clone is safe'
       for (const path of argv.slice(2)) if (!contained(root, realPath(resolve(r.cwd, path)))) return 'clone outside owned tree'
       if (!lstatSync(resolve(r.cwd, argv[2])).isFile()) return 'clone source is not a regular file'
       // Review 505 F2: the EFFECTIVE destination (into a directory: its entry of the source's name) must not exist yet.
