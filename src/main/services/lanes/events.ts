@@ -45,7 +45,7 @@ function template(r: LaneRecord, effect: LaneEffect, level: number): { to: LaneR
         : `Lane ${r.id}: you review it. Brief: ${r.brief}.` }
     case 'brief-owner-assigned':
       return { to: 'owner', kind: 'next', text: level === 0
-        ? `Lane ${r.id} is yours: ${r.title}. Brief: ${r.brief}. Base: ${r.base} (cp -c, never edit in place). Reviewer: ${r.reviewer.name ?? r.reviewer.paneId}. Start with workspace.lanes.start({ id: "${r.id}" }) and deliver with workspace.lanes.deliver.`
+        ? `Lane ${r.id} is yours: ${r.title}. Brief: ${r.brief}. Base: ${r.base} (clone it, never edit in place). Reviewer: ${r.reviewer.name ?? r.reviewer.paneId}. Start with workspace.lanes.start({ id: "${r.id}" }) and deliver with workspace.lanes.deliver.`
         : level === 1 ? `Lane ${r.id} is yours. Brief: ${r.brief}. Base: ${r.base}. workspace.lanes.start({ id: "${r.id}" }), then lanes.deliver.`
         : `Lane ${r.id} is yours. Brief: ${r.brief}. lanes.start, then lanes.deliver.` }
     case 'brief-reviewer-delivered': {
@@ -124,7 +124,7 @@ function template(r: LaneRecord, effect: LaneEffect, level: number): { to: LaneR
       }
       const why = (r.gateResult?.summary.split('\n')[0] ?? 'patch does not apply').replace(/^patch does not apply on [^:]*: ?/, '').slice(0, level === 0 ? 160 : 80)
       return { to: 'owner', kind: 'rebase', text: level === 0
-        ? `Lane ${r.id}: your patch does not apply on ${r.base} (round ${r.round}; no review round spent)${why ? ` — ${why}` : ''}. Rebase on that base (a cp -c clone, never edited in place), re-cut the patch and deliver again with workspace.lanes.deliver({ id, patch, sha, report }).${(r.rebase?.count ?? 0) >= 2 ? ' This is the second apply failure in a row: check the lane\'s base with its lead.' : ''}`
+        ? `Lane ${r.id}: your patch does not apply on ${r.base} (round ${r.round}; no review round spent)${why ? ` — ${why}` : ''}. Rebase on that base (a clone of it, never edited in place), re-cut the patch and deliver again with workspace.lanes.deliver({ id, patch, sha, report }).${(r.rebase?.count ?? 0) >= 2 ? ' This is the second apply failure in a row: check the lane\'s base with its lead.' : ''}`
         : level === 1 ? `Lane ${r.id}: patch does not apply on ${r.base} (no round spent). Rebase on it, re-cut, deliver again.`
         : `Lane ${r.id}: patch does not apply on its base. Rebase, re-cut, deliver (no round spent).` }
     }

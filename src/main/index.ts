@@ -41,8 +41,7 @@ import { whenToastListener } from './services/toast-listener'
 import { startDelegationCloses, stopDelegationCloses } from './services/delegation-close-wiring'
 import { restoreSignals, startupScheduler } from './services/startup-scheduler'
 import { startupTimeline } from './services/startup-timeline'
-import { trackFullScreen } from './services/window-chrome'
-import { trafficLightPosition } from '../shared/title-bar'
+import { trackFullScreen, windowChromeOptions } from './services/window-chrome'
 import { tabStore } from './services/tab-store'
 import { accountStore } from './services/accounts/profiles'
 import { signInProblem } from './services/accounts/identity-host'
@@ -181,15 +180,15 @@ function createWindow(): void {
     show: false,
     // macOS 26 "Tahoe" (Liquid Glass) note: this window keeps the legacy
     // opaque-dark posture on purpose. `titleBarStyle: 'hiddenInset'` +
-    // `trafficLightPosition` still lay out correctly under Tahoe (the traffic
+    // `trafficLightPosition` (macOS) still lay out correctly under Tahoe (the traffic
     // lights just render in the new pill), so they're unchanged. We deliberately
     // DO NOT set `vibrancy`/`transparent`: the renderer paints a fully opaque
     // dark theme edge-to-edge, so a translucent material would be painted over
     // (wasted GPU work) or, worse, bleed through at the chrome edges and fight
     // the theme. `backgroundColor` stays opaque to avoid a white flash on show.
-    titleBarStyle: 'hiddenInset',
-    // 376: centred on the top row's centre line (shared/title-bar.ts), not a number of its own.
-    trafficLightPosition: trafficLightPosition(),
+    // The title bar style and traffic-light position come from windowChromeOptions: macOS and Windows as before,
+    // the desktop's native frame on Linux (services/window-chrome.ts).
+    ...windowChromeOptions(process.platform),
     backgroundColor: '#0F0F0E',
     icon: getIconPath(),
     webPreferences: {

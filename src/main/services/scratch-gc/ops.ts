@@ -1,9 +1,10 @@
 import { isSsdWorkPath, safeWorkPath } from '../work-volume/disk'
 import { execFile } from './children'
-import { lstat, mkdir, readdir, rename, rm, stat, statfs, writeFile } from 'fs/promises'
+import { lstat, mkdir, readdir, rename, rm, stat, statfs, utimes, writeFile } from 'fs/promises'
 import { basename, join } from 'path'
 import { isToolchainStoreRoot } from '../lane-copy/plan'
 import { assertRealUnder, linkState } from './link-guard'
+import { isLsofNotInstalled } from '../lsof-missing'
 import { probeOpenFiles, type LsofResult, type OpenFilesProbe } from './open-files'
 import { isUnder } from './selector'
 import type { ScratchEntry } from './service'
@@ -197,24 +198,24 @@ export async function listDirs(ctx: OpsContext): Promise<ScratchEntry[]> {
 }
 
 /** lsof with its exit code kept: "nothing open" (exit 1, no output) is not a failure. */
-function lsof(args: string[], timeout: number): Promise<LsofResult> {
+function lsof(args: string[], timeout: number, platform: NodeJS.Platform): Promise<LsofResult> {
   return new Promise((resolve) => {
     execFile('lsof', ['-n', '-P', '-Fn', ...args], { timeout, maxBuffer: 256 * 1024 * 1024 }, (err, stdout, stderr) => {
       const e = err as (NodeJS.ErrnoException & { code?: number | string; killed?: boolean; signal?: string | null }) | null
       const timedOut = !!e && (e.killed === true || !!e.signal)
       const code = !e ? 0 : typeof e.code === 'number' ? e.code : null
-      resolve({ stdout: String(stdout ?? ''), stderr: String(stderr ?? '') || (e && code === null && !timedOut ? String(e.message) : ''), code: timedOut ? null : code, timedOut })
+      resolve({ stdout: String(stdout ?? ''), stderr: String(stderr ?? '') || (e && code === null && !timedOut ? String(e.message) : ''), code: timedOut ? null : code, timedOut, ...(isLsofNotInstalled(e, platform) ? { missing: true } : {}) })
     })
   })
 }
 
 /** 231: one system-wide listing filtered by path, not `lsof +D <root>`. The 11 MB parse is why this is off main. */
-export async function openPaths(paths: readonly string[]): Promise<OpenFilesProbe> {
+export async function openPaths(paths: readonly string[], platform: NodeJS.Platform = process.platform): Promise<OpenFilesProbe> {
   const present: string[] = []
   for (const p of paths) if (await exists(p)) present.push(p)
   return probeOpenFiles(present, {
-    listAll: () => lsof([], LSOF_ALL_TIMEOUT_MS),
-    listUnder: (dir) => lsof(['+D', dir], LSOF_DIR_TIMEOUT_MS),
+    listAll: () => lsof([], LSOF_ALL_TIMEOUT_MS, platform),
+    listUnder: (dir) => lsof(['+D', dir], LSOF_DIR_TIMEOUT_MS, platform),
     now: () => Date.now(),
   })
 }
@@ -236,25 +237,39 @@ function removableRoots(ctx: OpsContext): string[] {
   return [ctx.scratchpadRoot, ctx.tmp, ...availableCopyRoots(ctx), ctx.trashRoot, ctx.toolchainStoreRoot, ...ctx.projectRoots.map((r) => join(r, 'dist-pack'))]
 }
 
-/** The only deletion there is: guarded on the disk (lstat/realpath) and by the shape of each kind, then rm. */
-export async function remove(path: string, ctx: OpsContext): Promise<void> {
-  // 231-r2: not a link, nothing above it a link, really inside a root — checked on the disk now, not on the string.
-  await assertRealUnder(path, removableRoots(ctx))
+/**
+ * What `remove` checks about the SHAPE of a path, before the disk is touched: why it must be refused, or null. Pure, and the
+ * platform is a parameter (only the toolchain-store spelling depends on it), so a test can ask for either platform's roots.
+ * `remove` runs `assertRealUnder` first; this is the second, stricter gate and its order and messages are unchanged.
+ */
+export function removalRefusal(path: string, ctx: OpsContext, platform: NodeJS.Platform = process.platform): string | null {
   const { tmp, scratchpadRoot, trashRoot } = ctx
+  // `<tmp>/hw-x/../../home/y/test-results` begins and ends like a Playwright artifact, and the string checks below only read its
+  // ends. Only the disk check in `remove` (real !== name) refused it; refuse it here too, so neither layer stands alone.
+  if (path.split('/').includes('..')) return `refusing to delete a path with a ".." segment: ${path}`
   const underScratchpad = isUnder(path, scratchpadRoot) && path !== scratchpadRoot
   const hwDir = [tmp, ...availableCopyRoots(ctx)].some((root) => path.startsWith(root + '/') && isLaneCopyName(path.slice(root.length + 1)) && !path.slice(root.length + 1).includes('/'))
   const hwArtifact = [tmp, ...availableCopyRoots(ctx)].some((root) => path.startsWith(root + '/' + HW_PREFIX) && [...PLAYWRIGHT_DIRS].some((n) => path.endsWith('/' + n)))
   const candidateDistPack = new RegExp(`^${tmp}/hormesis-founder-[^/]+/dist-pack$`).test(path)
-  const toolchainStore = isToolchainStoreRoot(path)
+  const toolchainStore = isToolchainStoreRoot(path, platform)
   // A candidate TREE is only ever a `report`, so it reaches here solely through the human confirm.
   const candidateTree = new RegExp(`^${tmp}/hormesis-founder-[^/]+$`).test(path)
   const dmg = path.endsWith('.dmg') && ctx.projectRoots.some((r) => path.startsWith(`${r}/dist-pack/`) && !path.slice(r.length + '/dist-pack/'.length).includes('/'))
   const trashed = isUnder(path, trashRoot) && path !== trashRoot && !path.slice(trashRoot.length + 1).includes('/')
-  if (!underScratchpad && !hwDir && !hwArtifact && !candidateDistPack && !candidateTree && !toolchainStore && !dmg && !trashed) throw new Error(`refusing to delete outside scratch: ${path}`)
-  if ((underScratchpad || hwDir || hwArtifact) && ctx.protectedRoots.some((r) => isUnder(path, r) || isUnder(r, path))) throw new Error(`refusing to delete a protected path: ${path}`)
-  if (/\.jsonl(\.gz)?$|\.gz\.hw\.json$|\.jsonl\.hw-lock(?:\.reclaim)?$/.test(path)) throw new Error(`refusing to delete a transcript: ${path}`)
+  if (!underScratchpad && !hwDir && !hwArtifact && !candidateDistPack && !candidateTree && !toolchainStore && !dmg && !trashed) return `refusing to delete outside scratch: ${path}`
+  if ((underScratchpad || hwDir || hwArtifact) && ctx.protectedRoots.some((r) => isUnder(path, r) || isUnder(r, path))) return `refusing to delete a protected path: ${path}`
+  if (/\.jsonl(\.gz)?$|\.gz\.hw\.json$|\.jsonl\.hw-lock(?:\.reclaim)?$/.test(path)) return `refusing to delete a transcript: ${path}`
   // 311: a release tree is never removed, whatever asked.
-  if (hwDir && isReleaseTreeName(basename(path))) throw new Error(`refusing to delete a release tree: ${path}`)
+  if (hwDir && isReleaseTreeName(basename(path))) return `refusing to delete a release tree: ${path}`
+  return null
+}
+
+/** The only deletion there is: guarded on the disk (lstat/realpath) and by the shape of each kind, then rm. */
+export async function remove(path: string, ctx: OpsContext): Promise<void> {
+  // 231-r2: not a link, nothing above it a link, really inside a root — checked on the disk now, not on the string.
+  await assertRealUnder(path, removableRoots(ctx))
+  const refusal = removalRefusal(path, ctx)
+  if (refusal) throw new Error(refusal)
   await rm(path, { recursive: true, force: true })
 }
 
@@ -287,12 +302,32 @@ export async function beginArchive(path: string, ctx: OpsContext): Promise<strin
   await mkdir(dir, { recursive: true })
   const marker = join(dir, `${basename(path)}-${Date.now()}-${process.pid}`)
   await writeFile(marker, '')
+  // #33: `find -newer` needs a STRICTLY later time, and a file written right after the marker usually carries the identical
+  // mtime and ctime (the kernel stamps from a coarse clock: ~2 ms ticks here). So stamp the marker in the past: the filesystem's
+  // own clock (the marker's mtime, not Date.now()) minus a margin. Anything touched in that margin BEFORE the marker is also
+  // reported as changed, which only ever keeps a copy (the safe direction). `utimes` cannot set ctime and moves the marker's
+  // ctime to now, which is why `changedSince` compares against the marker's mtime only (see there). If this throws, the archive
+  // is not attempted and the copy is kept.
+  const stamped = await stat(marker)
+  const past = new Date(stamped.mtimeMs - MARKER_BACKDATE_MS)
+  await utimes(marker, past, past)
   return marker
 }
 
-/** True when any file or dir under `path` is newer than `marker` (links not followed). Throws when it could not tell. */
+/** #33: how far into the past `beginArchive` stamps its marker. Longer than any common timestamp granularity (ext4 ns, HFS+ and ext3 1 s, FAT 2 s). */
+const MARKER_BACKDATE_MS = 2_000
+
+/**
+ * True when any file or dir under `path` is newer than `marker` (links not followed). Throws when it could not tell.
+ *
+ * Both tests compare against the marker's MTIME, spelled out as `-newermm` (mtime vs mtime) and `-newercm` (file ctime vs the
+ * marker's mtime). GNU find and bfs define `-newer` and `-cnewer` this way; BSD/macOS `-cnewer` compares the marker's ctime
+ * instead, which `utimes` sets to now and which would defeat the backdating, so the explicit forms are used. A change to a
+ * file's content, a create, a rename into the tree and a chmod all move the file's ctime to the time of the change, so the
+ * ctime test catches changes that leave mtime alone.
+ */
 export async function changedSince(path: string, marker: string): Promise<boolean> {
-  return (await run('find', [path, '(', '-newer', marker, '-o', '-cnewer', marker, ')', '-print', '-quit'], 120_000)).trim().length > 0
+  return (await run('find', [path, '(', '-newermm', marker, '-o', '-newercm', marker, ')', '-print', '-quit'], 120_000)).trim().length > 0
 }
 
 export async function endArchive(marker: string, ctx: OpsContext): Promise<void> {

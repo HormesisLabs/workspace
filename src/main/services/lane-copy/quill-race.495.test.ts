@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, realpathSync, renameSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { tmpRootFor } from './plan'
 const f = vi.hoisted(() => ({ external: '', base: '', mode: 'ssd', commands: [] as string[][], connected: true, phase: 'mkdir', device: 2, other: '', registered: [] as Array<{ path: string }>, warnings: [] as string[] }))
 vi.mock('fs', async (original) => {
   const fs = await original<typeof import('fs')>()
@@ -40,7 +41,7 @@ it.each(['mkdir', 'copy', 'result', 'device'])('falls back internally and warns 
   const r = await laneCopy({ base: f.base, projectId: 'billy', lane: '495-unmount-' + process.pid, laneClass: 'build', ownerSessionId: 'owner' })
   made.push(r.path)
   if (phase !== 'device') expect(f.connected).toBe(false)
-  expect(r.path).toMatch(/^\/private\/tmp\/hw-495-unmount-/)
+  expect(r.path.startsWith(`${tmpRootFor(process.platform)}/hw-495-unmount-`)).toBe(true)
   expect(r.notes.join(' ')).toContain('internal storage')
   expect(f.warnings).toHaveLength(1)
   expect(f.registered).toEqual([expect.objectContaining({ path: r.path })])
@@ -57,7 +58,7 @@ it('a replaced target is retained while the request falls back internally', asyn
   f.phase = 'replace'
   const r = await laneCopy({ base: f.base, projectId: 'billy', lane: '495-replaced-' + process.pid, laneClass: 'build', ownerSessionId: 'owner' })
   made.push(r.path)
-  expect(r.path).toMatch(/^\/private\/tmp\/hw-495-replaced-/)
+  expect(r.path.startsWith(`${tmpRootFor(process.platform)}/hw-495-replaced-`)).toBe(true)
   expect(readFileSync(join(f.other, 'keep'), 'utf8')).toBe('replacement work')
   expect(f.registered).toEqual([expect.objectContaining({ path: r.path })])
 })

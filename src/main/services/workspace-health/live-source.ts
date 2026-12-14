@@ -55,6 +55,7 @@ import type { AgentInteraction } from '../../../shared/agent-interactions'
 import { HEALTH_THRESHOLDS, type HealthInteraction, type HealthPane, type HealthScratch, type HealthSnapshot, type HealthTerminals } from './invariants'
 import type { HealthSource } from './service'
 import { linkTaint as linkTaintStore } from '../link/provenance'
+import { lsofHealthErrors } from '../lsof-missing'
 
 const execFileP = promisify(execFile)
 
@@ -159,6 +160,7 @@ export class LiveHealthSource implements HealthSource {
     let items: HealthInteraction[] = []
     try { items = toHealthInteractions(await interactions().list()) } catch (err) { errors.push(`interactions: ${err instanceof Error ? err.message : String(err)}`) }
     const interactionStore = await interactions().stats().catch(err => { errors.push(`interaction stats: ${err}`); return undefined })
+    errors.push(...lsofHealthErrors()) // a missing lsof, once seen this run, stays on the health report
     const ptys = ptyManager.getPtyCounts()
     const terminals = await measureTerminals(ptys.live).then((t) => (t ? { ...t, spawnedPtys: ptys.spawned } : t)).catch((err) => { errors.push(`terminals: ${err}`); return null })
     return {

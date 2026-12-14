@@ -8,7 +8,8 @@ import { tabStore } from '../tab-store'
 import { accountStore, canonicalDir, type AccountStore } from './profiles'
 import { claudeJsonFor, identityReader } from './identity-host'
 import { discoverAccounts } from './discover'
-import { readClaudeProcessEnvs, type ClaudeProcessEnv } from './process-env'
+import type { ClaudeProcessEnv } from './process-env'
+import { readLiveClaudeProcessEnvs } from './proc-environ'
 import type { ProvisionReport } from './provision'
 
 /**
@@ -88,7 +89,7 @@ export class DiscoverHost {
 export const discoverHost = new DiscoverHost({
   store: accountStore,
   home: () => homedir(),
-  processes: () => readClaudeProcessEnvs(),
+  processes: () => readLiveClaudeProcessEnvs(),
   identity: (path) => identityReader().read(path),
   provision: async (profile) => {
     const { accountsHost } = await import('./accounts-ipc')

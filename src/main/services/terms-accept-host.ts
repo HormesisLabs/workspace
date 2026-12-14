@@ -1,5 +1,5 @@
 import { execFile } from 'child_process'
-import { mkdirSync, writeFileSync } from 'fs'
+import { mkdirSync, readlinkSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { promisify } from 'util'
 import { app, BrowserWindow, type IpcMain, type IpcMainInvokeEvent } from 'electron'
@@ -54,12 +54,28 @@ export function fromAppWindow(sender: unknown): boolean {
 const PIDPATH_JXA = 'function run(argv) { ObjC.import("Foundation"); ObjC.bindFunction("proc_pidpath", ["int", ["int", "void *", "unsigned int"]]); ' +
   'const d = $.NSMutableData.dataWithLength(4096); const n = $.proc_pidpath(Number(argv[0]), d.mutableBytes, 4096); ' +
   'return n > 0 ? $.NSString.alloc.initWithDataEncoding(d.subdataWithRange($.NSMakeRange(0, n)), $.NSUTF8StringEncoding).js : "" }'
-export async function executableOf(pid: number): Promise<string | null> {
-  if (process.platform !== 'darwin') return null
+/** Injected for tests (the platform and the /proc link reader); the defaults are the real process and fs. */
+export type ExecutableDeps = { platform?: NodeJS.Platform; readlink?: (path: string) => string }
+const ABSOLUTE_PATH = /^\/[^\n]+$/
+/** Linux: the kernel's link /proc/<pid>/exe. The kernel appends " (deleted)" when the file was replaced while the process
+ *  runs (an update moved the link); the file still mapped is the path without that suffix, and that is what is returned. */
+function exeOfProc(pid: number, readlink: (path: string) => string): string | null {
+  if (!Number.isInteger(pid) || pid < 1) return null
+  try {
+    const path = readlink(`/proc/${pid}/exe`).replace(/ \(deleted\)$/, '')
+    return ABSOLUTE_PATH.test(path) ? path : null
+  } catch {
+    return null
+  }
+}
+export async function executableOf(pid: number, deps: ExecutableDeps = {}): Promise<string | null> {
+  const platform = deps.platform ?? process.platform
+  if (platform === 'linux') return exeOfProc(pid, deps.readlink ?? ((p) => readlinkSync(p)))
+  if (platform !== 'darwin') return null
   try {
     const { stdout } = await run('/usr/bin/osascript', ['-l', 'JavaScript', '-e', PIDPATH_JXA, String(pid)], { timeout: 5_000 })
     const path = String(stdout).replace(/\n$/, '')
-    return /^\/[^\n]+$/.test(path) ? path : null
+    return ABSOLUTE_PATH.test(path) ? path : null
   } catch {
     return null
   }

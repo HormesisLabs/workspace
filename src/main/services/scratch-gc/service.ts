@@ -1,5 +1,6 @@
 import { isSsdWorkPath } from '../work-volume/disk'
 import { basename } from 'path'
+import { reportLsofMissing } from '../lsof-missing'
 import { anyUnderIndex, formatBytes, isUnder, underAnyIndex } from './selector'
 import { applyBashEditDiffCap, ARCHIVE_RULE, AUTO_DELETE_KINDS, decide, isReleaseTreeName, OWNERLESS_KINDS, pressureLevel, RETENTION_DEFAULTS, type ArchiveBasis, type OwnerStatus, type PolicyDecision, type PolicyEntry, type PressureLevel, type RetentionPolicy, type ScratchKind } from './policy'
 import type { ScratchRegistration } from './registry'
@@ -257,6 +258,7 @@ export class ScratchGcService {
     try {
       probe = asProbe(await this.host.openPaths(dirs.map((d) => d.path)))
       for (const n of probe.notes) this.host.log.warn(`[scratch-gc] open files: ${n}`)
+      if (probe.lsofMissing) reportLsofMissing(this.host.log)
     } catch (err) {
       // Fail closed: with no open-file evidence nothing is deletable.
       errors.push(`open files: ${msg(err)}`)
