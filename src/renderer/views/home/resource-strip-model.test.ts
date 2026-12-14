@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { fleetCounts, startOfDay } from './resource-strip-model'
 
-const NOW = 1_800_000_000_000
+// Local noon, not a UTC instant: "today" starts at local midnight, and 1_800_000_000_000 is local midnight in UTC-8.
+const NOW = new Date(2027, 0, 15, 12).getTime()
 describe('resource strip (cockpit lane 5)', () => {
   it('counts the fleet by work state and the lanes shipped today', () => {
     const units = (['working', 'working', 'waiting', 'review', 'needs-you', 'failed', 'idle', 'unknown', 'pending'] as const).map(work => ({ work }))

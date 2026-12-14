@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { usePlatform } from './platform.testutil'
 import { EngineUpdater, FEED_YML, NOT_FOUND_PAGE, UPDATE_BYTES, startFeed, type Feed, type FeedAnswer } from './update-engine.testutil'
 
 /**
@@ -43,6 +44,7 @@ const FOUR_HOURS = 4 * 60 * 60 * 1000
 const yml = (version: string): FeedAnswer => ({ status: 200, body: FEED_YML(version), type: 'text/yaml' })
 let closers: Array<() => Promise<void> | void> = []
 
+usePlatform('darwin') // the updater is macOS-only by design; these tests are about that behaviour
 beforeEach(() => {
   vi.stubGlobal('__HW_OFFICIAL_UPDATES__', true)
   vi.resetModules(); vi.clearAllMocks(); toasts.length = 0; lines.length = 0; closers = []

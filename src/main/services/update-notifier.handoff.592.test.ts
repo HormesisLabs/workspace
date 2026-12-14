@@ -2,6 +2,7 @@ import http from 'node:http'
 import { createHash } from 'node:crypto'
 import type { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { usePlatform } from './platform.testutil'
 import { MAC_FEED_YML, macEngine, startFeed } from './update-engine.testutil'
 
 /**
@@ -101,6 +102,7 @@ const BYTES = { '1.0.1': Buffer.from('PK\u0003\u0004 release 1.0.1 '.repeat(64))
 type V = keyof typeof BYTES
 let closers: Array<() => Promise<void> | void> = []
 
+usePlatform('darwin') // the updater is macOS-only by design; these tests are about that behaviour
 beforeEach(() => {
   vi.stubGlobal('__HW_OFFICIAL_UPDATES__', true) // 564a: source builds compile official updates off
   vi.resetModules(); vi.clearAllMocks(); toasts.length = 0; lines.length = 0; closers = []
