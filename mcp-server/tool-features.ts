@@ -67,7 +67,7 @@ export const TOOL_FAMILIES_BY_FEATURE: Record<string, ToolFamily> = {
  * (mcp-public-tools.408.guard.test.ts) keeps this list equal to the public flags.
  */
 export const PUBLIC_OFF_FEATURES: readonly string[] = [
-  'fleet', 'antigravity', 'programStatus', 'licensing', 'founderTools', 'tasks', 'daily', 'agentGraphs', 'memoryUi',
+  'fleet', 'programStatus', 'licensing', 'founderTools', 'tasks', 'daily', 'agentGraphs', 'memoryUi',
   'officialProviderMarks', 'projectPulse', 'workspaceLink',
   // Q1 (357): L1's idle clock v2 is off in every build and owns no tool; listed so this copy stays the public flags.
   'idleClockV2',

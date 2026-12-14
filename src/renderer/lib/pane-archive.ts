@@ -29,7 +29,7 @@ function safeLeaves(node: SplitNode | null | undefined): LeafNode[] {
 
 /** Pane kinds the archive GC can archive. View panes hold no process; an SSH
  *  session cannot be resumed, so it is never archived. */
-export const ARCHIVABLE_KINDS = ['claude', 'codex', 'shell'] as const
+export const ARCHIVABLE_KINDS = ['claude', 'codex', 'antigravity', 'shell'] as const
 
 /** A leaf with no paneKind is a shell — the same default PaneFrame applies. */
 export function isArchivableLeaf(l: LeafNode): boolean {
@@ -38,7 +38,7 @@ export function isArchivableLeaf(l: LeafNode): boolean {
 }
 
 function isAgentLeaf(l: LeafNode): boolean {
-  return l.paneKind === 'claude' || l.paneKind === 'codex'
+  return l.paneKind === 'claude' || l.paneKind === 'codex' || l.paneKind === 'antigravity'
 }
 
 export interface TabArchiveState {

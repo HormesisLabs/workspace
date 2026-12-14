@@ -5,7 +5,7 @@
  * the tab click that revealed it already moved it to the front of the queue.
  */
 export function PaneRestoring({ paneKind, visible }: { paneKind?: string; visible: boolean }) {
-  const what = paneKind === 'claude' || paneKind === 'codex' ? 'agent' : 'terminal'
+  const what = paneKind === 'claude' || paneKind === 'codex' || paneKind === 'antigravity' ? 'agent' : 'terminal'
   return (
     <div className="pane-restoring absolute inset-0 flex flex-col items-center justify-center gap-2 text-center px-6" role="status" aria-live="polite" title={`Restoring this ${what} — queued behind the panes you were looking at`}>
       <span className="pane-restoring-glyph" aria-hidden style={{ animationPlayState: visible ? 'running' : 'paused' }} />

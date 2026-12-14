@@ -32,7 +32,11 @@ export function FleetChip({ rows, hasRow, items }: { rows: readonly AgentPaneRow
     if (h.length && h[h.length - 1] === rate) return
     h.push(rate); if (h.length > HISTORY) h.shift()
   }, [rate])
-  const providers = counts.codex ? `Claude ${counts.claude} · Codex ${counts.codex}` : `Claude ${counts.claude}`
+  const providers = [
+    `Claude ${counts.claude}`,
+    ...(counts.codex ? [`Codex ${counts.codex}`] : []),
+    ...(counts.antigravity ? [`Antigravity ${counts.antigravity}`] : []),
+  ].join(' · ')
   const title = `${counts.working} working${counts.monitoring ? `, ${counts.monitoring} monitoring` : ''}, ${counts.waiting} need you${counts.onAgents ? `, ${counts.onAgents} waiting on an ask that is not yours` : ''} (${providers}) · ${rate === null ? 'no throughput sample in the last 5 min' : `${formatTokensPerMin(rate)} over the last minutes`}`
   if (!rows.length) return null
   return (

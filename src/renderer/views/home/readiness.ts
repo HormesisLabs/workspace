@@ -66,7 +66,7 @@ export function expectedAgentPanes(tabs: TerminalTab[]): { total: number; paneId
   return { total: paneIds.size, paneIds }
 }
 
-const isAgentLeaf = (leaf: LeafNode) => (leaf.paneKind === 'claude' || leaf.paneKind === 'codex') && !leaf.archived
+const isAgentLeaf = (leaf: LeafNode) => (leaf.paneKind === 'claude' || leaf.paneKind === 'codex' || leaf.paneKind === 'antigravity') && !leaf.archived
 
 /**
  * Placeholders for the saved agent panes that have not reported yet. They carry everything the
@@ -101,7 +101,7 @@ export function asleepAgents(tabs: TerminalTab[], projectName: (domainId: string
   for (const tab of tabs) {
     const all = leaves(tab.tree)
     for (const leaf of all) {
-      if ((leaf.paneKind !== 'claude' && leaf.paneKind !== 'codex') || !leaf.archived) continue
+      if ((leaf.paneKind !== 'claude' && leaf.paneKind !== 'codex' && leaf.paneKind !== 'antigravity') || !leaf.archived) continue
       const name = leaf.userTitle ?? (tab.userRenamed && all.length === 1 ? tab.title : undefined) ?? leaf.agentIdentity?.name ?? leaf.title ?? tab.title
       out.push({ sessionId: leaf.sessionId, paneId: leaf.id, tabId: tab.id, projectId: tab.domainId ?? null, projectName: projectName(tab.domainId) ?? null,
         title: leaf.userTitle ?? leaf.title ?? tab.title, displayName: name, agentIdentity: leaf.agentIdentity ?? null, group: tab.group ?? null,
@@ -132,7 +132,7 @@ export function leadShellAgents(tabs: TerminalTab[], projectName: (domainId: str
   for (const tab of tabs) {
     if (!isLeadGroup(tab.group) || tab.region) continue
     const all = leaves(tab.tree)
-    if (all.some(l => l.paneKind === 'claude' || l.paneKind === 'codex')) continue
+    if (all.some(l => l.paneKind === 'claude' || l.paneKind === 'codex' || l.paneKind === 'antigravity')) continue
     const shells = all.filter(l => (l.paneKind ?? 'shell') === 'shell' && !l.archived && !l.signInFor)
     const leaf = shells.find(l => l.id === tab.activePaneId) ?? shells[0]
     if (!leaf) continue

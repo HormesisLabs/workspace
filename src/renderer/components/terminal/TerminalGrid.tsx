@@ -115,7 +115,9 @@ export function TerminalGrid({ domain, allDomains, visible = true, focusTabId, f
           ? buildClaudeCommand(currentAppliedTheme())
           : paneKind === 'codex'
             ? buildCodexCommand()
-            : undefined
+            : paneKind === 'antigravity'
+              ? 'agy'
+              : undefined
       let sessionId: string
       try {
         sessionId = await window.workspace.createTerminal({
@@ -231,7 +233,9 @@ export function TerminalGrid({ domain, allDomains, visible = true, focusTabId, f
           ? buildClaudeCommand(currentAppliedTheme())
           : paneKind === 'codex'
             ? buildCodexCommand()
-            : undefined
+            : paneKind === 'antigravity'
+              ? 'agy'
+              : undefined
       const sessionId = await window.workspace.createTerminal({
         cwd: activeTab.cwd,
         domainId: domain.id,
@@ -555,6 +559,7 @@ export function TerminalGrid({ domain, allDomains, visible = true, focusTabId, f
             onNewShell={() => createTab('shell')}
             onNewClaude={() => createTab('claude')}
             onNewCodex={() => createTab('codex')}
+            onNewAntigravity={() => createTab('antigravity')}
           />
         )}
         <div className="absolute inset-0" style={{ display: !focusTabId && domainTabs.length === 0 ? 'none' : 'block' }}>
@@ -643,23 +648,26 @@ function EmptyTerminalState({
   onNewShell,
   onNewClaude,
   onNewCodex,
+  onNewAntigravity,
 }: {
   domainName: string
   onNewShell: () => void
   onNewClaude: () => void
   onNewCodex: () => void
+  onNewAntigravity: () => void
 }) {
   const codexAvailable = useAgentAvailable('codex')
+  const antigravityAvailable = useAgentAvailable('antigravity')
   return (
     <div className="absolute inset-0 flex items-center justify-center">
-      <div className="text-center max-w-sm px-6">
+      <div className="text-center max-w-md px-6">
         <div className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[rgb(var(--fg-faint))] mb-3">
           {domainName}
         </div>
         <div className="text-sm text-[rgb(var(--fg-muted))] mb-5">
           No terminals open here.
         </div>
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <button
             onClick={onNewShell}
             title="Open a fresh shell tab in this project"
@@ -694,6 +702,25 @@ function EmptyTerminalState({
             <span>◆</span>
             <span>New Codex</span>
           </button>
+          {FEATURES.antigravity && (
+            <button
+              onClick={onNewAntigravity}
+              disabled={!antigravityAvailable}
+              title={
+                antigravityAvailable
+                  ? 'Start a Google Antigravity agent in this project'
+                  : 'Antigravity CLI not found on PATH'
+              }
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-md border text-xs transition-colors ${
+                antigravityAvailable
+                  ? 'border-emerald-300/40 text-emerald-300/90 hover:bg-emerald-300/10'
+                  : 'border-[rgb(var(--border))] text-[rgb(var(--fg-faint))] opacity-50 cursor-not-allowed'
+              }`}
+            >
+              <span>▲</span>
+              <span>New Antigravity</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

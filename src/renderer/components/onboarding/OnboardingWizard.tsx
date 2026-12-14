@@ -1,6 +1,7 @@
 import { bugReportMailto } from '../../../shared/bug-report'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { AGENT_CLIS, type AgentCli } from '../../../shared/agent-cli'
+import { FEATURES } from '../../../shared/feature-flags'
 import { prettyPath } from '../../../shared/paths'
 import { NeedsYouPointer } from './NeedsYouPointer'
 import { GlobalConfigConsent } from './GlobalConfigConsent'
@@ -211,7 +212,7 @@ export function OnboardingWizard({ onDone }: Props) {
                   {error && <p className="onb-error">{error}</p>}
                 </div>
               )}
-              {stage === 'start' && project && <Start project={project.name} claude={has('claude')} codex={has('codex')} onBrowse={(browse) => finish({ domainId: project.id, browse })} />}
+              {stage === 'start' && project && <Start project={project.name} claude={has('claude')} codex={has('codex')} antigravity={FEATURES.antigravity && has('antigravity')} onBrowse={(browse) => finish({ domainId: project.id, browse })} />}
             </div>
             <footer className="onb-foot">
               {stage === 'welcome' && (
@@ -224,7 +225,7 @@ export function OnboardingWizard({ onDone }: Props) {
                 <>
                   <button type="button" className="onb-btn onb-btn-quiet" onClick={() => setStage('welcome')}>Back</button>
                   <button type="button" className="onb-btn onb-btn-primary" onClick={() => setStage('connect')} data-autofocus>
-                    {clis && !has('claude') && !has('codex') ? 'Continue without an agent' : 'Next'}
+                    {clis && !has('claude') && !has('codex') && !(FEATURES.antigravity && has('antigravity')) ? 'Continue without an agent' : 'Next'}
                   </button>
                 </>
               )}
@@ -244,7 +245,8 @@ export function OnboardingWizard({ onDone }: Props) {
                 <>
                   <button type="button" className="onb-btn onb-btn-quiet" onClick={() => finish({ domainId: project.id })}>Done</button>
                   {/* 665: with an agent on this computer the step's primary, focused action starts one (Claude first, else
-                      Codex): Enter must never land a newcomer in an empty session browser (walk 664, snag 1). */}
+                      Codex, else Antigravity): Enter must never land a newcomer in an empty session browser (walk 664, snag 1). */}
+                  {FEATURES.antigravity && has('antigravity') && <button type="button" className={`onb-btn${has('claude') || has('codex') ? '' : ' onb-btn-primary'}`} onClick={() => finish({ domainId: project.id, start: 'antigravity' })} data-test="onboarding-start-antigravity" data-autofocus={has('claude') || has('codex') ? undefined : true}>Start Antigravity</button>}
                   {has('codex') && <button type="button" className={`onb-btn${has('claude') ? '' : ' onb-btn-primary'}`} onClick={() => finish({ domainId: project.id, start: 'codex' })} data-test="onboarding-start-codex" data-autofocus={has('claude') ? undefined : true}>Start Codex</button>}
                   {has('claude') && <button type="button" className="onb-btn onb-btn-primary" onClick={() => finish({ domainId: project.id, start: 'claude' })} data-test="onboarding-start-claude" data-autofocus>Start Claude</button>}
                 </>
@@ -285,7 +287,7 @@ function Agents({ clis, onRecheck }: { clis: Availability[] | null; onRecheck: (
     <>
       <p>Workspace runs the Claude Code and Codex you have on this computer, on your own accounts. It doesn't install them for you. You need at least one.</p>
       <div className="onb-rows" data-test="onboarding-clis">
-        {(['claude', 'codex'] as const).map((cli) => {
+        {(FEATURES.antigravity ? (['claude', 'codex', 'antigravity'] as const) : (['claude', 'codex'] as const)).map((cli) => {
           const found = clis?.find((c) => c.name === cli)
           return (
             <div key={cli} className="onb-row" data-cli={cli} data-found={found?.available ? 'yes' : clis ? 'no' : 'checking'}>
@@ -312,22 +314,23 @@ function Agents({ clis, onRecheck }: { clis: Availability[] | null; onRecheck: (
   )
 }
 
-function Start({ project, claude, codex, onBrowse }: { project: string; claude: boolean; codex: boolean; onBrowse: (browser: AgentBrowser) => void }) {
+function Start({ project, claude, codex, antigravity, onBrowse }: { project: string; claude: boolean; codex: boolean; antigravity: boolean; onBrowse: (browser: AgentBrowser) => void }) {
+  const anyAgent = claude || codex || antigravity
   return (
     <>
       <p><b className="onb-row-name">{project}</b> is on the map.</p>
       <div className="onb-choice">
         <p>Choose a Claude conversation to resume here, or find agents running outside Workspace.</p>
         {/* 665: a plain button once an agent can be started; with none found it stays the step's focused action. */}
-        <button type="button" className={`onb-btn${claude || codex ? '' : ' onb-btn-primary'}`} onClick={() => onBrowse('sessions')} data-test="onboarding-browse-sessions" data-autofocus={claude || codex ? undefined : true}>Browse Claude sessions</button>
+        <button type="button" className={`onb-btn${anyAgent ? '' : ' onb-btn-primary'}`} onClick={() => onBrowse('sessions')} data-test="onboarding-browse-sessions" data-autofocus={anyAgent ? undefined : true}>Browse Claude sessions</button>
         <button type="button" className="onb-btn" onClick={() => onBrowse('agents')}>See running agents</button>
         <p className="onb-choice-detail">For a running Claude agent, Attach resumes its conversation here and stops the original process.</p>
       </div>
       <h3 className="onb-row-name">Start a new one</h3>
-      {claude || codex ? (
-        <p>Use Start Claude or Start Codex below to start an agent in it. It opens in its own pane and appears on the map as a card. Give it a task in the pane, for example "Add a search box".</p>
+      {anyAgent ? (
+        <p>Use Start Claude, Start Codex or Start Antigravity below to start an agent in it. It opens in its own pane and appears on the map as a card. Give it a task in the pane, for example "Add a search box".</p>
       ) : (
-        <p>Install Claude Code or Codex (step 2), then use Start an agent on the project's card.</p>
+        <p>Install Claude Code, Codex or Antigravity (step 2), then use Start an agent on the project's card.</p>
       )}
       <p data-onboarding-source="needs-you">When an agent asks you something, <b className="onb-row-name">Needs you</b> appears in Work on the left. Open it to see the question and answer the agent.</p>
     </>

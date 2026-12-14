@@ -254,7 +254,7 @@ export const agentName = (r: AgentPaneRow): string => r.displayName || r.agentId
 export function claudeFoldAccount(chip: AccountChip, others: AccountChip[], rows: readonly AgentPaneRow[]): FoldAccount {
   const week = windowOf(chip, 'seven_day')
   const folders = new Set(chip.dirs?.map((d) => d.id) ?? [chip.id])
-  const agents = rows.filter((r) => r.provider !== 'codex' && folders.has(r.accountProfileId ?? DEFAULT_CLAUDE_ACCOUNT_ID)).map(agentName)
+  const agents = rows.filter((r) => r.provider !== 'codex' && r.provider !== 'antigravity' && folders.has(r.accountProfileId ?? DEFAULT_CLAUDE_ACCOUNT_ID)).map(agentName)
   return {
     key: `claude:${chip.id}`, provider: 'claude', name: chipLabel(chip, others), full: fullName(isGeneratedLabel(chip.label) ? null : chipLabel(chip, others), chip.email ?? chip.label),
     left: week ? Math.round(week.leftPercent) : null, pct: chipPercentText(chip), tone: chipTone(chip), stale: !!chip.quota?.stale,

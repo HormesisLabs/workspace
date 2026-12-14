@@ -1,6 +1,6 @@
 import type { AgentPaneState } from '../../../shared/agent-busy'
 import type { TerminalTab } from '../../stores/terminalStore'
-import { leaves } from '../../utils/splitTree'
+import { isAgentKind, leaves } from '../../utils/splitTree'
 import { mostSalientState } from '../../stores/agentPaneStates'
 
 /**
@@ -14,7 +14,7 @@ export function idleRollUp(tabs: TerminalTab[], states: Record<string, AgentPane
   if (opts.open) return { shown: tabs, hidden: 0, foldedOn: null }
   const idleOf = (t: TerminalTab): boolean => {
     if (t.id === opts.activeTabId || t.id === opts.returnHintTabId) return false
-    const ids = leaves(t.tree).filter(l => (l.paneKind === 'claude' || l.paneKind === 'codex') && !l.archived).map(l => l.sessionId)
+    const ids = leaves(t.tree).filter(l => isAgentKind(l.paneKind) && !l.archived).map(l => l.sessionId)
     return ids.length > 0 && mostSalientState(ids, states) === 'idle'
   }
   const shown: TerminalTab[] = []

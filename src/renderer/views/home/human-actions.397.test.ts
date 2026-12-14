@@ -84,6 +84,6 @@ describe('397 (B6): the fleet chip\'s "waiting on you" is the same count', () =>
       { ...r('awaiting'), paneId: 'u' },
       { ...r('blocked', wait({ who: 'owner' })), paneId: 'b' },
     ] as AgentPaneRow[]
-    expect(fleetCounts(rows, x => x.paneId === 'f' || x.paneId === 'b')).toEqual({ working: 1, monitoring: 0, waiting: 2, onAgents: 4, claude: 7, codex: 0 })
+    expect(fleetCounts(rows, x => x.paneId === 'f' || x.paneId === 'b')).toEqual({ working: 1, monitoring: 0, waiting: 2, onAgents: 4, claude: 7, codex: 0, antigravity: 0 })
   })
 })

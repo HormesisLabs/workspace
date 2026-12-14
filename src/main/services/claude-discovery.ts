@@ -610,7 +610,7 @@ function win32DescendantTree(): Promise<Pick<ProcessTreeSnapshot, 'childrenMap' 
  *  agent. One table, shared by the descendant walk and the foreground check. */
 const AGENT_COMM: Record<'claude' | 'codex' | 'antigravity', RegExp> = {
   claude: /(^|\/)claude(\s|$)/,
-  antigravity: /(^|\/)agy(\s|$)/,
+  antigravity: /(^|\/)(?:agy|antigravity)(\s|$)/,
   codex: /(^|\/)codex(\s|$)/,
 }
 

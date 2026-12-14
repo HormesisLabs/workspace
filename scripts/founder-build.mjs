@@ -97,7 +97,6 @@ function patch(version) {
   // Project Pulse (360) ships in founder builds first (PM, 7 Oct). Older fixtures may omit the flag.
   nextFlags = nextFlags.replace(/(\n\s*projectPulse:\s*)false(,)/, '$1true$2')
   // Workspace link (529) ships in founder builds only (brief). Older fixtures may omit the flag.
-  nextFlags = nextFlags.replace(/(\n\s*antigravity:\s*)false(,)/, '$1true$2')
   // OSC 7501 (579) soaks on the founder's fleet before a public build (PM, 5 Nov). Older fixtures may omit the flag.
   nextFlags = nextFlags.replace(/(\n\s*programStatus:\s*)false(,)/, '$1true$2')
   nextFlags = nextFlags.replace(/(\n\s*workspaceLink:\s*)false(,)/, '$1true$2')

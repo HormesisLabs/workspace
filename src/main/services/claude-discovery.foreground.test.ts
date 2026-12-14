@@ -36,6 +36,13 @@ it('544 requires agy itself in the foreground, never a shell or sibling provider
   expect(resolveAgentOwnsForeground(snap([[SHELL, 1, 100, 100, '/bin/zsh']]), SHELL, 'antigravity')).toBe(false)
 })
 
+it('matches Linux symlink target comm antigravity without false-matching unrelated binaries', () => {
+  expect(resolveAgentOwnsForeground(snap([[SHELL, 1, 100, 200, '/bin/bash'], [200, SHELL, 200, 200, 'antigravity']]), SHELL, 'antigravity')).toBe(true)
+  expect(resolveAgentOwnsForeground(snap([[SHELL, 1, 100, 200, '/bin/bash'], [200, SHELL, 200, 200, '/opt/google/antigravity-cli/antigravity']]), SHELL, 'antigravity')).toBe(true)
+  expect(resolveAgentOwnsForeground(snap([[SHELL, 1, 100, 200, '/bin/bash'], [200, SHELL, 200, 200, 'agy-helper']]), SHELL, 'antigravity')).toBe(false)
+  expect(resolveAgentOwnsForeground(snap([[SHELL, 1, 100, 200, '/bin/bash'], [200, SHELL, 200, 200, 'my-antigravity-tool']]), SHELL, 'antigravity')).toBe(false)
+})
+
 describe('resolveAgentOwnsForeground', () => {
   it('true when claude holds the foreground group', () => {
     const s = snap([

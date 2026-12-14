@@ -18,8 +18,8 @@ export const FEATURES = {
    */
   fleet: false,
 
-  /** 544: provisional agy integration; founder builds only until the real CLI gate passes. */
-  antigravity: false,
+  /** 544: Antigravity CLI (agy) integration, enabled by default on Linux port. */
+  antigravity: true,
 
   /**
    * 579: OSC 7501, agents reporting their own state (src/main/services/docs/program-status.md). Founder builds first (PM,

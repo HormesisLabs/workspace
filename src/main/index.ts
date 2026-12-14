@@ -61,6 +61,7 @@ import { installIntoClaude } from './services/claude-config'
 import { apiPort, isSecondaryInstance, mayInstallGlobalConfig, secondaryInstanceProblem } from './services/instance'
 import { setHistoryScopeRoots } from './services/history-scope'
 import { installIntoCodex } from './services/codex-config'
+import { installIntoAntigravity, isAntigravityPresent } from './services/antigravity-config'
 import { adoptExistingInstall, hasGlobalConfigConsent, installGlobalConfigConsentGate } from './services/global-config-consent'
 import { getApiKey } from './services/api-auth'
 import { makeKeptCopiesPrivate } from './services/config-backup'
@@ -1475,15 +1476,30 @@ function refreshGlobalConfigAtBoot(): void {
   // for the update dialog's answer (claimConsentUpdate).
   if (!hasGlobalConfigConsent('codex')) {
     logger.info('codex self-install waits for the user (the Allow on record did not list Codex; nothing written)')
-    return
+  } else {
+    installIntoCodex({ onlyInstallIfMissing: true })
+      .then((r) => {
+        if (r.mcp.status === 'installed' || r.mcp.status === 'updated') {
+          logger.info(`codex MCP self-install: mcp=${r.mcp.status}`)
+        } else if (r.mcp.status === 'error') {
+          logger.warn(`codex MCP self-install error: ${r.mcp.message}`)
+        }
+      })
+      .catch((err) => logger.error('installIntoCodex failed:', err))
   }
-  installIntoCodex({ onlyInstallIfMissing: true })
-    .then((r) => {
-      if (r.mcp.status === 'installed' || r.mcp.status === 'updated') {
-        logger.info(`codex MCP self-install: mcp=${r.mcp.status}`)
-      } else if (r.mcp.status === 'error') {
-        logger.warn(`codex MCP self-install error: ${r.mcp.message}`)
-      }
-    })
-    .catch((err) => logger.error('installIntoCodex failed:', err))
+  if (!hasGlobalConfigConsent('antigravity')) {
+    logger.info('antigravity self-install waits for the user (the Allow on record did not list Antigravity; nothing written)')
+  } else {
+    void isAntigravityPresent()
+      .then((present) => (present ? installIntoAntigravity() : null))
+      .then((r) => {
+        if (!r) return
+        if (r.mcp.status === 'installed' || r.mcp.status === 'updated') {
+          logger.info(`antigravity MCP self-install: mcp=${r.mcp.status}`)
+        } else if (r.mcp.status === 'error') {
+          logger.warn(`antigravity MCP self-install error: ${r.mcp.message}`)
+        }
+      })
+      .catch((err) => logger.error('installIntoAntigravity failed:', err))
+  }
 }

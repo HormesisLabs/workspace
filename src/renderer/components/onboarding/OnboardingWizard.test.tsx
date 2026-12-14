@@ -12,7 +12,7 @@ configure({ testIdAttribute: 'data-test' })
 // (never an install), the consent screen before any config write, a first
 // project (here the sample), and the first agent.
 
-function stub(opts: { claude: boolean; codex?: boolean; secondary?: boolean }) {
+function stub(opts: { claude: boolean; codex?: boolean; antigravity?: boolean; secondary?: boolean }) {
   const calls = {
     openExternalUrl: vi.fn(async () => undefined),
     allow: vi.fn(async () => ({ ok: true })),
@@ -26,6 +26,7 @@ function stub(opts: { claude: boolean; codex?: boolean; secondary?: boolean }) {
     listAgentAdapters: vi.fn(async () => [
       { name: 'claude', displayName: 'Claude', available: opts.claude, binaryPath: opts.claude ? '/usr/local/bin/claude' : null },
       { name: 'codex', displayName: 'Codex', available: !!opts.codex, binaryPath: opts.codex ? '/usr/local/bin/codex' : null },
+      { name: 'antigravity', displayName: 'Antigravity', available: !!opts.antigravity, binaryPath: opts.antigravity ? '/usr/bin/agy' : null },
     ]),
     openExternalUrl: calls.openExternalUrl,
     createDomain: calls.createDomain,
@@ -67,7 +68,7 @@ describe('OnboardingWizard: a stranger’s first run', () => {
     render(<OnboardingWizard onDone={() => {}} />)
     expect(screen.getByText(/Each card on the map is an agent/)).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Next' }))
-    await waitFor(() => expect(screen.getAllByText('Not found on this computer')).toHaveLength(2))
+    await waitFor(() => expect(screen.getAllByText('Not found on this computer')).toHaveLength(3))
     await user.click(screen.getByRole('button', { name: 'Install Claude Code' }))
     expect(calls.openExternalUrl).toHaveBeenCalledWith(AGENT_CLIS.claude.installUrl)
     expect(screen.getByRole('button', { name: 'Continue without an agent' })).toBeTruthy()
@@ -178,7 +179,7 @@ describe('OnboardingWizard: a stranger’s first run', () => {
 
   // 665 (first-run walk 664, snag 1): step 5 focused "Browse Claude sessions"; a newcomer has none, so Enter ended setup
   // in an empty list with no agent started.
-  async function toLastStep(opts: { claude: boolean; codex?: boolean }) {
+  async function toLastStep(opts: { claude: boolean; codex?: boolean; antigravity?: boolean }) {
     const user = userEvent.setup()
     stub(opts)
     const onDone = vi.fn()
@@ -208,6 +209,14 @@ describe('OnboardingWizard: a stranger’s first run', () => {
     expect(screen.getByTestId('onboarding-start-codex').className).toContain('onb-btn-primary')
     await user.keyboard('{Enter}')
     expect(onDone).toHaveBeenCalledWith({ domainId: 'd1', start: 'codex' })
+  })
+
+  it('with only Antigravity found, Start Antigravity takes the focus and Enter starts it', async () => {
+    const { user, onDone } = await toLastStep({ claude: false, codex: false, antigravity: true })
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-test')).toBe('onboarding-start-antigravity'))
+    expect(screen.getByTestId('onboarding-start-antigravity').className).toContain('onb-btn-primary')
+    await user.keyboard('{Enter}')
+    expect(onDone).toHaveBeenCalledWith({ domainId: 'd1', start: 'antigravity' })
   })
 
   it('665: with no agent found there is nothing to start, so Browse keeps the focus', async () => {

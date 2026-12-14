@@ -45,6 +45,9 @@ import { DELETE_FILE, rewriteFileAtomic } from './settings-atomic-write'
 import {
   codexConfigTargets, getCodexInstallStatus, installIntoCodex, isCodexPresent, removeFromCodex,
 } from './codex-config'
+import {
+  antigravityConfigTargets, installIntoAntigravity, isAntigravityPresent, removeFromAntigravity,
+} from './antigravity-config'
 import { CODEX_FOLDER_TRUST_LINE, CONSENT_ANSWER_STALE, FOLDER_TRUST_LINE, GLOBAL_CONFIG_CONSENT_VERSION, NODE_MISSING_NOTICE, type ConsentProvider, type GlobalConfigAnswer, type GlobalConfigChange, type GlobalConfigConsentState } from '../../shared/global-config-consent'
 import { findNodeCommand } from './mcp-server-entry'
 import { clearSetupOutcomes, nodeMissingSince, noteSetupOutcome, setupProblems } from './node-runtime'
@@ -135,7 +138,7 @@ function writeRecord(r: ConsentRecord): void {
 
 /** Known CLI names only, each once. */
 function providersOf(v: unknown[]): ConsentProvider[] {
-  return [...new Set(v.filter((p): p is ConsentProvider => p === 'claude' || p === 'codex'))]
+  return [...new Set(v.filter((p): p is ConsentProvider => p === 'claude' || p === 'codex' || p === 'antigravity'))]
 }
 
 /** A stored version: a whole number from 1 up; anything else is no version (read as 1). */
@@ -143,10 +146,17 @@ function versionOf(v: unknown): number | undefined {
   return typeof v === 'number' && Number.isInteger(v) && v >= 1 ? v : undefined
 }
 
-/** A8 (357 G2b): does the Allow on record cover this CLI's files? Claude's are on every list. Codex's only when the list
- *  the user allowed named them (`providers`). */
+/** A8 (357 G2b): does the Allow on record cover this CLI's files? Claude's are on every list. Codex's and Antigravity's
+ *  only when the list the user allowed named them (`providers`). */
 function covers(r: ConsentRecord | null, provider: ConsentProvider): boolean {
-  return r?.granted === true && (provider === 'claude' || codexHere(r))
+  if (r?.granted !== true) return false
+  if (provider === 'claude') return true
+  if (provider === 'codex') return codexHere(r)
+  return antigravityHere(r)
+}
+
+function antigravityHere(r: ConsentRecord | null): boolean {
+  return !!r && (r.providers ?? []).includes('antigravity') && (!r.shown || r.shown.includes(antigravityConfigTargets().mcpConfig))
 }
 
 /** G2b r2 (Codex 1): the record names Codex, and its list held Codex's files where they are NOW. CODEX_HOME moved since
@@ -165,6 +175,16 @@ function claudeFiles(): string[] {
 function codexFiles(): string[] {
   const codex = codexConfigTargets()
   return [codex.config, codex.hooks, join(codex.skill, 'SKILL.md')]
+}
+function antigravityFiles(): string[] {
+  const agy = antigravityConfigTargets()
+  return [agy.mcpConfig, join(agy.skill, 'SKILL.md')]
+}
+function antigravityPaths(): { files: string[]; dirs: string[] } {
+  const agy = antigravityConfigTargets()
+  const [skillFile, ...skillDirs] = codexSkillPaths()
+  const configDir = dirname(agy.mcpConfig)
+  return { files: [agy.mcpConfig, skillFile], dirs: [...skillDirs, configDir, dirname(configDir)] }
 }
 
 /** The Codex home in use now: CODEX_HOME, else ~/.codex. */
@@ -246,9 +266,11 @@ function codexQuestionOpen(r: ConsentRecord | null): boolean {
   return r?.granted === true && (r.providersAsked ?? []).includes('codex') && !covers(r, 'codex') && !(r.providersDeclined ?? []).includes('codex')
 }
 
-/** A8: do these paths (a screen's list) name Codex's files? */
+/** A8: do these paths (a screen's list) name Codex's own files (not the shared ~/.agents skill)? */
 function listsCodex(paths: string[] | undefined): boolean {
-  return !!paths && codexFiles().some((p) => paths.includes(p))
+  if (!paths) return false
+  const codex = codexConfigTargets()
+  return paths.includes(codex.config) || paths.includes(codex.hooks)
 }
 
 /** A8: does this versioned answer settle the Codex question? When the dialog claimed it, yes; when another screen (the
@@ -256,6 +278,19 @@ function listsCodex(paths: string[] | undefined): boolean {
  *  launch does not ask it again. A Codex that turned up after that screen was drawn is not in its list: still open. */
 function codexAnsweredBy(r: ConsentRecord | null, answer: GlobalConfigAnswer | undefined): boolean {
   return codexQuestionOpen(r) || (r?.granted === true && !covers(r, 'codex') && !(r.providersDeclined ?? []).includes('codex') && listsCodex(answer?.shown))
+}
+
+function antigravityUnanswered(r: ConsentRecord | null, antigravityPresent: boolean): boolean {
+  return r?.granted === true && antigravityPresent && !covers(r, 'antigravity') && !(r.providersDeclined ?? []).includes('antigravity')
+}
+function antigravityQuestionOpen(r: ConsentRecord | null): boolean {
+  return r?.granted === true && (r.providersAsked ?? []).includes('antigravity') && !covers(r, 'antigravity') && !(r.providersDeclined ?? []).includes('antigravity')
+}
+function listsAntigravity(paths: string[] | undefined): boolean {
+  return !!paths && paths.includes(antigravityConfigTargets().mcpConfig)
+}
+function antigravityAnsweredBy(r: ConsentRecord | null, answer: GlobalConfigAnswer | undefined): boolean {
+  return antigravityQuestionOpen(r) || (r?.granted === true && !covers(r, 'antigravity') && !(r.providersDeclined ?? []).includes('antigravity') && listsAntigravity(answer?.shown))
 }
 
 /** R2 round 2 (Codex 3): main decides who shows the update question, once per list version. The first window to ask
@@ -266,19 +301,25 @@ export async function claimConsentUpdate(): Promise<boolean> {
   await adopting?.catch(() => false)
   if (isSecondaryInstance()) return false
   const codexPresent = await isCodexPresent().catch(() => false)
+  const antigravityPresent = await isAntigravityPresent().catch(() => false)
   // Synchronous from here: two windows asking at once get one true between them.
   const r = readRecord()
   if (!r) return false
   const version = askUpdate(r) && (r.updateShown ?? 0) < GLOBAL_CONFIG_CONSENT_VERSION
-  // A8 (357 G2b): Codex installed after a Claude-only Allow is asked about once, in the same dialog.
+  // A8 (357 G2b): Codex or Antigravity installed after a Claude-only Allow is asked about once, in the same dialog.
   const codex = codexUnanswered(r, codexPresent) && !(r.providersAsked ?? []).includes('codex')
-  if (!version && !codex) return false
+  const antigravity = antigravityUnanswered(r, antigravityPresent) && !(r.providersAsked ?? []).includes('antigravity')
+  if (!version && !codex && !antigravity) return false
+  const newlyAsked: ConsentProvider[] = [
+    ...(codex ? ['codex' as const] : []),
+    ...(antigravity ? ['antigravity' as const] : []),
+  ]
   writeRecord({
     ...r,
     ...(version ? { updateShown: GLOBAL_CONFIG_CONSENT_VERSION } : {}),
-    ...(codex ? { providersAsked: [...(r.providersAsked ?? []), 'codex' as const] } : {}),
+    ...(newlyAsked.length ? { providersAsked: providersOf([...(r.providersAsked ?? []), ...newlyAsked]) } : {}),
   })
-  logger.info(`global config: the update question is shown (once)${version ? ` for list version ${GLOBAL_CONFIG_CONSENT_VERSION}` : ''}${codex ? `${version ? ' and' : ''} for Codex, installed after the Allow` : ''}`)
+  logger.info(`global config: the update question is shown (once)${version ? ` for list version ${GLOBAL_CONFIG_CONSENT_VERSION}` : ''}${newlyAsked.length ? `${version ? ' and' : ''} for ${newlyAsked.join(' + ')}, installed after the Allow` : ''}`)
   return true
 }
 
@@ -286,7 +327,7 @@ export async function claimConsentUpdate(): Promise<boolean> {
  *  still open: answered meanwhile (Allow in Settings, the other answer) or asked about another version, it is stale. */
 function staleUpdateAnswer(answer: GlobalConfigAnswer | undefined): boolean {
   const r = readRecord()
-  return answer?.update !== undefined && (answer.update !== GLOBAL_CONFIG_CONSENT_VERSION || !(askUpdate(r) || codexAnsweredBy(r, answer)))
+  return answer?.update !== undefined && (answer.update !== GLOBAL_CONFIG_CONSENT_VERSION || !(askUpdate(r) || codexAnsweredBy(r, answer) || antigravityAnsweredBy(r, answer)))
 }
 
 /** Wire the chokepoint to this record. Call at boot before any installer. */
@@ -349,20 +390,25 @@ async function settleProviders(): Promise<void> {
  *  one before it: G2b r2 (Codex 1) keeps the places it covered too (a record from before r2 covered Codex where it is). */
 function providersShown(changes: GlobalConfigChange[], shown: string[] | undefined, prev: ConsentRecord | null): { providers: ConsentProvider[]; shown: string[] } {
   const paths = shown ?? changes.map((c) => c.path)
-  const listed: ConsentProvider[] = ['claude', ...(listsCodex(paths) ? ['codex' as const] : [])]
+  const listed: ConsentProvider[] = [
+    'claude',
+    ...(listsCodex(paths) ? ['codex' as const] : []),
+    ...(listsAntigravity(paths) ? ['antigravity' as const] : []),
+  ]
   const before = prev?.granted ? prev.providers ?? [] : []
-  const shownBefore = prev?.granted ? prev.shown ?? (codexHere(prev) ? codexFiles() : []) : []
+  const shownBefore = prev?.granted ? prev.shown ?? [...(codexHere(prev) ? codexFiles() : []), ...(antigravityHere(prev) ? antigravityFiles() : [])] : []
   return { providers: providersOf([...before, ...listed]), shown: [...new Set([...shownBefore, ...paths])] }
 }
 
 /** A14 (357 G2b): which CLI programs are installed, as the new-tab menu finds them (the login PATH). G2b r2 (Codex 4):
  *  looked up afresh (the process cache kept its first answer), and a failed lookup is unknown (`null`), never installed. */
-async function installedClis(): Promise<Record<ConsentProvider, boolean | null>> {
+async function installedClis(): Promise<Partial<Record<ConsentProvider, boolean | null>>> {
   try {
     const { probeAvailability } = await import('./agent-adapters')
-    const found = await probeAvailability(['claude', 'codex'])
+    const found = await probeAvailability(['claude', 'codex', 'antigravity'])
     const has = (name: string): boolean | null => found.find((a) => a.name === name)?.available ?? null
-    return { claude: has('claude'), codex: has('codex') }
+    const agy = has('antigravity')
+    return { claude: has('claude'), codex: has('codex'), ...(agy !== null ? { antigravity: agy } : {}) }
   } catch (err) {
     logger.warn(`global config: the CLI lookup failed; Settings says it couldn't check: ${err}`)
     return { claude: null, codex: null }
@@ -381,6 +427,7 @@ function trackedPaths(provider: ConsentProvider): { files: string[]; dirs: strin
     // Deepest first, so Remove empties children before their parents. Never the home folder itself.
     return { files: claudeFiles(), dirs: [skill, dirname(skill), dirname(claude.settings)] }
   }
+  if (provider === 'antigravity') return antigravityPaths()
   return codexPathsIn(codexHomeNow())
 }
 
@@ -413,7 +460,28 @@ function takeSnapshot(providers: ConsentProvider[]): HomeSnapshot {
   privateDir(dir)
   const claude = pathsBefore('claude', 'f')
   const codex = providers.includes('codex') ? pathsBefore('codex', 'c') : { files: [], dirs: [] }
-  return { files: [...claude.files, ...codex.files], dirs: [...claude.dirs, ...codex.dirs] }
+  const agy = providers.includes('antigravity') ? pathsBefore('antigravity', 'a') : { files: [], dirs: [] }
+  const seenFiles = new Set([...claude.files, ...codex.files].map((f) => f.path))
+  const seenDirs = new Set([...claude.dirs, ...codex.dirs].map((d) => d.path))
+  const agyFiles = agy.files.filter((f) => {
+    if (!seenFiles.has(f.path)) return true
+    if (f.saved) rmSync(join(dir, f.saved), { force: true })
+    return false
+  })
+  const agyDirs = agy.dirs.filter((d) => !seenDirs.has(d.path))
+  return { files: [...claude.files, ...codex.files, ...agyFiles], dirs: [...claude.dirs, ...codex.dirs, ...agyDirs] }
+}
+
+function withAntigravityBefore(snap: HomeSnapshot | undefined): HomeSnapshot {
+  privateDir(snapshotDir())
+  const base = snap ?? { files: [], dirs: [] }
+  const now = pathsBefore('antigravity', `a${Date.now().toString(36)}-`)
+  const merge = (earlier: PathBefore[], fresh: PathBefore[]): PathBefore[] => {
+    const taken = fresh.filter((f) => !earlier.some((e) => e.path === f.path))
+    for (const f of fresh) if (f.saved && !taken.includes(f)) rmSync(join(snapshotDir(), f.saved), { force: true })
+    return [...earlier, ...taken]
+  }
+  return { files: merge(base.files, now.files), dirs: merge(base.dirs, now.dirs) }
 }
 
 /**
@@ -428,7 +496,7 @@ function withCodexBefore(snap: HomeSnapshot | undefined, prev: ConsentRecord | n
   privateDir(snapshotDir())
   const base = snap ?? { files: [], dirs: [] }
   const homesBefore = codexHomesOf(prev)
-  const owned = (e: PathBefore): boolean => e.provider === 'codex' || inCodexHomes(withoutBak(e.path), homesBefore)
+  const owned = (e: PathBefore): boolean => e.provider === 'codex' || e.provider === 'antigravity' || inCodexHomes(withoutBak(e.path), homesBefore)
   const now = pathsBefore('codex', `c${Date.now().toString(36)}-`)
   const merge = (earlier: PathBefore[], fresh: PathBefore[]): PathBefore[] => {
     const kept = earlier.filter((e) => owned(e) || !fresh.some((f) => f.path === e.path))
@@ -440,8 +508,8 @@ function withCodexBefore(snap: HomeSnapshot | undefined, prev: ConsentRecord | n
 }
 
 /** Where this Remove reaches Codex (G2b r3, Reviewer r2 1). `recorded`: every home the grant covered; `homes`: those it reached
- *  this time (connected, there); `skill`: the shared skill, when the grant covered Codex anywhere. */
-interface CodexReach { recorded: string[]; homes: string[]; skill: boolean }
+ *  this time (connected, there); `skill`: the shared skill, when the grant covered Codex or Antigravity anywhere. */
+interface CodexReach { recorded: string[]; homes: string[]; skill: boolean; antigravity?: boolean }
 
 /** Whose path this snapshot entry is. A snapshot from before G2b r2 names none: Claude's paths are Claude's (a `.bak`
  *  beside one too), and Codex's are Codex's in a home the grant covered; any other path is nobody's, never restored. */
@@ -460,9 +528,10 @@ function snapshotProvider(e: PathBefore, codexHomes: string[]): ConsentProvider 
 function inReach(e: PathBefore, codex: CodexReach): boolean {
   const who = snapshotProvider(e, codex.recorded)
   if (who === 'claude') return true
-  if (who !== 'codex') return false
   const path = withoutBak(e.path)
   if (codexSkillPaths().includes(path)) return codex.skill
+  if (who === 'antigravity') return codex.antigravity === true
+  if (who !== 'codex') return false
   return inCodexHomes(path, codex.homes)
 }
 
@@ -608,6 +677,17 @@ export async function describeGlobalConfigChanges(): Promise<GlobalConfigChange[
       { path: join(codex.skill, 'SKILL.md'), change: 'Adds the Workspace skill for Codex.' },
     )
   }
+  if (await isAntigravityPresent().catch(() => false)) {
+    const agy = antigravityConfigTargets()
+    changes.push({
+      path: agy.mcpConfig,
+      change: 'Adds one MCP server, "hormesis-workspace", so Antigravity sessions can use Workspace tools.',
+    })
+    const skillPath = join(agy.skill, 'SKILL.md')
+    if (!changes.some((c) => c.path === skillPath)) {
+      changes.push({ path: skillPath, change: 'Adds the Workspace skill for Antigravity.' })
+    }
+  }
   return changes
 }
 
@@ -633,14 +713,19 @@ export async function globalConfigConsentState(): Promise<GlobalConfigConsentSta
   // Any other failure of the last install of either CLI: the panel must not say "Connected" over it.
   const problems = !secondary && r?.granted ? setupProblems() : []
   const codexPresent = changes.some((c) => c.path === codexConfigTargets().config)
-  // A8: Codex's files in the list, not covered by the Allow on record: untouched, and asked about once.
-  const uncovered: ConsentProvider[] = !secondary && r?.granted && codexPresent && !covers(r, 'codex') ? ['codex'] : []
-  const ask = !secondary && (askUpdate(r) || codexQuestionOpen(r))
+  const antigravityPresent = changes.some((c) => c.path === antigravityConfigTargets().mcpConfig)
+  // A8: Codex or Antigravity files in the list, not covered by the Allow on record: untouched, and asked about once.
+  const uncovered: ConsentProvider[] = [
+    ...(!secondary && r?.granted && codexPresent && !covers(r, 'codex') ? ['codex' as const] : []),
+    ...(!secondary && r?.granted && antigravityPresent && !covers(r, 'antigravity') ? ['antigravity' as const] : []),
+  ]
+  const ask = !secondary && (askUpdate(r) || codexQuestionOpen(r) || antigravityQuestionOpen(r))
   return {
     answer: r === null ? 'unasked' : r.granted ? 'allowed' : 'declined',
     at: r?.at ?? null,
     secondary,
     codexPresent,
+    ...(antigravityPresent ? { antigravityPresent: true } : {}),
     changes,
     nodeMissing,
     ...(problems.length ? { problems } : {}),
@@ -666,8 +751,9 @@ export async function recheckNodeRuntime(): Promise<{ found: boolean; repaired: 
   if (!hasGlobalConfigConsent()) return { found, repaired: false, problems: [] }
   // Each installer records its own outcome (node-runtime); a throw is recorded here.
   await installIntoClaude({ withHooks: true, onlyInstallIfMissing: true }).catch((err) => noteSetupOutcome('claude', { nodeMissing: false, problem: String(err) }))
-  // A8 (357 G2b): Codex only under an Allow that listed its files.
+  // A8 (357 G2b): Codex and Antigravity only under an Allow that listed their files.
   if (hasGlobalConfigConsent('codex')) await installIntoCodex({ onlyInstallIfMissing: true }).catch((err) => noteSetupOutcome('codex', { nodeMissing: false, problem: String(err) }))
+  if (hasGlobalConfigConsent('antigravity')) await installIntoAntigravity().catch((err) => noteSetupOutcome('antigravity', { nodeMissing: false, problem: String(err) }))
   // Account profiles carry the same entries in their own config folders.
   if (found) void import('./accounts/accounts-ipc').then((m) => m.accountsHost.provisionAll()).catch((err) => logger.warn('account provisioning after the Node check failed:', err))
   const problems = setupProblems()
@@ -721,6 +807,8 @@ async function allowNow(answer?: GlobalConfigAnswer): Promise<{ ok: boolean; mes
   // is taken now, before the first write there.
   const codexNow = codexHere({ granted: true, at: 0, via: 'user', ...grant })
   if (keep && codexNow && !codexHere(prev)) snapshot = withCodexBefore(snapshot, prev)
+  const agyNow = antigravityHere({ granted: true, at: 0, via: 'user', ...grant })
+  if (keep && agyNow && !antigravityHere(prev)) snapshot = withAntigravityBefore(snapshot)
   // G2b r3 (Reviewer r2 1): every home an Allow covered, this one's included, so Remove finishes each (an unfinished Remove's
   // homes too: Workspace's entries may still be there).
   const codexHomes = [...new Set([...codexHomesOf(prev), ...(codexNow ? [codexHomeNow()] : [])])]
@@ -741,12 +829,16 @@ async function allowNow(answer?: GlobalConfigAnswer): Promise<{ ok: boolean; mes
   } catch (err) {
     problems.push(`Claude skill: ${err}`)
   }
-  // A8: Codex's files only when the screen listed them.
+  // A8: Codex's and Antigravity's files only when the screen listed them.
   const codex: Awaited<ReturnType<typeof installIntoCodex>> | { mcp: { status: 'error' | 'skipped'; message?: string }; nodeMissing?: boolean } = grant.providers.includes('codex')
     ? await installIntoCodex().catch((err) => ({ mcp: { status: 'error' as const, message: String(err) } }))
     : { mcp: { status: 'skipped' } }
   if (codex.mcp.status === 'error' && real(codex.mcp.message)) problems.push(`Codex: ${codex.mcp.message ?? 'failed'}`)
-  const nodeMissing = claude.nodeMissing === true || codex.nodeMissing === true
+  const agy: Awaited<ReturnType<typeof installIntoAntigravity>> | { mcp: { status: 'error' | 'skipped'; message?: string }; nodeMissing?: boolean } = grant.providers.includes('antigravity')
+    ? await installIntoAntigravity().catch((err) => ({ mcp: { status: 'error' as const, message: String(err) } }))
+    : { mcp: { status: 'skipped' } }
+  if (agy.mcp.status === 'error' && real(agy.mcp.message)) problems.push(`Antigravity: ${agy.mcp.message ?? 'failed'}`)
+  const nodeMissing = claude.nodeMissing === true || codex.nodeMissing === true || agy.nodeMissing === true
   logger.info(`global config allowed by the user (list version ${GLOBAL_CONFIG_CONSENT_VERSION}, ${grant.providers.join(' + ')}); ${nodeMissing ? 'no Node.js found, the entries that need it were not written; ' : ''}${problems.length ? problems.join('; ') : nodeMissing ? 'the rest was made' : 'all changes made'}`)
   // R2: folder trust starts now, for the projects the human added (each agent's own folder at its next start).
   backfillFolderTrust()
@@ -769,12 +861,17 @@ export function declineGlobalConfig(answer?: GlobalConfigAnswer): { ok: boolean;
     // A8 (357 G2b): one dialog, one answer: Not now also leaves a newly found Codex untouched, and it is not asked again
     // (the dialog claimed the question, or the screen answered listed Codex's files).
     const codex = codexAnsweredBy(prev, answer)
+    const agy = antigravityAnsweredBy(prev, answer)
+    const declinedProviders: ConsentProvider[] = [
+      ...(codex ? ['codex' as const] : []),
+      ...(agy ? ['antigravity' as const] : []),
+    ]
     writeRecord({
       ...prev,
       ...(askUpdate(prev) ? { updateDeclined: GLOBAL_CONFIG_CONSENT_VERSION } : {}),
-      ...(codex ? { providersDeclined: [...(prev.providersDeclined ?? []), 'codex' as const] } : {}),
+      ...(declinedProviders.length ? { providersDeclined: providersOf([...(prev.providersDeclined ?? []), ...declinedProviders]) } : {}),
     })
-    logger.info(`global config: the user kept their earlier Allow and said Not now to ${askUpdate(prev) ? `list version ${GLOBAL_CONFIG_CONSENT_VERSION} (no folder trust)` : ''}${askUpdate(prev) && codex ? ' and ' : ''}${codex ? 'Codex\'s files (untouched)' : ''}`)
+    logger.info(`global config: the user kept their earlier Allow and said Not now to ${askUpdate(prev) ? `list version ${GLOBAL_CONFIG_CONSENT_VERSION} (no folder trust)` : ''}${askUpdate(prev) && declinedProviders.length ? ' and ' : ''}${declinedProviders.length ? `${declinedProviders.join(' + ')} files (untouched)` : ''}`)
     return { ok: true }
   }
   if (prev?.granted) {
@@ -911,16 +1008,21 @@ async function removeAll(snapshot: HomeSnapshot | undefined, reach: GrantReach, 
       codexLeft.add(home)
     }
   }
-  if (codexHomes.length) {
-    // The skill every home shares: once, when the grant covered Codex anywhere.
+  const antigravityCovered = (reach.providers ?? []).includes('antigravity')
+  if (antigravityCovered) {
+    const agy = await removeFromAntigravity({ backup, keepSharedSkill: true }).catch((err) => ({ mcp: { status: 'error' as const, message: String(err) } }))
+    if (agy.mcp.status === 'error') problems.push(`Antigravity: ${agy.mcp.message ?? 'failed'}`)
+  }
+  if (codexHomes.length || antigravityCovered) {
+    // The skill Codex and Antigravity share: once, when the grant covered either.
     try {
-      if (removeClaudeSkill(codexConfigTargets().skill) === 'kept') logger.info('global config: the Codex skill was edited by the user and is kept')
+      if (removeClaudeSkill(codexConfigTargets().skill) === 'kept') logger.info('global config: the shared agents skill was edited by the user and is kept')
     } catch (err) {
-      problems.push(`Codex skill: ${err}`)
+      problems.push(`Shared skill: ${err}`)
       for (const home of reached) codexLeft.add(home)
     }
   } else {
-    logger.info('global config: the Allow being removed did not cover Codex\'s files; Codex is left as it is')
+    logger.info('global config: the Allow being removed did not cover Codex or Antigravity files; they are left as they are')
   }
   try {
     // RC F2 (Kip RC r2 5): the copy is waited for, and one that fails stops the change to that file (its rows stay).
@@ -930,7 +1032,7 @@ async function removeAll(snapshot: HomeSnapshot | undefined, reach: GrantReach, 
   }
   if (snapshot) {
     const failed = new Set<string>()
-    await restoreSnapshot(snapshot, problems, { recorded: codexHomes, homes: reached, skill: codexHomes.length > 0 }, failed)
+    await restoreSnapshot(snapshot, problems, { recorded: codexHomes, homes: reached, skill: codexHomes.length > 0 || antigravityCovered, antigravity: antigravityCovered }, failed)
     // A home whose restore failed (its own files, or the skill they share) is still to finish.
     for (const home of reached) if ([...failed].some((p) => inCodexHomes(p, [home]))) codexLeft.add(home)
     if (!problems.length) rmSync(snapshotDir(), { recursive: true, force: true })

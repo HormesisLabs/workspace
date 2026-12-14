@@ -32,6 +32,7 @@ const GATED_WRITERS: Record<string, string[]> = {
   'src/main/services/claude-config.ts': ['export async function installIntoClaude('],
   'src/main/services/claude-statusline.ts': ['export function enableStatusLine(', 'export function disableStatusLine('],
   'src/main/services/codex-config.ts': ['export async function installIntoCodex('],
+  'src/main/services/antigravity-config.ts': ['export async function installIntoAntigravity(', 'export async function removeFromAntigravity('],
   'src/main/services/codex-hooks.ts': ['export async function installCodexHooks('],
   'src/main/services/claude-skill-sync.ts': ['export function syncClaudeSkill('],
   'src/main/services/accounts/profiles.ts': ['  create(rawLabel: unknown): AccountProfile {'],
@@ -65,7 +66,7 @@ const ALLOW: Record<string, string> = {
 }
 
 const SHARED =
-  /['"`]\.claude\.json['"`]|['"`]\.claude['"`]|['"`]\.claude-accounts['"`]|['"`]\.codex['"`]|['"`]\.agents['"`]|CODEX_HOME|CLAUDE_CONFIG_DIR|claudeMcpJsonPath\(|DEFAULT_CLAUDE_SETTINGS|accountsRoot\(/
+  /['"`]\.claude\.json['"`]|['"`]\.claude['"`]|['"`]\.claude-accounts['"`]|['"`]\.codex['"`]|['"`]\.agents['"`]|['"`]mcp_config\.json['"`]|CODEX_HOME|CLAUDE_CONFIG_DIR|claudeMcpJsonPath\(|DEFAULT_CLAUDE_SETTINGS|accountsRoot\(/
 const WRITE = /\b(writeFileSync|writeFile|renameSync|rename|copyFileSync|copyFile|casWrite|mkdirSync|mkdir|symlinkSync|appendFileSync|appendFile|rmSync|rm|unlinkSync|unlink|cpSync)\(/
 
 function sources(dir: string, out: string[] = []): string[] {

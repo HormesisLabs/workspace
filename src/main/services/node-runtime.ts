@@ -11,10 +11,14 @@ import { isAbsolute } from 'path'
  * last run ended: without Node (its entries are absent or no longer run), or with some other failure. The consent
  * panel and Health read the two records together, so one CLI's working entries never hide the other's.
  */
-export type SetupProvider = 'claude' | 'codex'
+export type SetupProvider = 'claude' | 'codex' | 'antigravity'
 interface Outcome { nodeMissing: boolean; problem: string | null }
 
-const outcomes: Record<SetupProvider, Outcome> = { claude: { nodeMissing: false, problem: null }, codex: { nodeMissing: false, problem: null } }
+const outcomes: Record<SetupProvider, Outcome> = {
+  claude: { nodeMissing: false, problem: null },
+  codex: { nodeMissing: false, problem: null },
+  antigravity: { nodeMissing: false, problem: null },
+}
 let missingSince: number | null = null
 
 /** A resolved Node command is usable only when it is an absolute path (the resolver's last resort is a bare `node`). */
@@ -23,16 +27,16 @@ export function isUsableNode(command: string): boolean {
 }
 
 /**
- * How an install into the user's own Claude or Codex setup ended. `nodeMissing`: its entries could not be written, or
+ * How an install into the user's own Claude, Codex or Antigravity setup ended. `nodeMissing`: its entries could not be written, or
  * the ones there no longer run, for want of Node. `problem`: any other failure, in the installer's own words.
  */
 export function noteSetupOutcome(provider: SetupProvider, outcome: { nodeMissing: boolean; problem?: string | null }, now = Date.now()): void {
   outcomes[provider] = { nodeMissing: outcome.nodeMissing, problem: outcome.problem ?? null }
-  if (!outcomes.claude.nodeMissing && !outcomes.codex.nodeMissing) missingSince = null
+  if (!outcomes.claude.nodeMissing && !outcomes.codex.nodeMissing && !outcomes.antigravity.nodeMissing) missingSince = null
   else missingSince ??= now
 }
 
-/** Since when either CLI's setup has been blocked on a missing Node, or null when neither is. */
+/** Since when any CLI's setup has been blocked on a missing Node, or null when none is. */
 export function nodeMissingSince(): number | null {
   return missingSince
 }
@@ -42,6 +46,7 @@ export function setupProblems(): string[] {
   const out: string[] = []
   if (outcomes.claude.problem) out.push(`Claude: ${outcomes.claude.problem}`)
   if (outcomes.codex.problem) out.push(`Codex: ${outcomes.codex.problem}`)
+  if (outcomes.antigravity.problem) out.push(`Antigravity: ${outcomes.antigravity.problem}`)
   return out
 }
 
@@ -49,6 +54,7 @@ export function setupProblems(): string[] {
 export function _resetNodeRuntimeForTests(): void {
   outcomes.claude = { nodeMissing: false, problem: null }
   outcomes.codex = { nodeMissing: false, problem: null }
+  outcomes.antigravity = { nodeMissing: false, problem: null }
   missingSince = null
 }
 export const clearSetupOutcomes = _resetNodeRuntimeForTests

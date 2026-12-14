@@ -118,15 +118,27 @@ export function GlobalConfigConsent({ onAnswered, compact = false, actionsTarget
   const allowed = state.answer === 'allowed'
   // R2: allowed for an earlier list. Its entries stay; folder trust waits for an Allow of this one.
   const earlier = allowed && state.earlierAllow === true
-  // A8 (357 G2b): Codex found after an Allow whose list didn't name its files: listed, untouched, asked about once.
-  const codexNew = allowed && (state.uncovered ?? []).includes('codex')
+  // A8 (357 G2b): Codex or Antigravity found after an Allow whose list didn't name its files: listed, untouched, asked about once.
+  const uncovered = allowed ? state.uncovered ?? [] : []
+  const codexNew = uncovered.includes('codex')
+  const agyNew = uncovered.includes('antigravity')
+  const anyNew = uncovered.length > 0
   // Either way the Allow on record covers less than this list: the update dialog's Not now, Settings' Allow.
-  const partial = earlier || codexNew
-  const agents = `Claude${state.codexPresent ? ' and Codex' : ''}`
+  const partial = earlier || anyNew
+  const listedProviders: ConsentProvider[] = [
+    'claude',
+    ...(state.codexPresent ? ['codex' as const] : []),
+    ...(state.antigravityPresent ? ['antigravity' as const] : []),
+  ]
+  const agents = providerNames(listedProviders)
   // A14: the CLIs whose files the Allow covers. "Connected" names only an installed one; files for a missing one read
   // "configured". An older main sends no `cli`: every listed CLI counts as installed, as before.
-  const covered: ConsentProvider[] = ['claude', ...(state.codexPresent && !codexNew ? ['codex' as const] : [])]
-  const cli = state.cli ?? { claude: true, codex: true }
+  const covered: ConsentProvider[] = [
+    'claude',
+    ...(state.codexPresent && !codexNew ? ['codex' as const] : []),
+    ...(state.antigravityPresent && !agyNew ? ['antigravity' as const] : []),
+  ]
+  const cli: Partial<Record<ConsentProvider, boolean | null>> = state.cli ?? { claude: true, codex: true, antigravity: true }
   const connection = connectionLabel(covered, cli)
   const anyConnected = covered.some((p) => cli[p] === true) // G2b r2: an unknown lookup never turns the dot green
   // The update dialog's Not now: what it does is said beside the button, in the footer when there is one.
@@ -135,6 +147,7 @@ export function GlobalConfigConsent({ onAnswered, compact = false, actionsTarget
   const held = allowed && state.nodeMissing === true
   // 411: allowed, but an install of one CLI failed for another reason: not "Connected" either, and the reason stays.
   const problems = allowed ? state.problems ?? [] : []
+  const uncoveredLabel = providerNames(uncovered)
   return (
     <div className="gcc" data-test="global-config-consent" data-answer={state.answer} data-node-missing={state.nodeMissing ? 'yes' : undefined}>
       <div className="gcc-state">
@@ -142,12 +155,12 @@ export function GlobalConfigConsent({ onAnswered, compact = false, actionsTarget
         <span data-test="global-config-connection">
           {held ? 'Not connected yet: Node.js is missing. Nothing that needs it has been added.'
             : problems.length ? 'Not fully connected. One part of the setup could not be made.'
-            : earlier && codexNew ? `${connection}. Codex and folder trust wait until you allow the list below.`
+            : earlier && anyNew ? `${connection}. ${uncoveredLabel} and folder trust wait until you allow the list below.`
             : earlier ? `${connection}. Folder trust is off until you allow the list below.`
-            : codexNew ? `${connection}. Codex isn’t connected: Workspace hasn’t changed its files.`
+            : anyNew ? `${connection}. ${uncoveredLabel} ${uncovered.length === 1 ? 'isn’t' : 'aren’t'} connected: Workspace hasn’t changed ${uncovered.length === 1 ? 'its' : 'their'} files.`
             : allowed ? connection
             : state.removeUnfinished ? 'Not connected. Removing didn’t finish, so some entries may still be there.'
-            : state.answer === 'declined' ? 'Not connected. Nothing of Workspace is in your Claude or Codex settings.'
+            : state.answer === 'declined' ? 'Not connected. Nothing of Workspace is in your agent settings.'
             : 'Not connected yet. Nothing has been changed.'}
         </span>
       </div>
@@ -187,10 +200,17 @@ export function GlobalConfigConsent({ onAnswered, compact = false, actionsTarget
           allowed before keeps working either way, and you can change your answer in Settings → Claude &amp; Codex.
         </p>
       )}
+      {agyNew && (
+        <p data-test="global-config-agy-new">
+          Antigravity is installed now. When you allowed this setup, the list didn’t include Antigravity’s files, so
+          Workspace hasn’t changed them. Allow adds the Antigravity entries listed below. What you allowed before keeps
+          working either way, and you can change your answer in Settings → Claude &amp; Codex.
+        </p>
+      )}
       {!allowed && (
         <p>
-          To show when an agent needs you and to give agents Workspace tools, Workspace adds a few entries to your
-          Claude{state.codexPresent ? ' and Codex' : ''} settings. Without them, agents still run in their panes.
+          To show when an agent needs you and to give agents Workspace tools, Workspace adds a few entries to your{' '}
+          {agents} settings. Without them, agents still run in their panes.
         </p>
       )}
       {onAnswered && !partial && (
@@ -264,7 +284,7 @@ export function GlobalConfigConsent({ onAnswered, compact = false, actionsTarget
         {allowed ? (
           <>
             <button type="button" className="onb-btn" disabled={busy !== null} onClick={() => void act('remove')} data-test="global-config-remove">
-              {busy === 'remove' ? 'Removing…' : `Remove Workspace from Claude${state.codexPresent ? ' and Codex' : ''}`}
+              {busy === 'remove' ? 'Removing…' : `Remove Workspace from ${providerNames(covered)}`}
             </button>
             {proceed}
           </>

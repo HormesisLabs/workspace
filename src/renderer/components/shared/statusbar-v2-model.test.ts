@@ -51,8 +51,8 @@ describe('statusbar-v2 model', () => {
   it('the fleet chip counts working and waiting; Codex only when present', () => {
     const r = (state: AgentPaneRow['state'], provider: 'claude' | 'codex' = 'claude') => ({ state, provider } as AgentPaneRow)
     // 416: waiting on you = a pane with a Needs-you row; with none, a stopped pane waits on something else (onAgents).
-    expect(fleetCounts([r('working'), r('awaiting'), r('blocked'), r('idle'), r('working', 'codex')], x => x.state === 'awaiting' || x.state === 'blocked')).toEqual({ working: 2, monitoring: 0, waiting: 2, onAgents: 0, claude: 4, codex: 1 })
-    expect(fleetCounts([r('working'), r('awaiting'), r('blocked'), r('monitoring')])).toEqual({ working: 1, monitoring: 1, waiting: 0, onAgents: 2, claude: 4, codex: 0 })
+    expect(fleetCounts([r('working'), r('awaiting'), r('blocked'), r('idle'), r('working', 'codex')], x => x.state === 'awaiting' || x.state === 'blocked')).toEqual({ working: 2, monitoring: 0, waiting: 2, onAgents: 0, claude: 4, codex: 1, antigravity: 0 })
+    expect(fleetCounts([r('working'), r('awaiting'), r('blocked'), r('monitoring')])).toEqual({ working: 1, monitoring: 1, waiting: 0, onAgents: 2, claude: 4, codex: 0, antigravity: 0 })
     expect(formatTokensPerMin(1_234_000)).toBe('1.2M tok/min'); expect(formatTokensPerMin(null)).toBe('—')
     // N4 (359): the line's extent is centred in the 10 px box (its middle at 5, the bar's centre line); its shape is unchanged.
     expect(sparkPoints([1, 2])).toBe('0.0,7.3 40.0,2.8'); expect(sparkPoints([1])).toBe('')
