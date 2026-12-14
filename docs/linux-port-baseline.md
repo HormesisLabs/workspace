@@ -149,11 +149,11 @@ regression test yet.
 | Suspect | Finding |
 |---|---|
 | `accounts/process-env.ts` uses `ps -wwE` | Confirmed at line 131. `link/peer-process.ts` also calls `ps -E` but already has a `/proc` branch for Linux. |
-| `process-snapshot.ts` `comm=` | Confirmed. Consumers of `row.comm`: `pane-archive-signals.ts` (`basename(row.comm) === 'caffeinate'`, `AGENT_COMM`, `CODEX_HELPER`), `accounts/process-env.ts` (`/(^|\/)claude$/`), `agent-runtime-capability.ts`, `claude-discovery.ts`, `workspace-health/invariants.ts` (`programName`). procps gives a name, truncated to 15 characters for user processes, never a path. |
+| `process-snapshot.ts` `comm=` | Confirmed. Consumers of `row.comm`: `pane-archive-signals.ts` (`basename(row.comm) === 'caffeinate'`, `AGENT_COMM`, `CODEX_HELPER`), `accounts/process-env.ts` (`/(^|\/)claude$/`), `agent-runtime-capability.ts`, `claude-discovery.ts`, `workspace-health/invariants.ts` (`programName`). procps gives a name, truncated to 15 characters for user processes, never a path. Every consumer now names a row through `process-program.ts` (`programOf`, `executableName`), which on Linux repairs the cut name and reads a Node script from `command`; other platforms get `comm` unchanged. |
 | `cp -c` | Confirmed in `work-volume/copy.ts`, `lanes/host.ts:192`, and also `clone-file.ts:12`. The agent-facing lane text in `lanes/events.ts` and the `approval-triage.ts` rule `/^cp -c .+ .+$/` name `cp -c` too. |
 | `host-governor.ts` memory | Confirmed. Off darwin: `os.freemem()`, and swap and pressure readers return `''`. |
 | `terms-accept-host.ts` `executableOf` | Confirmed. Returns `null` unless darwin. See cause 6. |
-| `main/index.ts` `titleBarStyle` | Confirmed at line 190, unconditional. Effect not observable headless. |
+| `main/index.ts` `titleBarStyle` | Was unconditional (line 190). Now `windowChromeOptions(process.platform)` in `services/window-chrome.ts`: native frame on Linux, unchanged on macOS and Windows. Effect not observable headless. |
 | `editors.ts` | Partly done already. `launchFallback` uses `xdg-open` off macOS and Windows. Only `winCandidates` and `macCandidates` exist; Linux relies on `pathBins`. |
 | `lsof` call sites | About 30 non-test files mention it. Not audited for missing-binary handling. |
 | `.github/workflows/ci.yml` | Confirmed. One job, `macos-latest`, Node 22. |
